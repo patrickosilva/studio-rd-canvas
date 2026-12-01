@@ -598,6 +598,57 @@ export const adminCancelarAssinaturaCliente = createServerFn({
     };
   });
 
+// Lista todos os contratos vigentes; cada plano mantém seu próprio saldo.
+export const listarMinhasAssinaturasAtivas = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const usuario = await exigirCliente();
+  const agora = new Date();
+  return prisma.assinaturaCliente.findMany({
+    where: {
+      clienteId: usuario.id,
+      status: "ATIVA",
+      vigenciaInicio: { lte: agora },
+      vigenciaFim: { gte: agora },
+    },
+    orderBy: [{ vigenciaFim: "asc" }, { criadoEm: "desc" }],
+    select: {
+      id: true,
+      status: true,
+      vigenciaInicio: true,
+      vigenciaFim: true,
+      saldoCortes: true,
+      observacao: true,
+      plano: {
+        select: {
+          id: true,
+          nome: true,
+          descricao: true,
+          precoCentavos: true,
+          cortesPorCiclo: true,
+          duracaoMeses: true,
+        },
+      },
+      usos: {
+        select: {
+          id: true,
+          quantidadeCortes: true,
+          criadoEm: true,
+          agendamento: {
+            select: {
+              id: true,
+              inicio: true,
+              status: true,
+              servico: { select: { nome: true } },
+            },
+          },
+        },
+        orderBy: { criadoEm: "desc" },
+      },
+    },
+  });
+});
+
 export const listarMinhaAssinaturaAtiva = createServerFn({
   method: "GET",
 }).handler(async () => {
@@ -781,3 +832,29 @@ export const adminDesativarPlanoAssinatura = createServerFn({
       mensagem: `Plano "${plano.nome}" excluído com sucesso.`,
     };
   });
+
+// Historico de pacotes do cliente. Nunca concede acesso ou altera saldo.
+// Os limites de vigencia e saldo sao avaliados novamente nas operacoes de uso.
+export const listarMeusPacotesRecentes = createServerFn({ method: "GET" }).handler(async () => {
+  const usuario = await exigirCliente();
+  return prisma.assinaturaCliente.findMany({
+    where: { clienteId: usuario.id },
+    orderBy: [{ criadoEm: "desc" }],
+    take: 30,
+    select: {
+      id: true, status: true, vigenciaInicio: true, vigenciaFim: true,
+      saldoCortes: true, observacao: true,
+      plano: { select: {
+        id: true, nome: true, descricao: true, precoCentavos: true,
+        cortesPorCiclo: true, duracaoMeses: true,
+      } },
+      usos: { select: {
+        id: true, quantidadeCortes: true, criadoEm: true,
+        agendamento: { select: {
+          id: true, inicio: true, status: true,
+          servico: { select: { nome: true } },
+        } },
+      }, orderBy: { criadoEm: "desc" } },
+    },
+  });
+});

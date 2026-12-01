@@ -9,8 +9,10 @@ import { clienteCriarCheckoutAssinatura } from "@/lib/api/assinatura-pagamento.f
 
 export function CheckoutAssinaturaButton({
   planoId,
+  renovar = false,
 }: {
   planoId: string;
+  renovar?: boolean;
 }) {
   const criarCheckout = useServerFn(
     clienteCriarCheckoutAssinatura,
@@ -66,11 +68,11 @@ export function CheckoutAssinaturaButton({
 
         {processando
           ? "Abrindo pagamento..."
-          : "Pagar com InfinitePay"}
+          : renovar ? "Renovar pacote" : "Comprar pacote"}
       </button>
 
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        Pix ou cartão. A assinatura só é ativada depois da confirmação do pagamento pela InfinitePay.
+        Pix ou cartão pela InfinitePay. Pagamento único, sem cobrança automática. Seus dados de cadastro no Studio RD são reaproveitados; o provedor poderá solicitar a confirmação dos dados de pagamento. Os cortes só são liberados após o pagamento ser confirmado.
       </p>
 
       {erro && (
