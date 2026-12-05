@@ -52,6 +52,18 @@ export const landingImages = {
     width: 1152,
     height: 1536,
   },
+  ambienteSalao: {
+    src: imageUrl("WhatsApp Image 2026-07-20 at 10.36.21 (2).jpeg"),
+    alt: "Vista geral do salão do Studio RD: paredes pretas, arara iluminada com camisas, poltrona de espera e cadeiras de atendimento.",
+    width: 960,
+    height: 1280,
+  },
+  ambienteSalaoAmplo: {
+    src: imageUrl("WhatsApp Image 2026-07-20 at 10.36.21 (3).jpeg"),
+    alt: "Salão do Studio RD em plano aberto, com arara iluminada, poltrona, cadeiras de atendimento e bancada.",
+    width: 960,
+    height: 1280,
+  },
 } as const;
 
 export const landingVideos = {
@@ -61,24 +73,29 @@ export const landingVideos = {
     height: 1024,
     label: "Atendimento real no Studio RD",
   },
+  // `fallback`: fotografia real exibida antes do vídeo carregar, se ele falhar
+  // ou com prefers-reduced-motion — variada para não repetir a mesma imagem.
   ritual: [
     {
       src: videoUrl("WhatsApp Video 2026-07-20 at 10.33.26.mp4"),
       width: 576,
       height: 1024,
       caption: "Precisão",
+      fallback: landingImages.resultadoDegrade,
     },
     {
       src: videoUrl("WhatsApp Video 2026-07-20 at 10.33.23.mp4"),
       width: 576,
       height: 1024,
       caption: "Acabamento",
+      fallback: landingImages.resultadoPenteado,
     },
     {
       src: videoUrl("WhatsApp Video 2026-07-20 at 10.33.28.mp4"),
       width: 464,
       height: 832,
       caption: "Barba",
+      fallback: landingImages.ambienteDetalhe,
     },
   ],
 } as const;

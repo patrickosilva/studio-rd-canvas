@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  adminDefinirAgendamentoPublicoProfissional,
   adminDesativarProfissional,
   adminDesativarServico,
   cadastrarServico,
@@ -45,10 +46,8 @@ type Profissional = {
   descricao: string | null;
   fotoUrl: string | null;
   ativo: boolean;
+  agendamentoPublico: boolean;
   usuario?: {
-    id: string;
-    nome: string;
-    email: string;
     papel: string;
   } | null;
 };
@@ -182,6 +181,10 @@ function ConfiguracoesPage() {
   const desativarProfissional = useServerFn(
     adminDesativarProfissional,
   );
+  const definirAgendamentoPublico = useServerFn(
+    adminDefinirAgendamentoPublicoProfissional,
+  );
+  const [alterandoPublicoId, setAlterandoPublicoId] = useState("");
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [profissionais, setProfissionais] = useState<Profissional[]>([]);
 
@@ -303,6 +306,38 @@ async function handleDesativarServico(servico: Servico) {
       setMensagemServico("Não foi possível excluir o serviço.");
     } finally {
       setRemovendoServicoId("");
+    }
+  }
+
+  async function handleAlterarAgendamentoPublico(
+    profissional: Profissional,
+    agendamentoPublico: boolean,
+  ) {
+    setMensagemProfissional("");
+    setErro("");
+    setAlterandoPublicoId(profissional.id);
+
+    try {
+      const resultado = await definirAgendamentoPublico({
+        data: { profissionalId: profissional.id, agendamentoPublico },
+      });
+
+      setMensagemProfissional(resultado.mensagem);
+
+      if (resultado.sucesso) {
+        setProfissionais((atuais) =>
+          atuais.map((item) =>
+            item.id === profissional.id ? { ...item, agendamentoPublico } : item,
+          ),
+        );
+      }
+    } catch (error) {
+      console.error(error);
+      setMensagemProfissional(
+        "Não foi possível alterar a disponibilidade no agendamento online.",
+      );
+    } finally {
+      setAlterandoPublicoId("");
     }
   }
 
@@ -571,6 +606,15 @@ async function handleDesativarServico(servico: Servico) {
               Profissionais cadastrados
             </h3>
 
+            {mensagemProfissional && (
+              <p
+                role="status"
+                className="mb-4 rounded-xl border border-gold/30 bg-gold-soft px-4 py-3 text-sm text-gold"
+              >
+                {mensagemProfissional}
+              </p>
+            )}
+
             {carregando ? (
               <p className="text-sm text-muted-foreground">
                 Carregando profissionais...
@@ -625,6 +669,35 @@ async function handleDesativarServico(servico: Servico) {
                             </label>
 
                           </div>
+
+                          {profissional.ativo && (
+                            <label className="mt-3 flex max-w-sm cursor-pointer items-start gap-3 rounded-xl border border-border bg-background/40 p-3 text-sm">
+                              <input
+                                type="checkbox"
+                                className="mt-1 h-4 w-4 shrink-0 accent-amber-500"
+                                checked={profissional.agendamentoPublico}
+                                disabled={alterandoPublicoId === profissional.id}
+                                onChange={(event) =>
+                                  void handleAlterarAgendamentoPublico(
+                                    profissional,
+                                    event.target.checked,
+                                  )
+                                }
+                              />
+                              <span className="min-w-0">
+                                <span className="block font-medium">
+                                  Aparece no agendamento online
+                                </span>
+                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                                  {profissional.agendamentoPublico
+                                    ? "Clientes e visitantes podem escolher este profissional no site."
+                                    : "Oculto no site. Agenda interna, agendamentos pela equipe e histórico continuam funcionando."}
+                                  {profissional.usuario?.papel === "DONO" &&
+                                    " Perfil da conta administrativa."}
+                                </span>
+                              </span>
+                            </label>
+                          )}
                         </div>
                       </div>
 

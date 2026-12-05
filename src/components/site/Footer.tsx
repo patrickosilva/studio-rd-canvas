@@ -1,113 +1,147 @@
 import { Instagram } from "lucide-react";
 
+import { BrandMark } from "./BrandMark";
+import { resumoDiasAbertos } from "./landing/horarios";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { WHATSAPP_DISPLAY, WHATSAPP_LINK } from "./WhatsAppButton";
 
-const INSTAGRAM_HANDLE = "@studiord__00";
-const INSTAGRAM_LINK = "https://instagram.com/studiord__00";
+export const INSTAGRAM_HANDLE = "@studiord__00";
+export const INSTAGRAM_LINK = "https://instagram.com/studiord__00";
+
+const navegacao = [
+  { href: "/#essencia", label: "Essência" },
+  { href: "/#servicos", label: "Serviços" },
+  { href: "/#ritual", label: "Ritual" },
+  { href: "/#ambiente", label: "Ambiente" },
+  { href: "/#assinatura", label: "RD Black" },
+  { href: "/#contato", label: "Contato" },
+];
+
+const acesso = [
+  { href: "/agendar", label: "Agendar horário" },
+  { href: "/login", label: "Entrar" },
+  { href: "/cadastro", label: "Criar cadastro" },
+];
+
+const legais = [
+  { href: "/termos", label: "Termos de uso" },
+  { href: "/privacidade", label: "Privacidade" },
+  { href: "/cookies", label: "Cookies" },
+];
+
+const tituloColuna = "text-[11px] font-medium uppercase tracking-[0.3em] text-foreground";
+const linkColuna = "landing-underline text-foreground/70 transition-colors hover:text-gold";
 
 export function Footer() {
+  const dias = resumoDiasAbertos();
+
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 md:grid-cols-[1.2fr_1fr] md:items-start lg:px-10">
-        <div>
-          <div className="mb-4 flex items-center gap-3">
-            <span className="font-display-landing grid h-9 w-9 place-items-center rounded-full border border-gold/50 text-[13px] tracking-wide text-gold">
-              RD
-            </span>
-            <span className="font-display-landing text-base text-foreground">Studio RD</span>
-          </div>
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-8 gap-y-12 px-5 pt-20 pb-14 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10">
+        <div className="col-span-2 lg:col-span-4">
+          <a href="/" aria-label="Studio RD — início" className="inline-block rounded-sm">
+            <BrandMark />
+          </a>
 
-          <p className="max-w-xs text-sm text-muted-foreground">
+          <p className="mt-6 max-w-xs text-sm leading-relaxed text-muted-foreground">
             Barbearia premium. Imagem, experiência e exclusividade.
           </p>
+
+          <div className="mt-6 flex gap-3">
+            <a
+              href={INSTAGRAM_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Instagram ${INSTAGRAM_HANDLE} (abre em nova aba)`}
+              className="grid h-10 w-10 place-items-center rounded-full border border-border text-foreground/75 transition-colors hover:border-gold hover:text-gold"
+            >
+              <Instagram className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href={WHATSAPP_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="WhatsApp do Studio RD (abre em nova aba)"
+              className="grid h-10 w-10 place-items-center rounded-full border border-border text-foreground/75 transition-colors hover:border-gold hover:text-gold"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+            </a>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 lg:grid-cols-3 lg:gap-10">
-          <div>
-            <h4 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Navegação
-            </h4>
+        <nav aria-label="Rodapé — navegação" className="lg:col-span-2 lg:col-start-6">
+          <h2 className={tituloColuna}>Explore</h2>
+          <ul className="mt-6 space-y-3 text-sm">
+            {navegacao.map((item) => (
+              <li key={item.href}>
+                <a href={item.href} className={linkColuna}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-            <ul className="space-y-3 text-sm text-foreground/80">
-              <li>
-                <a href="/#servicos" className="transition hover:text-gold">
-                  Serviços
+        <div className="lg:col-span-2">
+          <h2 className={tituloColuna}>Acesso</h2>
+          <ul className="mt-6 space-y-3 text-sm">
+            {acesso.map((item) => (
+              <li key={item.href}>
+                <a href={item.href} className={linkColuna}>
+                  {item.label}
                 </a>
               </li>
-              <li>
-                <a href="/#ritual" className="transition hover:text-gold">
-                  Ritual
-                </a>
-              </li>
-              <li>
-                <a href="/#ambiente" className="transition hover:text-gold">
-                  Ambiente
-                </a>
-              </li>
-              <li>
-                <a href="/#assinatura" className="transition hover:text-gold">
-                  RD Black
-                </a>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
+        </div>
 
-          <div>
-            <h4 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Acesso
-            </h4>
-
-            <ul className="space-y-3 text-sm text-foreground/80">
-              <li>
-                <a href="/login" className="transition hover:text-gold">
-                  Entrar
+        <div className="col-span-2 lg:col-span-3">
+          <h2 className={tituloColuna}>Atendimento</h2>
+          <ul className="mt-6 space-y-3 text-sm">
+            {dias && (
+              <li className="text-foreground/70">
+                {dias}
+                <a href="/#contato" className={`${linkColuna} ml-2 text-gold/90`}>
+                  ver horários
                 </a>
               </li>
-              <li>
-                <a href="/cadastro" className="transition hover:text-gold">
-                  Criar cadastro
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Contato
-            </h4>
-
-            <ul className="space-y-3 text-sm text-foreground/80">
-              <li>
-                <a
-                  href={WHATSAPP_LINK}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 whitespace-nowrap transition hover:text-gold"
-                >
-                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                  {WHATSAPP_DISPLAY}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={INSTAGRAM_LINK}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 transition hover:text-gold"
-                >
-                  <Instagram className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {INSTAGRAM_HANDLE}
-                </a>
-              </li>
-            </ul>
-          </div>
+            )}
+            <li>
+              <a
+                href={WHATSAPP_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${linkColuna} whitespace-nowrap`}
+              >
+                {WHATSAPP_DISPLAY}
+              </a>
+            </li>
+            <li>
+              <a
+                href={INSTAGRAM_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkColuna}
+              >
+                {INSTAGRAM_HANDLE}
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-6 py-6 text-xs text-muted-foreground lg:px-10">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div className="flex flex-col gap-4 border-t border-border py-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Studio RD. Todos os direitos reservados.</span>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {legais.map((item) => (
+              <li key={item.href}>
+                <a href={item.href} className="transition-colors hover:text-gold">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

@@ -31,6 +31,26 @@ export const StatusAgendamento = {
 export type StatusAgendamento = (typeof StatusAgendamento)[keyof typeof StatusAgendamento]
 
 
+export const CanalCadastroCliente = {
+  AUTOCADASTRO: 'AUTOCADASTRO',
+  GOOGLE: 'GOOGLE',
+  ADMINISTRADOR: 'ADMINISTRADOR',
+  FUNCIONARIO: 'FUNCIONARIO',
+  AGENDAMENTO_ONLINE: 'AGENDAMENTO_ONLINE'
+} as const
+
+export type CanalCadastroCliente = (typeof CanalCadastroCliente)[keyof typeof CanalCadastroCliente]
+
+
+export const OrigemAgendamento = {
+  CLIENTE_CONTA: 'CLIENTE_CONTA',
+  VISITANTE: 'VISITANTE',
+  EQUIPE: 'EQUIPE'
+} as const
+
+export type OrigemAgendamento = (typeof OrigemAgendamento)[keyof typeof OrigemAgendamento]
+
+
 export const ProvedorOAuth = {
   GOOGLE: 'GOOGLE'
 } as const
@@ -141,3 +161,88 @@ export const PublicoCupom = {
 } as const
 
 export type PublicoCupom = (typeof PublicoCupom)[keyof typeof PublicoCupom]
+
+
+export const StatusVendaProduto = {
+  CONCLUIDA: 'CONCLUIDA',
+  CANCELADA: 'CANCELADA',
+  ESTORNADA: 'ESTORNADA'
+} as const
+
+export type StatusVendaProduto = (typeof StatusVendaProduto)[keyof typeof StatusVendaProduto]
+
+
+export const TipoItemFinanceiro = {
+  SERVICO: 'SERVICO',
+  PRODUTO: 'PRODUTO'
+} as const
+
+export type TipoItemFinanceiro = (typeof TipoItemFinanceiro)[keyof typeof TipoItemFinanceiro]
+
+
+export const TipoBeneficiario = {
+  BARBEARIA: 'BARBEARIA',
+  PROPRIETARIO: 'PROPRIETARIO',
+  ADMINISTRADOR: 'ADMINISTRADOR',
+  SOCIO: 'SOCIO',
+  OUTRO: 'OUTRO'
+} as const
+
+export type TipoBeneficiario = (typeof TipoBeneficiario)[keyof typeof TipoBeneficiario]
+
+
+export const OrigemApuracao = {
+  ATENDIMENTO: 'ATENDIMENTO',
+  VENDA_PRODUTO: 'VENDA_PRODUTO'
+} as const
+
+export type OrigemApuracao = (typeof OrigemApuracao)[keyof typeof OrigemApuracao]
+
+
+export const StatusApuracao = {
+  APURADA: 'APURADA',
+  PENDENTE_CONFIGURACAO: 'PENDENTE_CONFIGURACAO',
+  ESTORNADA: 'ESTORNADA',
+  SUBSTITUIDA: 'SUBSTITUIDA'
+} as const
+
+export type StatusApuracao = (typeof StatusApuracao)[keyof typeof StatusApuracao]
+
+
+export const PapelLancamento = {
+  COMISSAO_PROFISSIONAL: 'COMISSAO_PROFISSIONAL',
+  PARTICIPACAO: 'PARTICIPACAO',
+  RESTANTE: 'RESTANTE'
+} as const
+
+export type PapelLancamento = (typeof PapelLancamento)[keyof typeof PapelLancamento]
+
+
+export const StatusLancamento = {
+  PENDENTE: 'PENDENTE',
+  PAGO: 'PAGO',
+  RETIDO: 'RETIDO',
+  ESTORNADO: 'ESTORNADO'
+} as const
+
+export type StatusLancamento = (typeof StatusLancamento)[keyof typeof StatusLancamento]
+
+
+export const TipoCategoriaDespesa = {
+  AQUISICAO_CLIENTES: 'AQUISICAO_CLIENTES',
+  CUSTO_VARIAVEL: 'CUSTO_VARIAVEL',
+  TAXA_TRANSACAO: 'TAXA_TRANSACAO',
+  TRIBUTO: 'TRIBUTO',
+  DESPESA_OPERACIONAL: 'DESPESA_OPERACIONAL',
+  OUTRO: 'OUTRO'
+} as const
+
+export type TipoCategoriaDespesa = (typeof TipoCategoriaDespesa)[keyof typeof TipoCategoriaDespesa]
+
+
+export const StatusDespesa = {
+  ATIVA: 'ATIVA',
+  CANCELADA: 'CANCELADA'
+} as const
+
+export type StatusDespesa = (typeof StatusDespesa)[keyof typeof StatusDespesa]

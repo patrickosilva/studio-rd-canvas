@@ -5,6 +5,9 @@ import {
   gerarHashSenha,
   verificarSenha,
 } from "../auth.server";
+import { registrarAuditoria } from "../auditoria.server";
+import { mascararCpf, validarCpf } from "../cpf";
+import { camposCpfParaArmazenar, hashCpf } from "../dados-pessoais.server";
 import { prisma } from "../prisma.server";
 import {
   encerrarSessaoAtual,
@@ -106,6 +109,7 @@ export const obterMinhaConta = createServerFn({
         telefone: true,
         papel: true,
         senhaHash: true,
+        cpfFinal: true,
       },
     });
 
@@ -124,9 +128,98 @@ export const obterMinhaConta = createServerFn({
       telefone: usuario.telefone,
       papel: usuario.papel,
       temSenha: Boolean(usuario.senhaHash),
+      // Somente mascarado: o CPF completo não volta para o navegador.
+      cpfMascarado: mascararCpf(usuario.cpfFinal),
     },
   };
 });
+
+/**
+ * O cliente informa o próprio CPF (atualização cadastral de contas antigas
+ * ou criadas pelo Google). Depois de informado, só a barbearia corrige.
+ */
+export const informarMeuCpf = createServerFn({
+  method: "POST",
+})
+  .validator(
+    z.object({
+      cpf: z.string().trim().max(20),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const sessao = await exigirSessao();
+
+    if (!sessao) {
+      return { sucesso: false as const, mensagem: "Você precisa estar logado." };
+    }
+
+    const validacao = validarCpf(data.cpf);
+
+    if (!validacao.valido) {
+      return { sucesso: false as const, mensagem: validacao.mensagem };
+    }
+
+    const atual = await prisma.usuario.findUnique({
+      where: { id: sessao.usuario.id },
+      select: { id: true, cpfHash: true },
+    });
+
+    if (!atual) {
+      return { sucesso: false as const, mensagem: "Conta não encontrada." };
+    }
+
+    if (atual.cpfHash) {
+      return {
+        sucesso: false as const,
+        mensagem: "Seu CPF já está cadastrado. Para corrigir, fale com a barbearia.",
+      };
+    }
+
+    const cpfHash = hashCpf(validacao.cpf);
+    const emUso = await prisma.usuario.findUnique({ where: { cpfHash }, select: { id: true } });
+
+    if (emUso) {
+      // Não vinculamos nem revelamos a outra conta.
+      return {
+        sucesso: false as const,
+        mensagem:
+          "Este CPF já está associado a outro cadastro. Fale com a barbearia para regularizar.",
+      };
+    }
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.usuario.update({
+          where: { id: atual.id },
+          data: camposCpfParaArmazenar(validacao.cpf),
+        });
+
+        await registrarAuditoria(tx, {
+          entidade: "Cliente",
+          entidadeId: atual.id,
+          acao: "CPF_INFORMADO_PELO_TITULAR",
+          usuarioId: atual.id,
+          depois: { cpf: mascararCpf(validacao.cpf.slice(-4)) },
+        });
+      });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        return {
+          sucesso: false as const,
+          mensagem:
+            "Este CPF já está associado a outro cadastro. Fale com a barbearia para regularizar.",
+        };
+      }
+
+      throw error;
+    }
+
+    return {
+      sucesso: true as const,
+      mensagem: "CPF salvo. Seu cadastro está completo.",
+      cpfMascarado: mascararCpf(validacao.cpf.slice(-4)),
+    };
+  });
 
 export const atualizarMeuPerfil = createServerFn({
   method: "POST",
@@ -249,7 +342,7 @@ export const alterarMeuEmail = createServerFn({
     const novoEmail =
       data.novoEmail.trim().toLowerCase();
 
-    if (novoEmail === usuario.email.toLowerCase()) {
+    if (novoEmail === usuario.email?.toLowerCase()) {
       return {
         sucesso: false,
         mensagem:

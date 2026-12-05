@@ -136,6 +136,91 @@
 
 .font-display-landing {
   font-family: var(--landing-display-font);
+  font-optical-sizing: auto;
+}
+
+/* Âncoras do menu: rolagem suave e compensação do cabeçalho fixo.
+   Escopado a páginas que renderizam .landing-page. */
+html:has(.landing-page) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+.landing-page :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Fotografia de abertura: aproximação lenta e única, só na primeira pintura. */
+@keyframes landing-hero-settle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.landing-hero-media {
+  animation: landing-hero-settle 2.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Entrada do texto de abertura (CSS puro: visível mesmo sem JavaScript). */
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-rise {
+  animation: landing-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-rise-1 {
+  animation-delay: 0.12s;
+}
+
+.landing-rise-2 {
+  animation-delay: 0.24s;
+}
+
+.landing-rise-3 {
+  animation-delay: 0.36s;
+}
+
+/* Menu mobile em tela cheia. */
+@keyframes landing-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-menu-panel {
+  animation: landing-menu-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Fio dourado que cresce sob links no hover/foco. */
+.landing-underline {
+  background-image: linear-gradient(var(--gold), var(--gold));
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.landing-underline:hover,
+.landing-underline:focus-visible {
+  background-size: 100% 1px;
 }
 
 .landing-reveal {
@@ -185,5 +270,19 @@
 
   .landing-page * {
     scroll-behavior: auto !important;
+  }
+
+  html:has(.landing-page) {
+    scroll-behavior: auto;
+  }
+
+  .landing-hero-media,
+  .landing-rise,
+  .landing-menu-panel {
+    animation: none;
+  }
+
+  .landing-underline {
+    transition: none;
   }
 }

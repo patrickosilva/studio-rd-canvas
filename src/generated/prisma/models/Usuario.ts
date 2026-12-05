@@ -36,6 +36,13 @@ export type UsuarioMinAggregateOutputType = {
   atualizadoEm: Date | null
   termosVersaoAceita: string | null
   termosAceitosEm: Date | null
+  cpfHash: string | null
+  cpfCriptografado: string | null
+  cpfFinal: string | null
+  cpfAtualizadoEm: Date | null
+  origemAquisicaoId: string | null
+  canalCadastro: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId: string | null
 }
 
 export type UsuarioMaxAggregateOutputType = {
@@ -50,6 +57,13 @@ export type UsuarioMaxAggregateOutputType = {
   atualizadoEm: Date | null
   termosVersaoAceita: string | null
   termosAceitosEm: Date | null
+  cpfHash: string | null
+  cpfCriptografado: string | null
+  cpfFinal: string | null
+  cpfAtualizadoEm: Date | null
+  origemAquisicaoId: string | null
+  canalCadastro: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId: string | null
 }
 
 export type UsuarioCountAggregateOutputType = {
@@ -64,6 +78,13 @@ export type UsuarioCountAggregateOutputType = {
   atualizadoEm: number
   termosVersaoAceita: number
   termosAceitosEm: number
+  cpfHash: number
+  cpfCriptografado: number
+  cpfFinal: number
+  cpfAtualizadoEm: number
+  origemAquisicaoId: number
+  canalCadastro: number
+  cadastradoPorUsuarioId: number
   _all: number
 }
 
@@ -80,6 +101,13 @@ export type UsuarioMinAggregateInputType = {
   atualizadoEm?: true
   termosVersaoAceita?: true
   termosAceitosEm?: true
+  cpfHash?: true
+  cpfCriptografado?: true
+  cpfFinal?: true
+  cpfAtualizadoEm?: true
+  origemAquisicaoId?: true
+  canalCadastro?: true
+  cadastradoPorUsuarioId?: true
 }
 
 export type UsuarioMaxAggregateInputType = {
@@ -94,6 +122,13 @@ export type UsuarioMaxAggregateInputType = {
   atualizadoEm?: true
   termosVersaoAceita?: true
   termosAceitosEm?: true
+  cpfHash?: true
+  cpfCriptografado?: true
+  cpfFinal?: true
+  cpfAtualizadoEm?: true
+  origemAquisicaoId?: true
+  canalCadastro?: true
+  cadastradoPorUsuarioId?: true
 }
 
 export type UsuarioCountAggregateInputType = {
@@ -108,6 +143,13 @@ export type UsuarioCountAggregateInputType = {
   atualizadoEm?: true
   termosVersaoAceita?: true
   termosAceitosEm?: true
+  cpfHash?: true
+  cpfCriptografado?: true
+  cpfFinal?: true
+  cpfAtualizadoEm?: true
+  origemAquisicaoId?: true
+  canalCadastro?: true
+  cadastradoPorUsuarioId?: true
   _all?: true
 }
 
@@ -186,7 +228,7 @@ export type UsuarioGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
 export type UsuarioGroupByOutputType = {
   id: string
   nome: string
-  email: string
+  email: string | null
   telefone: string | null
   senhaHash: string | null
   papel: $Enums.PapelUsuario
@@ -195,6 +237,13 @@ export type UsuarioGroupByOutputType = {
   atualizadoEm: Date
   termosVersaoAceita: string | null
   termosAceitosEm: Date | null
+  cpfHash: string | null
+  cpfCriptografado: string | null
+  cpfFinal: string | null
+  cpfAtualizadoEm: Date | null
+  origemAquisicaoId: string | null
+  canalCadastro: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId: string | null
   _count: UsuarioCountAggregateOutputType | null
   _min: UsuarioMinAggregateOutputType | null
   _max: UsuarioMaxAggregateOutputType | null
@@ -221,7 +270,7 @@ export type UsuarioWhereInput = {
   NOT?: Prisma.UsuarioWhereInput | Prisma.UsuarioWhereInput[]
   id?: Prisma.StringFilter<"Usuario"> | string
   nome?: Prisma.StringFilter<"Usuario"> | string
-  email?: Prisma.StringFilter<"Usuario"> | string
+  email?: Prisma.StringNullableFilter<"Usuario"> | string | null
   telefone?: Prisma.StringNullableFilter<"Usuario"> | string | null
   senhaHash?: Prisma.StringNullableFilter<"Usuario"> | string | null
   papel?: Prisma.EnumPapelUsuarioFilter<"Usuario"> | $Enums.PapelUsuario
@@ -230,6 +279,13 @@ export type UsuarioWhereInput = {
   atualizadoEm?: Prisma.DateTimeFilter<"Usuario"> | Date | string
   termosVersaoAceita?: Prisma.StringNullableFilter<"Usuario"> | string | null
   termosAceitosEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  cpfHash?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfCriptografado?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfFinal?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfAtualizadoEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  origemAquisicaoId?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  canalCadastro?: Prisma.EnumCanalCadastroClienteNullableFilter<"Usuario"> | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.StringNullableFilter<"Usuario"> | string | null
   sessoes?: Prisma.SessaoListRelationFilter
   profissional?: Prisma.XOR<Prisma.ProfissionalNullableScalarRelationFilter, Prisma.ProfissionalWhereInput> | null
   assinaturas?: Prisma.AssinaturaClienteListRelationFilter
@@ -240,12 +296,18 @@ export type UsuarioWhereInput = {
   usosCupons?: Prisma.UsoCupomListRelationFilter
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaListRelationFilter
   pedidosAssinatura?: Prisma.PedidoAssinaturaListRelationFilter
+  origemAquisicao?: Prisma.XOR<Prisma.OrigemAquisicaoNullableScalarRelationFilter, Prisma.OrigemAquisicaoWhereInput> | null
+  cadastradoPor?: Prisma.XOR<Prisma.UsuarioNullableScalarRelationFilter, Prisma.UsuarioWhereInput> | null
+  usuariosCadastrados?: Prisma.UsuarioListRelationFilter
+  vendasProduto?: Prisma.VendaProdutoListRelationFilter
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraListRelationFilter
+  despesasAtribuidas?: Prisma.DespesaFinanceiraListRelationFilter
 }
 
 export type UsuarioOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   nome?: Prisma.SortOrder
-  email?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder
   senhaHash?: Prisma.SortOrderInput | Prisma.SortOrder
   papel?: Prisma.SortOrder
@@ -254,6 +316,13 @@ export type UsuarioOrderByWithRelationInput = {
   atualizadoEm?: Prisma.SortOrder
   termosVersaoAceita?: Prisma.SortOrderInput | Prisma.SortOrder
   termosAceitosEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfCriptografado?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfFinal?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfAtualizadoEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  origemAquisicaoId?: Prisma.SortOrderInput | Prisma.SortOrder
+  canalCadastro?: Prisma.SortOrderInput | Prisma.SortOrder
+  cadastradoPorUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder
   sessoes?: Prisma.SessaoOrderByRelationAggregateInput
   profissional?: Prisma.ProfissionalOrderByWithRelationInput
   assinaturas?: Prisma.AssinaturaClienteOrderByRelationAggregateInput
@@ -264,11 +333,18 @@ export type UsuarioOrderByWithRelationInput = {
   usosCupons?: Prisma.UsoCupomOrderByRelationAggregateInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaOrderByRelationAggregateInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaOrderByRelationAggregateInput
+  origemAquisicao?: Prisma.OrigemAquisicaoOrderByWithRelationInput
+  cadastradoPor?: Prisma.UsuarioOrderByWithRelationInput
+  usuariosCadastrados?: Prisma.UsuarioOrderByRelationAggregateInput
+  vendasProduto?: Prisma.VendaProdutoOrderByRelationAggregateInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraOrderByRelationAggregateInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraOrderByRelationAggregateInput
 }
 
 export type UsuarioWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   email?: string
+  cpfHash?: string
   AND?: Prisma.UsuarioWhereInput | Prisma.UsuarioWhereInput[]
   OR?: Prisma.UsuarioWhereInput[]
   NOT?: Prisma.UsuarioWhereInput | Prisma.UsuarioWhereInput[]
@@ -281,6 +357,12 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<{
   atualizadoEm?: Prisma.DateTimeFilter<"Usuario"> | Date | string
   termosVersaoAceita?: Prisma.StringNullableFilter<"Usuario"> | string | null
   termosAceitosEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  cpfCriptografado?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfFinal?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfAtualizadoEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  origemAquisicaoId?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  canalCadastro?: Prisma.EnumCanalCadastroClienteNullableFilter<"Usuario"> | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.StringNullableFilter<"Usuario"> | string | null
   sessoes?: Prisma.SessaoListRelationFilter
   profissional?: Prisma.XOR<Prisma.ProfissionalNullableScalarRelationFilter, Prisma.ProfissionalWhereInput> | null
   assinaturas?: Prisma.AssinaturaClienteListRelationFilter
@@ -291,12 +373,18 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<{
   usosCupons?: Prisma.UsoCupomListRelationFilter
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaListRelationFilter
   pedidosAssinatura?: Prisma.PedidoAssinaturaListRelationFilter
-}, "id" | "email">
+  origemAquisicao?: Prisma.XOR<Prisma.OrigemAquisicaoNullableScalarRelationFilter, Prisma.OrigemAquisicaoWhereInput> | null
+  cadastradoPor?: Prisma.XOR<Prisma.UsuarioNullableScalarRelationFilter, Prisma.UsuarioWhereInput> | null
+  usuariosCadastrados?: Prisma.UsuarioListRelationFilter
+  vendasProduto?: Prisma.VendaProdutoListRelationFilter
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraListRelationFilter
+  despesasAtribuidas?: Prisma.DespesaFinanceiraListRelationFilter
+}, "id" | "email" | "cpfHash">
 
 export type UsuarioOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   nome?: Prisma.SortOrder
-  email?: Prisma.SortOrder
+  email?: Prisma.SortOrderInput | Prisma.SortOrder
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder
   senhaHash?: Prisma.SortOrderInput | Prisma.SortOrder
   papel?: Prisma.SortOrder
@@ -305,6 +393,13 @@ export type UsuarioOrderByWithAggregationInput = {
   atualizadoEm?: Prisma.SortOrder
   termosVersaoAceita?: Prisma.SortOrderInput | Prisma.SortOrder
   termosAceitosEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfCriptografado?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfFinal?: Prisma.SortOrderInput | Prisma.SortOrder
+  cpfAtualizadoEm?: Prisma.SortOrderInput | Prisma.SortOrder
+  origemAquisicaoId?: Prisma.SortOrderInput | Prisma.SortOrder
+  canalCadastro?: Prisma.SortOrderInput | Prisma.SortOrder
+  cadastradoPorUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UsuarioCountOrderByAggregateInput
   _max?: Prisma.UsuarioMaxOrderByAggregateInput
   _min?: Prisma.UsuarioMinOrderByAggregateInput
@@ -316,7 +411,7 @@ export type UsuarioScalarWhereWithAggregatesInput = {
   NOT?: Prisma.UsuarioScalarWhereWithAggregatesInput | Prisma.UsuarioScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Usuario"> | string
   nome?: Prisma.StringWithAggregatesFilter<"Usuario"> | string
-  email?: Prisma.StringWithAggregatesFilter<"Usuario"> | string
+  email?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
   telefone?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
   senhaHash?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
   papel?: Prisma.EnumPapelUsuarioWithAggregatesFilter<"Usuario"> | $Enums.PapelUsuario
@@ -325,12 +420,19 @@ export type UsuarioScalarWhereWithAggregatesInput = {
   atualizadoEm?: Prisma.DateTimeWithAggregatesFilter<"Usuario"> | Date | string
   termosVersaoAceita?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
   termosAceitosEm?: Prisma.DateTimeNullableWithAggregatesFilter<"Usuario"> | Date | string | null
+  cpfHash?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
+  cpfCriptografado?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
+  cpfFinal?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
+  cpfAtualizadoEm?: Prisma.DateTimeNullableWithAggregatesFilter<"Usuario"> | Date | string | null
+  origemAquisicaoId?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
+  canalCadastro?: Prisma.EnumCanalCadastroClienteNullableWithAggregatesFilter<"Usuario"> | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.StringNullableWithAggregatesFilter<"Usuario"> | string | null
 }
 
 export type UsuarioCreateInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -339,6 +441,11 @@ export type UsuarioCreateInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -349,12 +456,18 @@ export type UsuarioCreateInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -363,6 +476,13 @@ export type UsuarioUncheckedCreateInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -373,12 +493,16 @@ export type UsuarioUncheckedCreateInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -387,6 +511,11 @@ export type UsuarioUpdateInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -397,12 +526,18 @@ export type UsuarioUpdateInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -411,6 +546,13 @@ export type UsuarioUncheckedUpdateInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -421,12 +563,16 @@ export type UsuarioUncheckedUpdateInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateManyInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -435,12 +581,19 @@ export type UsuarioCreateManyInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
 }
 
 export type UsuarioUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -449,12 +602,17 @@ export type UsuarioUpdateManyMutationInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
 }
 
 export type UsuarioUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -463,6 +621,28 @@ export type UsuarioUncheckedUpdateManyInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type UsuarioNullableScalarRelationFilter = {
+  is?: Prisma.UsuarioWhereInput | null
+  isNot?: Prisma.UsuarioWhereInput | null
+}
+
+export type UsuarioListRelationFilter = {
+  every?: Prisma.UsuarioWhereInput
+  some?: Prisma.UsuarioWhereInput
+  none?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type UsuarioCountOrderByAggregateInput = {
@@ -477,6 +657,13 @@ export type UsuarioCountOrderByAggregateInput = {
   atualizadoEm?: Prisma.SortOrder
   termosVersaoAceita?: Prisma.SortOrder
   termosAceitosEm?: Prisma.SortOrder
+  cpfHash?: Prisma.SortOrder
+  cpfCriptografado?: Prisma.SortOrder
+  cpfFinal?: Prisma.SortOrder
+  cpfAtualizadoEm?: Prisma.SortOrder
+  origemAquisicaoId?: Prisma.SortOrder
+  canalCadastro?: Prisma.SortOrder
+  cadastradoPorUsuarioId?: Prisma.SortOrder
 }
 
 export type UsuarioMaxOrderByAggregateInput = {
@@ -491,6 +678,13 @@ export type UsuarioMaxOrderByAggregateInput = {
   atualizadoEm?: Prisma.SortOrder
   termosVersaoAceita?: Prisma.SortOrder
   termosAceitosEm?: Prisma.SortOrder
+  cpfHash?: Prisma.SortOrder
+  cpfCriptografado?: Prisma.SortOrder
+  cpfFinal?: Prisma.SortOrder
+  cpfAtualizadoEm?: Prisma.SortOrder
+  origemAquisicaoId?: Prisma.SortOrder
+  canalCadastro?: Prisma.SortOrder
+  cadastradoPorUsuarioId?: Prisma.SortOrder
 }
 
 export type UsuarioMinOrderByAggregateInput = {
@@ -505,16 +699,38 @@ export type UsuarioMinOrderByAggregateInput = {
   atualizadoEm?: Prisma.SortOrder
   termosVersaoAceita?: Prisma.SortOrder
   termosAceitosEm?: Prisma.SortOrder
-}
-
-export type UsuarioNullableScalarRelationFilter = {
-  is?: Prisma.UsuarioWhereInput | null
-  isNot?: Prisma.UsuarioWhereInput | null
+  cpfHash?: Prisma.SortOrder
+  cpfCriptografado?: Prisma.SortOrder
+  cpfFinal?: Prisma.SortOrder
+  cpfAtualizadoEm?: Prisma.SortOrder
+  origemAquisicaoId?: Prisma.SortOrder
+  canalCadastro?: Prisma.SortOrder
+  cadastradoPorUsuarioId?: Prisma.SortOrder
 }
 
 export type UsuarioScalarRelationFilter = {
   is?: Prisma.UsuarioWhereInput
   isNot?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioCreateNestedOneWithoutUsuariosCadastradosInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedCreateWithoutUsuariosCadastradosInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutUsuariosCadastradosInput
+  connect?: Prisma.UsuarioWhereUniqueInput
+}
+
+export type UsuarioCreateNestedManyWithoutCadastradoPorInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput> | Prisma.UsuarioCreateWithoutCadastradoPorInput[] | Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput | Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput[]
+  createMany?: Prisma.UsuarioCreateManyCadastradoPorInputEnvelope
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+}
+
+export type UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput> | Prisma.UsuarioCreateWithoutCadastradoPorInput[] | Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput | Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput[]
+  createMany?: Prisma.UsuarioCreateManyCadastradoPorInputEnvelope
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
 }
 
 export type EnumPapelUsuarioFieldUpdateOperationsInput = {
@@ -527,6 +743,48 @@ export type BoolFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type NullableEnumCanalCadastroClienteFieldUpdateOperationsInput = {
+  set?: $Enums.CanalCadastroCliente | null
+}
+
+export type UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedCreateWithoutUsuariosCadastradosInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutUsuariosCadastradosInput
+  upsert?: Prisma.UsuarioUpsertWithoutUsuariosCadastradosInput
+  disconnect?: Prisma.UsuarioWhereInput | boolean
+  delete?: Prisma.UsuarioWhereInput | boolean
+  connect?: Prisma.UsuarioWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UsuarioUpdateToOneWithWhereWithoutUsuariosCadastradosInput, Prisma.UsuarioUpdateWithoutUsuariosCadastradosInput>, Prisma.UsuarioUncheckedUpdateWithoutUsuariosCadastradosInput>
+}
+
+export type UsuarioUpdateManyWithoutCadastradoPorNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput> | Prisma.UsuarioCreateWithoutCadastradoPorInput[] | Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput | Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput[]
+  upsert?: Prisma.UsuarioUpsertWithWhereUniqueWithoutCadastradoPorInput | Prisma.UsuarioUpsertWithWhereUniqueWithoutCadastradoPorInput[]
+  createMany?: Prisma.UsuarioCreateManyCadastradoPorInputEnvelope
+  set?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  disconnect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  delete?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  update?: Prisma.UsuarioUpdateWithWhereUniqueWithoutCadastradoPorInput | Prisma.UsuarioUpdateWithWhereUniqueWithoutCadastradoPorInput[]
+  updateMany?: Prisma.UsuarioUpdateManyWithWhereWithoutCadastradoPorInput | Prisma.UsuarioUpdateManyWithWhereWithoutCadastradoPorInput[]
+  deleteMany?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
+}
+
+export type UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput> | Prisma.UsuarioCreateWithoutCadastradoPorInput[] | Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput | Prisma.UsuarioCreateOrConnectWithoutCadastradoPorInput[]
+  upsert?: Prisma.UsuarioUpsertWithWhereUniqueWithoutCadastradoPorInput | Prisma.UsuarioUpsertWithWhereUniqueWithoutCadastradoPorInput[]
+  createMany?: Prisma.UsuarioCreateManyCadastradoPorInputEnvelope
+  set?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  disconnect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  delete?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  update?: Prisma.UsuarioUpdateWithWhereUniqueWithoutCadastradoPorInput | Prisma.UsuarioUpdateWithWhereUniqueWithoutCadastradoPorInput[]
+  updateMany?: Prisma.UsuarioUpdateManyWithWhereWithoutCadastradoPorInput | Prisma.UsuarioUpdateManyWithWhereWithoutCadastradoPorInput[]
+  deleteMany?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
 }
 
 export type UsuarioCreateNestedOneWithoutProfissionalInput = {
@@ -671,10 +929,100 @@ export type UsuarioUpdateOneRequiredWithoutUsosCuponsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UsuarioUpdateToOneWithWhereWithoutUsosCuponsInput, Prisma.UsuarioUpdateWithoutUsosCuponsInput>, Prisma.UsuarioUncheckedUpdateWithoutUsosCuponsInput>
 }
 
-export type UsuarioCreateWithoutProfissionalInput = {
+export type UsuarioCreateNestedOneWithoutVendasProdutoInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedCreateWithoutVendasProdutoInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutVendasProdutoInput
+  connect?: Prisma.UsuarioWhereUniqueInput
+}
+
+export type UsuarioUpdateOneWithoutVendasProdutoNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedCreateWithoutVendasProdutoInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutVendasProdutoInput
+  upsert?: Prisma.UsuarioUpsertWithoutVendasProdutoInput
+  disconnect?: Prisma.UsuarioWhereInput | boolean
+  delete?: Prisma.UsuarioWhereInput | boolean
+  connect?: Prisma.UsuarioWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UsuarioUpdateToOneWithWhereWithoutVendasProdutoInput, Prisma.UsuarioUpdateWithoutVendasProdutoInput>, Prisma.UsuarioUncheckedUpdateWithoutVendasProdutoInput>
+}
+
+export type UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedCreateWithoutApuracoesFinanceirasInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutApuracoesFinanceirasInput
+  connect?: Prisma.UsuarioWhereUniqueInput
+}
+
+export type UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedCreateWithoutApuracoesFinanceirasInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutApuracoesFinanceirasInput
+  upsert?: Prisma.UsuarioUpsertWithoutApuracoesFinanceirasInput
+  disconnect?: Prisma.UsuarioWhereInput | boolean
+  delete?: Prisma.UsuarioWhereInput | boolean
+  connect?: Prisma.UsuarioWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UsuarioUpdateToOneWithWhereWithoutApuracoesFinanceirasInput, Prisma.UsuarioUpdateWithoutApuracoesFinanceirasInput>, Prisma.UsuarioUncheckedUpdateWithoutApuracoesFinanceirasInput>
+}
+
+export type UsuarioCreateNestedManyWithoutOrigemAquisicaoInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput> | Prisma.UsuarioCreateWithoutOrigemAquisicaoInput[] | Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput | Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput[]
+  createMany?: Prisma.UsuarioCreateManyOrigemAquisicaoInputEnvelope
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+}
+
+export type UsuarioUncheckedCreateNestedManyWithoutOrigemAquisicaoInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput> | Prisma.UsuarioCreateWithoutOrigemAquisicaoInput[] | Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput | Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput[]
+  createMany?: Prisma.UsuarioCreateManyOrigemAquisicaoInputEnvelope
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+}
+
+export type UsuarioUpdateManyWithoutOrigemAquisicaoNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput> | Prisma.UsuarioCreateWithoutOrigemAquisicaoInput[] | Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput | Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput[]
+  upsert?: Prisma.UsuarioUpsertWithWhereUniqueWithoutOrigemAquisicaoInput | Prisma.UsuarioUpsertWithWhereUniqueWithoutOrigemAquisicaoInput[]
+  createMany?: Prisma.UsuarioCreateManyOrigemAquisicaoInputEnvelope
+  set?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  disconnect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  delete?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  update?: Prisma.UsuarioUpdateWithWhereUniqueWithoutOrigemAquisicaoInput | Prisma.UsuarioUpdateWithWhereUniqueWithoutOrigemAquisicaoInput[]
+  updateMany?: Prisma.UsuarioUpdateManyWithWhereWithoutOrigemAquisicaoInput | Prisma.UsuarioUpdateManyWithWhereWithoutOrigemAquisicaoInput[]
+  deleteMany?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
+}
+
+export type UsuarioUncheckedUpdateManyWithoutOrigemAquisicaoNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput> | Prisma.UsuarioCreateWithoutOrigemAquisicaoInput[] | Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput[]
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput | Prisma.UsuarioCreateOrConnectWithoutOrigemAquisicaoInput[]
+  upsert?: Prisma.UsuarioUpsertWithWhereUniqueWithoutOrigemAquisicaoInput | Prisma.UsuarioUpsertWithWhereUniqueWithoutOrigemAquisicaoInput[]
+  createMany?: Prisma.UsuarioCreateManyOrigemAquisicaoInputEnvelope
+  set?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  disconnect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  delete?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  connect?: Prisma.UsuarioWhereUniqueInput | Prisma.UsuarioWhereUniqueInput[]
+  update?: Prisma.UsuarioUpdateWithWhereUniqueWithoutOrigemAquisicaoInput | Prisma.UsuarioUpdateWithWhereUniqueWithoutOrigemAquisicaoInput[]
+  updateMany?: Prisma.UsuarioUpdateManyWithWhereWithoutOrigemAquisicaoInput | Prisma.UsuarioUpdateManyWithWhereWithoutOrigemAquisicaoInput[]
+  deleteMany?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
+}
+
+export type UsuarioCreateNestedOneWithoutDespesasAtribuidasInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedCreateWithoutDespesasAtribuidasInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutDespesasAtribuidasInput
+  connect?: Prisma.UsuarioWhereUniqueInput
+}
+
+export type UsuarioUpdateOneWithoutDespesasAtribuidasNestedInput = {
+  create?: Prisma.XOR<Prisma.UsuarioCreateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedCreateWithoutDespesasAtribuidasInput>
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutDespesasAtribuidasInput
+  upsert?: Prisma.UsuarioUpsertWithoutDespesasAtribuidasInput
+  disconnect?: Prisma.UsuarioWhereInput | boolean
+  delete?: Prisma.UsuarioWhereInput | boolean
+  connect?: Prisma.UsuarioWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UsuarioUpdateToOneWithWhereWithoutDespesasAtribuidasInput, Prisma.UsuarioUpdateWithoutDespesasAtribuidasInput>, Prisma.UsuarioUncheckedUpdateWithoutDespesasAtribuidasInput>
+}
+
+export type UsuarioCreateWithoutUsuariosCadastradosInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -683,6 +1031,281 @@ export type UsuarioCreateWithoutProfissionalInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutUsuariosCadastradosInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutUsuariosCadastradosInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedCreateWithoutUsuariosCadastradosInput>
+}
+
+export type UsuarioCreateWithoutCadastradoPorInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutCadastradoPorInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutCadastradoPorInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput>
+}
+
+export type UsuarioCreateManyCadastradoPorInputEnvelope = {
+  data: Prisma.UsuarioCreateManyCadastradoPorInput | Prisma.UsuarioCreateManyCadastradoPorInput[]
+  skipDuplicates?: boolean
+}
+
+export type UsuarioUpsertWithoutUsuariosCadastradosInput = {
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedUpdateWithoutUsuariosCadastradosInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedCreateWithoutUsuariosCadastradosInput>
+  where?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioUpdateToOneWithWhereWithoutUsuariosCadastradosInput = {
+  where?: Prisma.UsuarioWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutUsuariosCadastradosInput, Prisma.UsuarioUncheckedUpdateWithoutUsuariosCadastradosInput>
+}
+
+export type UsuarioUpdateWithoutUsuariosCadastradosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutUsuariosCadastradosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUpsertWithWhereUniqueWithoutCadastradoPorInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedUpdateWithoutCadastradoPorInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedCreateWithoutCadastradoPorInput>
+}
+
+export type UsuarioUpdateWithWhereUniqueWithoutCadastradoPorInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutCadastradoPorInput, Prisma.UsuarioUncheckedUpdateWithoutCadastradoPorInput>
+}
+
+export type UsuarioUpdateManyWithWhereWithoutCadastradoPorInput = {
+  where: Prisma.UsuarioScalarWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateManyMutationInput, Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorInput>
+}
+
+export type UsuarioScalarWhereInput = {
+  AND?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
+  OR?: Prisma.UsuarioScalarWhereInput[]
+  NOT?: Prisma.UsuarioScalarWhereInput | Prisma.UsuarioScalarWhereInput[]
+  id?: Prisma.StringFilter<"Usuario"> | string
+  nome?: Prisma.StringFilter<"Usuario"> | string
+  email?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  telefone?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  senhaHash?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  papel?: Prisma.EnumPapelUsuarioFilter<"Usuario"> | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFilter<"Usuario"> | boolean
+  criadoEm?: Prisma.DateTimeFilter<"Usuario"> | Date | string
+  atualizadoEm?: Prisma.DateTimeFilter<"Usuario"> | Date | string
+  termosVersaoAceita?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  termosAceitosEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  cpfHash?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfCriptografado?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfFinal?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  cpfAtualizadoEm?: Prisma.DateTimeNullableFilter<"Usuario"> | Date | string | null
+  origemAquisicaoId?: Prisma.StringNullableFilter<"Usuario"> | string | null
+  canalCadastro?: Prisma.EnumCanalCadastroClienteNullableFilter<"Usuario"> | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.StringNullableFilter<"Usuario"> | string | null
+}
+
+export type UsuarioCreateWithoutProfissionalInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
@@ -692,12 +1315,18 @@ export type UsuarioCreateWithoutProfissionalInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutProfissionalInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -706,6 +1335,13 @@ export type UsuarioUncheckedCreateWithoutProfissionalInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
@@ -715,6 +1351,10 @@ export type UsuarioUncheckedCreateWithoutProfissionalInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutProfissionalInput = {
@@ -736,7 +1376,7 @@ export type UsuarioUpdateToOneWithWhereWithoutProfissionalInput = {
 export type UsuarioUpdateWithoutProfissionalInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -745,6 +1385,11 @@ export type UsuarioUpdateWithoutProfissionalInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
@@ -754,12 +1399,18 @@ export type UsuarioUpdateWithoutProfissionalInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutProfissionalInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -768,6 +1419,13 @@ export type UsuarioUncheckedUpdateWithoutProfissionalInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
@@ -777,12 +1435,16 @@ export type UsuarioUncheckedUpdateWithoutProfissionalInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutContasOAuthInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -791,6 +1453,11 @@ export type UsuarioCreateWithoutContasOAuthInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -800,12 +1467,18 @@ export type UsuarioCreateWithoutContasOAuthInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutContasOAuthInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -814,6 +1487,13 @@ export type UsuarioUncheckedCreateWithoutContasOAuthInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -823,6 +1503,10 @@ export type UsuarioUncheckedCreateWithoutContasOAuthInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutContasOAuthInput = {
@@ -844,7 +1528,7 @@ export type UsuarioUpdateToOneWithWhereWithoutContasOAuthInput = {
 export type UsuarioUpdateWithoutContasOAuthInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -853,6 +1537,11 @@ export type UsuarioUpdateWithoutContasOAuthInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -862,12 +1551,18 @@ export type UsuarioUpdateWithoutContasOAuthInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutContasOAuthInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -876,6 +1571,13 @@ export type UsuarioUncheckedUpdateWithoutContasOAuthInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -885,12 +1587,16 @@ export type UsuarioUncheckedUpdateWithoutContasOAuthInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutSessoesInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -899,6 +1605,11 @@ export type UsuarioCreateWithoutSessoesInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
@@ -908,12 +1619,18 @@ export type UsuarioCreateWithoutSessoesInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutSessoesInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -922,6 +1639,13 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
@@ -931,6 +1655,10 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutSessoesInput = {
@@ -952,7 +1680,7 @@ export type UsuarioUpdateToOneWithWhereWithoutSessoesInput = {
 export type UsuarioUpdateWithoutSessoesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -961,6 +1689,11 @@ export type UsuarioUpdateWithoutSessoesInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
@@ -970,12 +1703,18 @@ export type UsuarioUpdateWithoutSessoesInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -984,6 +1723,13 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
@@ -993,12 +1739,16 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutAgendamentosInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1007,6 +1757,11 @@ export type UsuarioCreateWithoutAgendamentosInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1016,12 +1771,18 @@ export type UsuarioCreateWithoutAgendamentosInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutAgendamentosInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1030,6 +1791,13 @@ export type UsuarioUncheckedCreateWithoutAgendamentosInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1039,6 +1807,10 @@ export type UsuarioUncheckedCreateWithoutAgendamentosInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutAgendamentosInput = {
@@ -1060,7 +1832,7 @@ export type UsuarioUpdateToOneWithWhereWithoutAgendamentosInput = {
 export type UsuarioUpdateWithoutAgendamentosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1069,6 +1841,11 @@ export type UsuarioUpdateWithoutAgendamentosInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1078,12 +1855,18 @@ export type UsuarioUpdateWithoutAgendamentosInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutAgendamentosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1092,6 +1875,13 @@ export type UsuarioUncheckedUpdateWithoutAgendamentosInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1101,12 +1891,16 @@ export type UsuarioUncheckedUpdateWithoutAgendamentosInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutSolicitacoesAssinaturaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1115,6 +1909,11 @@ export type UsuarioCreateWithoutSolicitacoesAssinaturaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1124,12 +1923,18 @@ export type UsuarioCreateWithoutSolicitacoesAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutSolicitacoesAssinaturaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1138,6 +1943,13 @@ export type UsuarioUncheckedCreateWithoutSolicitacoesAssinaturaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1147,6 +1959,10 @@ export type UsuarioUncheckedCreateWithoutSolicitacoesAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutSolicitacoesAssinaturaInput = {
@@ -1168,7 +1984,7 @@ export type UsuarioUpdateToOneWithWhereWithoutSolicitacoesAssinaturaInput = {
 export type UsuarioUpdateWithoutSolicitacoesAssinaturaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1177,6 +1993,11 @@ export type UsuarioUpdateWithoutSolicitacoesAssinaturaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1186,12 +2007,18 @@ export type UsuarioUpdateWithoutSolicitacoesAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutSolicitacoesAssinaturaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1200,6 +2027,13 @@ export type UsuarioUncheckedUpdateWithoutSolicitacoesAssinaturaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1209,12 +2043,16 @@ export type UsuarioUncheckedUpdateWithoutSolicitacoesAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutPedidosAssinaturaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1223,6 +2061,11 @@ export type UsuarioCreateWithoutPedidosAssinaturaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1232,12 +2075,18 @@ export type UsuarioCreateWithoutPedidosAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutPedidosAssinaturaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1246,6 +2095,13 @@ export type UsuarioUncheckedCreateWithoutPedidosAssinaturaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1255,6 +2111,10 @@ export type UsuarioUncheckedCreateWithoutPedidosAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutPedidosAssinaturaInput = {
@@ -1276,7 +2136,7 @@ export type UsuarioUpdateToOneWithWhereWithoutPedidosAssinaturaInput = {
 export type UsuarioUpdateWithoutPedidosAssinaturaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1285,6 +2145,11 @@ export type UsuarioUpdateWithoutPedidosAssinaturaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1294,12 +2159,18 @@ export type UsuarioUpdateWithoutPedidosAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutPedidosAssinaturaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1308,6 +2179,13 @@ export type UsuarioUncheckedUpdateWithoutPedidosAssinaturaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1317,12 +2195,16 @@ export type UsuarioUncheckedUpdateWithoutPedidosAssinaturaInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutAssinaturasInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1331,6 +2213,11 @@ export type UsuarioCreateWithoutAssinaturasInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
@@ -1340,12 +2227,18 @@ export type UsuarioCreateWithoutAssinaturasInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutAssinaturasInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1354,6 +2247,13 @@ export type UsuarioUncheckedCreateWithoutAssinaturasInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
@@ -1363,6 +2263,10 @@ export type UsuarioUncheckedCreateWithoutAssinaturasInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutAssinaturasInput = {
@@ -1384,7 +2288,7 @@ export type UsuarioUpdateToOneWithWhereWithoutAssinaturasInput = {
 export type UsuarioUpdateWithoutAssinaturasInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1393,6 +2297,11 @@ export type UsuarioUpdateWithoutAssinaturasInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
@@ -1402,12 +2311,18 @@ export type UsuarioUpdateWithoutAssinaturasInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutAssinaturasInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1416,6 +2331,13 @@ export type UsuarioUncheckedUpdateWithoutAssinaturasInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
@@ -1425,12 +2347,16 @@ export type UsuarioUncheckedUpdateWithoutAssinaturasInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutNotificacoesInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1439,6 +2365,11 @@ export type UsuarioCreateWithoutNotificacoesInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1448,12 +2379,18 @@ export type UsuarioCreateWithoutNotificacoesInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutNotificacoesInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1462,6 +2399,13 @@ export type UsuarioUncheckedCreateWithoutNotificacoesInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1471,6 +2415,10 @@ export type UsuarioUncheckedCreateWithoutNotificacoesInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutNotificacoesInput = {
@@ -1492,7 +2440,7 @@ export type UsuarioUpdateToOneWithWhereWithoutNotificacoesInput = {
 export type UsuarioUpdateWithoutNotificacoesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1501,6 +2449,11 @@ export type UsuarioUpdateWithoutNotificacoesInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1510,12 +2463,18 @@ export type UsuarioUpdateWithoutNotificacoesInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutNotificacoesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1524,6 +2483,13 @@ export type UsuarioUncheckedUpdateWithoutNotificacoesInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1533,12 +2499,16 @@ export type UsuarioUncheckedUpdateWithoutNotificacoesInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutTokensRedefinicaoSenhaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1547,6 +2517,11 @@ export type UsuarioCreateWithoutTokensRedefinicaoSenhaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1556,12 +2531,18 @@ export type UsuarioCreateWithoutTokensRedefinicaoSenhaInput = {
   usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutTokensRedefinicaoSenhaInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1570,6 +2551,13 @@ export type UsuarioUncheckedCreateWithoutTokensRedefinicaoSenhaInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1579,6 +2567,10 @@ export type UsuarioUncheckedCreateWithoutTokensRedefinicaoSenhaInput = {
   usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutTokensRedefinicaoSenhaInput = {
@@ -1600,7 +2592,7 @@ export type UsuarioUpdateToOneWithWhereWithoutTokensRedefinicaoSenhaInput = {
 export type UsuarioUpdateWithoutTokensRedefinicaoSenhaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1609,6 +2601,11 @@ export type UsuarioUpdateWithoutTokensRedefinicaoSenhaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1618,12 +2615,18 @@ export type UsuarioUpdateWithoutTokensRedefinicaoSenhaInput = {
   usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutTokensRedefinicaoSenhaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1632,6 +2635,13 @@ export type UsuarioUncheckedUpdateWithoutTokensRedefinicaoSenhaInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1641,12 +2651,16 @@ export type UsuarioUncheckedUpdateWithoutTokensRedefinicaoSenhaInput = {
   usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioCreateWithoutUsosCuponsInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1655,6 +2669,11 @@ export type UsuarioCreateWithoutUsosCuponsInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
@@ -1664,12 +2683,18 @@ export type UsuarioCreateWithoutUsosCuponsInput = {
   contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioUncheckedCreateWithoutUsosCuponsInput = {
   id?: string
   nome: string
-  email: string
+  email?: string | null
   telefone?: string | null
   senhaHash?: string | null
   papel?: $Enums.PapelUsuario
@@ -1678,6 +2703,13 @@ export type UsuarioUncheckedCreateWithoutUsosCuponsInput = {
   atualizadoEm?: Date | string
   termosVersaoAceita?: string | null
   termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
   profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
@@ -1687,6 +2719,10 @@ export type UsuarioUncheckedCreateWithoutUsosCuponsInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
 }
 
 export type UsuarioCreateOrConnectWithoutUsosCuponsInput = {
@@ -1708,7 +2744,7 @@ export type UsuarioUpdateToOneWithWhereWithoutUsosCuponsInput = {
 export type UsuarioUpdateWithoutUsosCuponsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1717,6 +2753,11 @@ export type UsuarioUpdateWithoutUsosCuponsInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
@@ -1726,12 +2767,18 @@ export type UsuarioUpdateWithoutUsosCuponsInput = {
   contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
 }
 
 export type UsuarioUncheckedUpdateWithoutUsosCuponsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nome?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
@@ -1740,6 +2787,13 @@ export type UsuarioUncheckedUpdateWithoutUsosCuponsInput = {
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
   profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
   assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
@@ -1749,6 +2803,776 @@ export type UsuarioUncheckedUpdateWithoutUsosCuponsInput = {
   contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
   solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
   pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioCreateWithoutVendasProdutoInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutVendasProdutoInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutVendasProdutoInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedCreateWithoutVendasProdutoInput>
+}
+
+export type UsuarioUpsertWithoutVendasProdutoInput = {
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedUpdateWithoutVendasProdutoInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedCreateWithoutVendasProdutoInput>
+  where?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioUpdateToOneWithWhereWithoutVendasProdutoInput = {
+  where?: Prisma.UsuarioWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutVendasProdutoInput, Prisma.UsuarioUncheckedUpdateWithoutVendasProdutoInput>
+}
+
+export type UsuarioUpdateWithoutVendasProdutoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutVendasProdutoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioCreateWithoutApuracoesFinanceirasInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutApuracoesFinanceirasInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutApuracoesFinanceirasInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedCreateWithoutApuracoesFinanceirasInput>
+}
+
+export type UsuarioUpsertWithoutApuracoesFinanceirasInput = {
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedUpdateWithoutApuracoesFinanceirasInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedCreateWithoutApuracoesFinanceirasInput>
+  where?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioUpdateToOneWithWhereWithoutApuracoesFinanceirasInput = {
+  where?: Prisma.UsuarioWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutApuracoesFinanceirasInput, Prisma.UsuarioUncheckedUpdateWithoutApuracoesFinanceirasInput>
+}
+
+export type UsuarioUpdateWithoutApuracoesFinanceirasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutApuracoesFinanceirasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioCreateWithoutOrigemAquisicaoInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutOrigemAquisicaoInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutOrigemAquisicaoInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput>
+}
+
+export type UsuarioCreateManyOrigemAquisicaoInputEnvelope = {
+  data: Prisma.UsuarioCreateManyOrigemAquisicaoInput | Prisma.UsuarioCreateManyOrigemAquisicaoInput[]
+  skipDuplicates?: boolean
+}
+
+export type UsuarioUpsertWithWhereUniqueWithoutOrigemAquisicaoInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedUpdateWithoutOrigemAquisicaoInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedCreateWithoutOrigemAquisicaoInput>
+}
+
+export type UsuarioUpdateWithWhereUniqueWithoutOrigemAquisicaoInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutOrigemAquisicaoInput, Prisma.UsuarioUncheckedUpdateWithoutOrigemAquisicaoInput>
+}
+
+export type UsuarioUpdateManyWithWhereWithoutOrigemAquisicaoInput = {
+  where: Prisma.UsuarioScalarWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateManyMutationInput, Prisma.UsuarioUncheckedUpdateManyWithoutOrigemAquisicaoInput>
+}
+
+export type UsuarioCreateWithoutDespesasAtribuidasInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaCreateNestedManyWithoutClienteInput
+  origemAquisicao?: Prisma.OrigemAquisicaoCreateNestedOneWithoutClientesInput
+  cadastradoPor?: Prisma.UsuarioCreateNestedOneWithoutUsuariosCadastradosInput
+  usuariosCadastrados?: Prisma.UsuarioCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioUncheckedCreateWithoutDespesasAtribuidasInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput
+  profissional?: Prisma.ProfissionalUncheckedCreateNestedOneWithoutUsuarioInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedCreateNestedManyWithoutClienteInput
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutClienteInput
+  notificacoes?: Prisma.NotificacaoUncheckedCreateNestedManyWithoutUsuarioInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedCreateNestedManyWithoutUsuarioInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedCreateNestedManyWithoutUsuarioInput
+  usosCupons?: Prisma.UsoCupomUncheckedCreateNestedManyWithoutClienteInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedCreateNestedManyWithoutClienteInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedCreateNestedManyWithoutCadastradoPorInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedCreateNestedManyWithoutClienteInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutClienteInput
+}
+
+export type UsuarioCreateOrConnectWithoutDespesasAtribuidasInput = {
+  where: Prisma.UsuarioWhereUniqueInput
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedCreateWithoutDespesasAtribuidasInput>
+}
+
+export type UsuarioUpsertWithoutDespesasAtribuidasInput = {
+  update: Prisma.XOR<Prisma.UsuarioUpdateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedUpdateWithoutDespesasAtribuidasInput>
+  create: Prisma.XOR<Prisma.UsuarioCreateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedCreateWithoutDespesasAtribuidasInput>
+  where?: Prisma.UsuarioWhereInput
+}
+
+export type UsuarioUpdateToOneWithWhereWithoutDespesasAtribuidasInput = {
+  where?: Prisma.UsuarioWhereInput
+  data: Prisma.XOR<Prisma.UsuarioUpdateWithoutDespesasAtribuidasInput, Prisma.UsuarioUncheckedUpdateWithoutDespesasAtribuidasInput>
+}
+
+export type UsuarioUpdateWithoutDespesasAtribuidasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutDespesasAtribuidasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioCreateManyCadastradoPorInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  origemAquisicaoId?: string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+}
+
+export type UsuarioUpdateWithoutCadastradoPorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  origemAquisicao?: Prisma.OrigemAquisicaoUpdateOneWithoutClientesNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutCadastradoPorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateManyWithoutCadastradoPorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  origemAquisicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+}
+
+export type UsuarioCreateManyOrigemAquisicaoInput = {
+  id?: string
+  nome: string
+  email?: string | null
+  telefone?: string | null
+  senhaHash?: string | null
+  papel?: $Enums.PapelUsuario
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  termosVersaoAceita?: string | null
+  termosAceitosEm?: Date | string | null
+  cpfHash?: string | null
+  cpfCriptografado?: string | null
+  cpfFinal?: string | null
+  cpfAtualizadoEm?: Date | string | null
+  canalCadastro?: $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: string | null
+}
+
+export type UsuarioUpdateWithoutOrigemAquisicaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUpdateManyWithoutClienteNestedInput
+  cadastradoPor?: Prisma.UsuarioUpdateOneWithoutUsuariosCadastradosNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateWithoutOrigemAquisicaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  profissional?: Prisma.ProfissionalUncheckedUpdateOneWithoutUsuarioNestedInput
+  assinaturas?: Prisma.AssinaturaClienteUncheckedUpdateManyWithoutClienteNestedInput
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutClienteNestedInput
+  notificacoes?: Prisma.NotificacaoUncheckedUpdateManyWithoutUsuarioNestedInput
+  tokensRedefinicaoSenha?: Prisma.TokenRedefinicaoSenhaUncheckedUpdateManyWithoutUsuarioNestedInput
+  contasOAuth?: Prisma.ContaOAuthUncheckedUpdateManyWithoutUsuarioNestedInput
+  usosCupons?: Prisma.UsoCupomUncheckedUpdateManyWithoutClienteNestedInput
+  solicitacoesAssinatura?: Prisma.SolicitacaoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  pedidosAssinatura?: Prisma.PedidoAssinaturaUncheckedUpdateManyWithoutClienteNestedInput
+  usuariosCadastrados?: Prisma.UsuarioUncheckedUpdateManyWithoutCadastradoPorNestedInput
+  vendasProduto?: Prisma.VendaProdutoUncheckedUpdateManyWithoutClienteNestedInput
+  apuracoesFinanceiras?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+  despesasAtribuidas?: Prisma.DespesaFinanceiraUncheckedUpdateManyWithoutClienteNestedInput
+}
+
+export type UsuarioUncheckedUpdateManyWithoutOrigemAquisicaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  senhaHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  papel?: Prisma.EnumPapelUsuarioFieldUpdateOperationsInput | $Enums.PapelUsuario
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  termosVersaoAceita?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termosAceitosEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cpfHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfCriptografado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfFinal?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cpfAtualizadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canalCadastro?: Prisma.NullableEnumCanalCadastroClienteFieldUpdateOperationsInput | $Enums.CanalCadastroCliente | null
+  cadastradoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1766,6 +3590,10 @@ export type UsuarioCountOutputType = {
   usosCupons: number
   solicitacoesAssinatura: number
   pedidosAssinatura: number
+  usuariosCadastrados: number
+  vendasProduto: number
+  apuracoesFinanceiras: number
+  despesasAtribuidas: number
 }
 
 export type UsuarioCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1778,6 +3606,10 @@ export type UsuarioCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   usosCupons?: boolean | UsuarioCountOutputTypeCountUsosCuponsArgs
   solicitacoesAssinatura?: boolean | UsuarioCountOutputTypeCountSolicitacoesAssinaturaArgs
   pedidosAssinatura?: boolean | UsuarioCountOutputTypeCountPedidosAssinaturaArgs
+  usuariosCadastrados?: boolean | UsuarioCountOutputTypeCountUsuariosCadastradosArgs
+  vendasProduto?: boolean | UsuarioCountOutputTypeCountVendasProdutoArgs
+  apuracoesFinanceiras?: boolean | UsuarioCountOutputTypeCountApuracoesFinanceirasArgs
+  despesasAtribuidas?: boolean | UsuarioCountOutputTypeCountDespesasAtribuidasArgs
 }
 
 /**
@@ -1853,6 +3685,34 @@ export type UsuarioCountOutputTypeCountPedidosAssinaturaArgs<ExtArgs extends run
   where?: Prisma.PedidoAssinaturaWhereInput
 }
 
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountUsuariosCadastradosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UsuarioWhereInput
+}
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountVendasProdutoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VendaProdutoWhereInput
+}
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountApuracoesFinanceirasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ApuracaoFinanceiraWhereInput
+}
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountDespesasAtribuidasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DespesaFinanceiraWhereInput
+}
+
 
 export type UsuarioSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1866,6 +3726,13 @@ export type UsuarioSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   atualizadoEm?: boolean
   termosVersaoAceita?: boolean
   termosAceitosEm?: boolean
+  cpfHash?: boolean
+  cpfCriptografado?: boolean
+  cpfFinal?: boolean
+  cpfAtualizadoEm?: boolean
+  origemAquisicaoId?: boolean
+  canalCadastro?: boolean
+  cadastradoPorUsuarioId?: boolean
   sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>
   profissional?: boolean | Prisma.Usuario$profissionalArgs<ExtArgs>
   assinaturas?: boolean | Prisma.Usuario$assinaturasArgs<ExtArgs>
@@ -1876,6 +3743,12 @@ export type UsuarioSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   usosCupons?: boolean | Prisma.Usuario$usosCuponsArgs<ExtArgs>
   solicitacoesAssinatura?: boolean | Prisma.Usuario$solicitacoesAssinaturaArgs<ExtArgs>
   pedidosAssinatura?: boolean | Prisma.Usuario$pedidosAssinaturaArgs<ExtArgs>
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
+  usuariosCadastrados?: boolean | Prisma.Usuario$usuariosCadastradosArgs<ExtArgs>
+  vendasProduto?: boolean | Prisma.Usuario$vendasProdutoArgs<ExtArgs>
+  apuracoesFinanceiras?: boolean | Prisma.Usuario$apuracoesFinanceirasArgs<ExtArgs>
+  despesasAtribuidas?: boolean | Prisma.Usuario$despesasAtribuidasArgs<ExtArgs>
   _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["usuario"]>
 
@@ -1891,6 +3764,15 @@ export type UsuarioSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   atualizadoEm?: boolean
   termosVersaoAceita?: boolean
   termosAceitosEm?: boolean
+  cpfHash?: boolean
+  cpfCriptografado?: boolean
+  cpfFinal?: boolean
+  cpfAtualizadoEm?: boolean
+  origemAquisicaoId?: boolean
+  canalCadastro?: boolean
+  cadastradoPorUsuarioId?: boolean
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
 }, ExtArgs["result"]["usuario"]>
 
 export type UsuarioSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1905,6 +3787,15 @@ export type UsuarioSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   atualizadoEm?: boolean
   termosVersaoAceita?: boolean
   termosAceitosEm?: boolean
+  cpfHash?: boolean
+  cpfCriptografado?: boolean
+  cpfFinal?: boolean
+  cpfAtualizadoEm?: boolean
+  origemAquisicaoId?: boolean
+  canalCadastro?: boolean
+  cadastradoPorUsuarioId?: boolean
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
 }, ExtArgs["result"]["usuario"]>
 
 export type UsuarioSelectScalar = {
@@ -1919,9 +3810,16 @@ export type UsuarioSelectScalar = {
   atualizadoEm?: boolean
   termosVersaoAceita?: boolean
   termosAceitosEm?: boolean
+  cpfHash?: boolean
+  cpfCriptografado?: boolean
+  cpfFinal?: boolean
+  cpfAtualizadoEm?: boolean
+  origemAquisicaoId?: boolean
+  canalCadastro?: boolean
+  cadastradoPorUsuarioId?: boolean
 }
 
-export type UsuarioOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "email" | "telefone" | "senhaHash" | "papel" | "ativo" | "criadoEm" | "atualizadoEm" | "termosVersaoAceita" | "termosAceitosEm", ExtArgs["result"]["usuario"]>
+export type UsuarioOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "email" | "telefone" | "senhaHash" | "papel" | "ativo" | "criadoEm" | "atualizadoEm" | "termosVersaoAceita" | "termosAceitosEm" | "cpfHash" | "cpfCriptografado" | "cpfFinal" | "cpfAtualizadoEm" | "origemAquisicaoId" | "canalCadastro" | "cadastradoPorUsuarioId", ExtArgs["result"]["usuario"]>
 export type UsuarioInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>
   profissional?: boolean | Prisma.Usuario$profissionalArgs<ExtArgs>
@@ -1933,10 +3831,22 @@ export type UsuarioInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   usosCupons?: boolean | Prisma.Usuario$usosCuponsArgs<ExtArgs>
   solicitacoesAssinatura?: boolean | Prisma.Usuario$solicitacoesAssinaturaArgs<ExtArgs>
   pedidosAssinatura?: boolean | Prisma.Usuario$pedidosAssinaturaArgs<ExtArgs>
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
+  usuariosCadastrados?: boolean | Prisma.Usuario$usuariosCadastradosArgs<ExtArgs>
+  vendasProduto?: boolean | Prisma.Usuario$vendasProdutoArgs<ExtArgs>
+  apuracoesFinanceiras?: boolean | Prisma.Usuario$apuracoesFinanceirasArgs<ExtArgs>
+  despesasAtribuidas?: boolean | Prisma.Usuario$despesasAtribuidasArgs<ExtArgs>
   _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type UsuarioIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type UsuarioIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type UsuarioIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
+}
+export type UsuarioIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  origemAquisicao?: boolean | Prisma.Usuario$origemAquisicaoArgs<ExtArgs>
+  cadastradoPor?: boolean | Prisma.Usuario$cadastradoPorArgs<ExtArgs>
+}
 
 export type $UsuarioPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Usuario"
@@ -1951,11 +3861,17 @@ export type $UsuarioPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     usosCupons: Prisma.$UsoCupomPayload<ExtArgs>[]
     solicitacoesAssinatura: Prisma.$SolicitacaoAssinaturaPayload<ExtArgs>[]
     pedidosAssinatura: Prisma.$PedidoAssinaturaPayload<ExtArgs>[]
+    origemAquisicao: Prisma.$OrigemAquisicaoPayload<ExtArgs> | null
+    cadastradoPor: Prisma.$UsuarioPayload<ExtArgs> | null
+    usuariosCadastrados: Prisma.$UsuarioPayload<ExtArgs>[]
+    vendasProduto: Prisma.$VendaProdutoPayload<ExtArgs>[]
+    apuracoesFinanceiras: Prisma.$ApuracaoFinanceiraPayload<ExtArgs>[]
+    despesasAtribuidas: Prisma.$DespesaFinanceiraPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     nome: string
-    email: string
+    email: string | null
     telefone: string | null
     senhaHash: string | null
     papel: $Enums.PapelUsuario
@@ -1964,6 +3880,13 @@ export type $UsuarioPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     atualizadoEm: Date
     termosVersaoAceita: string | null
     termosAceitosEm: Date | null
+    cpfHash: string | null
+    cpfCriptografado: string | null
+    cpfFinal: string | null
+    cpfAtualizadoEm: Date | null
+    origemAquisicaoId: string | null
+    canalCadastro: $Enums.CanalCadastroCliente | null
+    cadastradoPorUsuarioId: string | null
   }, ExtArgs["result"]["usuario"]>
   composites: {}
 }
@@ -2368,6 +4291,12 @@ export interface Prisma__UsuarioClient<T, Null = never, ExtArgs extends runtime.
   usosCupons<T extends Prisma.Usuario$usosCuponsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$usosCuponsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UsoCupomPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   solicitacoesAssinatura<T extends Prisma.Usuario$solicitacoesAssinaturaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$solicitacoesAssinaturaArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SolicitacaoAssinaturaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pedidosAssinatura<T extends Prisma.Usuario$pedidosAssinaturaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$pedidosAssinaturaArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PedidoAssinaturaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  origemAquisicao<T extends Prisma.Usuario$origemAquisicaoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$origemAquisicaoArgs<ExtArgs>>): Prisma.Prisma__OrigemAquisicaoClient<runtime.Types.Result.GetResult<Prisma.$OrigemAquisicaoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  cadastradoPor<T extends Prisma.Usuario$cadastradoPorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$cadastradoPorArgs<ExtArgs>>): Prisma.Prisma__UsuarioClient<runtime.Types.Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  usuariosCadastrados<T extends Prisma.Usuario$usuariosCadastradosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$usuariosCadastradosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vendasProduto<T extends Prisma.Usuario$vendasProdutoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$vendasProdutoArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendaProdutoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  apuracoesFinanceiras<T extends Prisma.Usuario$apuracoesFinanceirasArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$apuracoesFinanceirasArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApuracaoFinanceiraPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  despesasAtribuidas<T extends Prisma.Usuario$despesasAtribuidasArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Usuario$despesasAtribuidasArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DespesaFinanceiraPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2408,6 +4337,13 @@ export interface UsuarioFieldRefs {
   readonly atualizadoEm: Prisma.FieldRef<"Usuario", 'DateTime'>
   readonly termosVersaoAceita: Prisma.FieldRef<"Usuario", 'String'>
   readonly termosAceitosEm: Prisma.FieldRef<"Usuario", 'DateTime'>
+  readonly cpfHash: Prisma.FieldRef<"Usuario", 'String'>
+  readonly cpfCriptografado: Prisma.FieldRef<"Usuario", 'String'>
+  readonly cpfFinal: Prisma.FieldRef<"Usuario", 'String'>
+  readonly cpfAtualizadoEm: Prisma.FieldRef<"Usuario", 'DateTime'>
+  readonly origemAquisicaoId: Prisma.FieldRef<"Usuario", 'String'>
+  readonly canalCadastro: Prisma.FieldRef<"Usuario", 'CanalCadastroCliente'>
+  readonly cadastradoPorUsuarioId: Prisma.FieldRef<"Usuario", 'String'>
 }
     
 
@@ -2662,6 +4598,10 @@ export type UsuarioCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    */
   data: Prisma.UsuarioCreateManyInput | Prisma.UsuarioCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2732,6 +4672,10 @@ export type UsuarioUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many Usuarios to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -3033,6 +4977,140 @@ export type Usuario$pedidosAssinaturaArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.PedidoAssinaturaScalarFieldEnum | Prisma.PedidoAssinaturaScalarFieldEnum[]
+}
+
+/**
+ * Usuario.origemAquisicao
+ */
+export type Usuario$origemAquisicaoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrigemAquisicao
+   */
+  select?: Prisma.OrigemAquisicaoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrigemAquisicao
+   */
+  omit?: Prisma.OrigemAquisicaoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrigemAquisicaoInclude<ExtArgs> | null
+  where?: Prisma.OrigemAquisicaoWhereInput
+}
+
+/**
+ * Usuario.cadastradoPor
+ */
+export type Usuario$cadastradoPorArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null
+  where?: Prisma.UsuarioWhereInput
+}
+
+/**
+ * Usuario.usuariosCadastrados
+ */
+export type Usuario$usuariosCadastradosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null
+  where?: Prisma.UsuarioWhereInput
+  orderBy?: Prisma.UsuarioOrderByWithRelationInput | Prisma.UsuarioOrderByWithRelationInput[]
+  cursor?: Prisma.UsuarioWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UsuarioScalarFieldEnum | Prisma.UsuarioScalarFieldEnum[]
+}
+
+/**
+ * Usuario.vendasProduto
+ */
+export type Usuario$vendasProdutoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VendaProduto
+   */
+  select?: Prisma.VendaProdutoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VendaProduto
+   */
+  omit?: Prisma.VendaProdutoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VendaProdutoInclude<ExtArgs> | null
+  where?: Prisma.VendaProdutoWhereInput
+  orderBy?: Prisma.VendaProdutoOrderByWithRelationInput | Prisma.VendaProdutoOrderByWithRelationInput[]
+  cursor?: Prisma.VendaProdutoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VendaProdutoScalarFieldEnum | Prisma.VendaProdutoScalarFieldEnum[]
+}
+
+/**
+ * Usuario.apuracoesFinanceiras
+ */
+export type Usuario$apuracoesFinanceirasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ApuracaoFinanceira
+   */
+  select?: Prisma.ApuracaoFinanceiraSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ApuracaoFinanceira
+   */
+  omit?: Prisma.ApuracaoFinanceiraOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ApuracaoFinanceiraInclude<ExtArgs> | null
+  where?: Prisma.ApuracaoFinanceiraWhereInput
+  orderBy?: Prisma.ApuracaoFinanceiraOrderByWithRelationInput | Prisma.ApuracaoFinanceiraOrderByWithRelationInput[]
+  cursor?: Prisma.ApuracaoFinanceiraWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ApuracaoFinanceiraScalarFieldEnum | Prisma.ApuracaoFinanceiraScalarFieldEnum[]
+}
+
+/**
+ * Usuario.despesasAtribuidas
+ */
+export type Usuario$despesasAtribuidasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DespesaFinanceira
+   */
+  select?: Prisma.DespesaFinanceiraSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DespesaFinanceira
+   */
+  omit?: Prisma.DespesaFinanceiraOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DespesaFinanceiraInclude<ExtArgs> | null
+  where?: Prisma.DespesaFinanceiraWhereInput
+  orderBy?: Prisma.DespesaFinanceiraOrderByWithRelationInput | Prisma.DespesaFinanceiraOrderByWithRelationInput[]
+  cursor?: Prisma.DespesaFinanceiraWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DespesaFinanceiraScalarFieldEnum | Prisma.DespesaFinanceiraScalarFieldEnum[]
 }
 
 /**

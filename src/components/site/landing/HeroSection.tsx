@@ -1,84 +1,112 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { landingImages, landingVideos } from "./media";
 import { MediaVideo } from "./MediaVideo";
+import { CtaLink, Eyebrow } from "./primitives";
 
-const destaques = ["Agendamento online", "Assinatura mensal", "Produtos premium"];
+const destaques = ["Agendamento online", "Assinatura RD Black", "Produtos premium"];
 
 export function HeroSection() {
   return (
-    <section id="hero" className="relative overflow-hidden pt-16 lg:pt-0">
-      <div className="lg:mx-auto lg:grid lg:max-w-7xl lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16 lg:px-10 lg:py-20">
-        <div className="relative lg:order-2">
-          <div className="relative">
-            <MediaVideo
-              src={landingVideos.hero.src}
-              width={landingVideos.hero.width}
-              height={landingVideos.hero.height}
-              fallback={landingImages.ritualVapor}
-              priority
-              className="aspect-[3/4] w-full lg:aspect-auto lg:h-[76vh] lg:rounded-[28px] lg:border lg:border-gold/15 lg:shadow-premium"
-            />
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background to-transparent lg:hidden"
-            />
-
-            <div className="absolute -bottom-8 -left-6 hidden w-36 overflow-hidden rounded-2xl border border-border shadow-premium lg:block xl:w-44">
-              <img
-                src={landingImages.resultadoDegrade.src}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                className="aspect-[3/4] h-full w-full object-cover"
-              />
-            </div>
-          </div>
+    <section
+      id="hero"
+      aria-labelledby="hero-titulo"
+      className="relative isolate flex min-h-[100svh] flex-col overflow-hidden"
+    >
+      {/* Fotografia/vídeo real do atendimento. No mobile ocupa o topo da tela
+          (o rosto fica livre do texto); a partir do lg sangra pela direita e se
+          funde ao preto da marca. */}
+      <div className="absolute inset-x-0 top-0 -z-10 h-[66svh] lg:inset-y-0 lg:left-[34%] lg:h-auto">
+        <div className="landing-hero-media h-full w-full">
+          <MediaVideo
+            src={landingVideos.hero.src}
+            width={landingVideos.hero.width}
+            height={landingVideos.hero.height}
+            fallback={landingImages.ritualVapor}
+            priority
+            objectPosition="38% 40%"
+            className="absolute inset-0 h-full w-full"
+          />
         </div>
+      </div>
 
-        <div className="relative z-10 px-6 pb-14 pt-8 lg:order-1 lg:px-0 lg:pb-0 lg:pt-0">
-          <p className="flex items-center gap-3 text-xs uppercase tracking-[0.35em] text-gold">
-            <span aria-hidden="true" className="h-px w-8 bg-gold/70" />
-            Studio RD Black
-          </p>
+      {/* Véus para leitura: base escura no mobile, fusão lateral no desktop. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-10 h-[66svh] bg-gradient-to-t from-background via-background/30 to-transparent lg:hidden"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-[34%] -z-10 hidden w-[38%] bg-gradient-to-r from-background via-background/60 to-transparent lg:block"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-background/80 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 hidden h-48 bg-gradient-to-t from-background to-transparent lg:block"
+      />
 
-          <h1 className="font-display-landing mt-6 max-w-xl text-[2.6rem] leading-[1.06] tracking-tight text-foreground sm:text-6xl lg:text-[3.65rem]">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pt-[50svh] pb-14 sm:px-6 lg:justify-center lg:px-10 lg:pt-32 lg:pb-16">
+        <div className="max-w-2xl">
+          <Eyebrow className="landing-rise">Studio RD · Barbearia</Eyebrow>
+
+          <h1
+            id="hero-titulo"
+            className="font-display-landing landing-rise landing-rise-1 mt-7 text-[2.7rem] leading-[1.02] font-normal tracking-[-0.01em] text-foreground sm:text-6xl lg:text-[4.6rem] xl:text-[5.2rem]"
+          >
             Mais que um corte,
             <br />
-            uma <em className="text-gold not-italic">experiência</em>
+            uma <em className="text-gold italic">experiência</em>
             <br />
             de cuidado masculino.
           </h1>
 
-          <p className="mt-6 max-w-md text-base text-muted-foreground md:text-lg">
-            Agende seu horário, conheça os serviços, veja os produtos vendidos no Studio RD e
-            descubra os benefícios da assinatura RD Black.
+          <p className="landing-rise landing-rise-2 mt-7 max-w-md text-base leading-relaxed text-foreground/75 md:text-lg">
+            Atendimento conduzido com calma, do corte ao acabamento, em um espaço pensado em preto e
+            luz quente.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="rounded-full px-7">
-              <a href="/login">
-                Agendar agora
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </a>
-            </Button>
-
-            <Button asChild size="lg" variant="outline" className="rounded-full px-7">
-              <a href="/login">Criar cadastro</a>
-            </Button>
+          <div className="landing-rise landing-rise-3 mt-9 flex flex-col gap-3 sm:flex-row">
+            <CtaLink href="/agendar">Agendar horário</CtaLink>
+            <CtaLink href="#servicos" variant="outline">
+              Conhecer serviços
+            </CtaLink>
           </div>
 
-          <p className="mt-5 max-w-sm text-xs text-muted-foreground">
-            A visualização é pública — agendar, assinar ou acompanhar histórico exige login.
+          <p className="landing-rise landing-rise-3 mt-6 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            Agende sem criar conta. Para assinar o RD Black ou acompanhar seu histórico,{" "}
+            <a
+              href="/login"
+              className="text-foreground/85 underline decoration-gold/60 underline-offset-4 transition-colors hover:text-gold"
+            >
+              entre na sua conta
+            </a>
+            .
           </p>
+        </div>
+      </div>
 
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-muted-foreground">
+      <div className="mx-auto hidden w-full max-w-7xl px-10 pb-8 lg:block">
+        <div className="flex items-center justify-between border-t border-foreground/10 pt-6">
+          <a
+            href="#essencia"
+            className="group inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-gold"
+          >
+            <ArrowDown
+              className="h-4 w-4 transition-transform duration-300 motion-safe:group-hover:translate-y-0.5"
+              aria-hidden="true"
+            />
+            Conheça o Studio
+          </a>
+
+          {/* Só a partir do xl: entre 1024 e 1279px a lista encostaria no
+              botão flutuante do WhatsApp. */}
+          <ul className="hidden gap-8 text-[11px] uppercase tracking-[0.24em] text-muted-foreground xl:flex">
             {destaques.map((item) => (
-              <li key={item} className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+              <li key={item} className="flex items-center gap-3">
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-gold" />
                 {item}
               </li>
             ))}

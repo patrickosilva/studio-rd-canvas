@@ -12,7 +12,10 @@ import {
   CalendarX2,
   History,
   LayoutDashboard,
+  ShoppingBag,
   UserRound,
+  UsersRound,
+  Wallet,
 } from "lucide-react";
 
 import { DashboardShell } from "@/components/dashboard/Sidebar";
@@ -85,6 +88,21 @@ const itemsFuncionario = [
     label: "Agendar Cliente",
     to: "/funcionario/agendar-cliente",
     icon: CalendarPlus,
+  },
+  {
+    label: "Clientes",
+    to: "/funcionario/clientes",
+    icon: UsersRound,
+  },
+  {
+    label: "Vendas",
+    to: "/funcionario/vendas",
+    icon: ShoppingBag,
+  },
+  {
+    label: "Meu financeiro",
+    to: "/funcionario/financeiro",
+    icon: Wallet,
   },
   {
     label: "Minha conta",

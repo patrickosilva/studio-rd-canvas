@@ -76,7 +76,21 @@ export const ModelName = {
   EventoWebhookResend: 'EventoWebhookResend',
   Cupom: 'Cupom',
   CupomServico: 'CupomServico',
-  UsoCupom: 'UsoCupom'
+  UsoCupom: 'UsoCupom',
+  Produto: 'Produto',
+  VendaProduto: 'VendaProduto',
+  ItemVendaProduto: 'ItemVendaProduto',
+  RegraComissao: 'RegraComissao',
+  BeneficiarioFinanceiro: 'BeneficiarioFinanceiro',
+  RegraDistribuicao: 'RegraDistribuicao',
+  ParcelaRegraDistribuicao: 'ParcelaRegraDistribuicao',
+  ApuracaoFinanceira: 'ApuracaoFinanceira',
+  LancamentoDistribuicao: 'LancamentoDistribuicao',
+  PagamentoRepasse: 'PagamentoRepasse',
+  RegistroAuditoria: 'RegistroAuditoria',
+  OrigemAquisicao: 'OrigemAquisicao',
+  CategoriaDespesa: 'CategoriaDespesa',
+  DespesaFinanceira: 'DespesaFinanceira'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -118,7 +132,14 @@ export const UsuarioScalarFieldEnum = {
   criadoEm: 'criadoEm',
   atualizadoEm: 'atualizadoEm',
   termosVersaoAceita: 'termosVersaoAceita',
-  termosAceitosEm: 'termosAceitosEm'
+  termosAceitosEm: 'termosAceitosEm',
+  cpfHash: 'cpfHash',
+  cpfCriptografado: 'cpfCriptografado',
+  cpfFinal: 'cpfFinal',
+  cpfAtualizadoEm: 'cpfAtualizadoEm',
+  origemAquisicaoId: 'origemAquisicaoId',
+  canalCadastro: 'canalCadastro',
+  cadastradoPorUsuarioId: 'cadastradoPorUsuarioId'
 } as const
 
 export type UsuarioScalarFieldEnum = (typeof UsuarioScalarFieldEnum)[keyof typeof UsuarioScalarFieldEnum]
@@ -130,6 +151,7 @@ export const ServicoScalarFieldEnum = {
   descricao: 'descricao',
   duracaoMinutos: 'duracaoMinutos',
   precoCentavos: 'precoCentavos',
+  custoVariavelCentavos: 'custoVariavelCentavos',
   ativo: 'ativo',
   criadoEm: 'criadoEm',
   atualizadoEm: 'atualizadoEm'
@@ -146,6 +168,7 @@ export const ProfissionalScalarFieldEnum = {
   descricao: 'descricao',
   fotoUrl: 'fotoUrl',
   ativo: 'ativo',
+  agendamentoPublico: 'agendamentoPublico',
   criadoEm: 'criadoEm',
   atualizadoEm: 'atualizadoEm'
 } as const
@@ -205,7 +228,15 @@ export const AgendamentoScalarFieldEnum = {
   precoOriginalCentavos: 'precoOriginalCentavos',
   descontoCupomCentavos: 'descontoCupomCentavos',
   valorFinalCentavos: 'valorFinalCentavos',
-  cupomCodigo: 'cupomCodigo'
+  cupomCodigo: 'cupomCodigo',
+  origem: 'origem',
+  identificacaoPendente: 'identificacaoPendente',
+  motivoPendenciaIdentificacao: 'motivoPendenciaIdentificacao',
+  contatoNomeInformado: 'contatoNomeInformado',
+  contatoTelefoneInformado: 'contatoTelefoneInformado',
+  chaveIdempotencia: 'chaveIdempotencia',
+  tokenGestaoHash: 'tokenGestaoHash',
+  tokenGestaoExpiraEm: 'tokenGestaoExpiraEm'
 } as const
 
 export type AgendamentoScalarFieldEnum = (typeof AgendamentoScalarFieldEnum)[keyof typeof AgendamentoScalarFieldEnum]
@@ -525,6 +556,260 @@ export const UsoCupomScalarFieldEnum = {
 } as const
 
 export type UsoCupomScalarFieldEnum = (typeof UsoCupomScalarFieldEnum)[keyof typeof UsoCupomScalarFieldEnum]
+
+
+export const ProdutoScalarFieldEnum = {
+  id: 'id',
+  nome: 'nome',
+  descricao: 'descricao',
+  precoCentavos: 'precoCentavos',
+  custoCentavos: 'custoCentavos',
+  ativo: 'ativo',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type ProdutoScalarFieldEnum = (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum]
+
+
+export const VendaProdutoScalarFieldEnum = {
+  id: 'id',
+  clienteId: 'clienteId',
+  registradoPorUsuarioId: 'registradoPorUsuarioId',
+  status: 'status',
+  formaPagamento: 'formaPagamento',
+  subtotalCentavos: 'subtotalCentavos',
+  descontoCentavos: 'descontoCentavos',
+  totalCentavos: 'totalCentavos',
+  vendidoEm: 'vendidoEm',
+  observacao: 'observacao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  canceladoEm: 'canceladoEm',
+  canceladoPorUsuarioId: 'canceladoPorUsuarioId',
+  motivoCancelamento: 'motivoCancelamento',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type VendaProdutoScalarFieldEnum = (typeof VendaProdutoScalarFieldEnum)[keyof typeof VendaProdutoScalarFieldEnum]
+
+
+export const ItemVendaProdutoScalarFieldEnum = {
+  id: 'id',
+  vendaId: 'vendaId',
+  produtoId: 'produtoId',
+  profissionalId: 'profissionalId',
+  nomeProduto: 'nomeProduto',
+  quantidade: 'quantidade',
+  precoUnitarioCentavos: 'precoUnitarioCentavos',
+  subtotalCentavos: 'subtotalCentavos',
+  descontoCentavos: 'descontoCentavos',
+  totalCentavos: 'totalCentavos',
+  custoUnitarioCentavos: 'custoUnitarioCentavos'
+} as const
+
+export type ItemVendaProdutoScalarFieldEnum = (typeof ItemVendaProdutoScalarFieldEnum)[keyof typeof ItemVendaProdutoScalarFieldEnum]
+
+
+export const RegraComissaoScalarFieldEnum = {
+  id: 'id',
+  profissionalId: 'profissionalId',
+  tipoItem: 'tipoItem',
+  servicoId: 'servicoId',
+  produtoId: 'produtoId',
+  percentualBps: 'percentualBps',
+  vigenteDesde: 'vigenteDesde',
+  vigenteAte: 'vigenteAte',
+  chaveAtiva: 'chaveAtiva',
+  criadoPorUsuarioId: 'criadoPorUsuarioId',
+  encerradoPorUsuarioId: 'encerradoPorUsuarioId',
+  criadoEm: 'criadoEm'
+} as const
+
+export type RegraComissaoScalarFieldEnum = (typeof RegraComissaoScalarFieldEnum)[keyof typeof RegraComissaoScalarFieldEnum]
+
+
+export const BeneficiarioFinanceiroScalarFieldEnum = {
+  id: 'id',
+  nome: 'nome',
+  tipo: 'tipo',
+  usuarioId: 'usuarioId',
+  ativo: 'ativo',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type BeneficiarioFinanceiroScalarFieldEnum = (typeof BeneficiarioFinanceiroScalarFieldEnum)[keyof typeof BeneficiarioFinanceiroScalarFieldEnum]
+
+
+export const RegraDistribuicaoScalarFieldEnum = {
+  id: 'id',
+  tipoItem: 'tipoItem',
+  versao: 'versao',
+  beneficiarioRestanteId: 'beneficiarioRestanteId',
+  vigenteDesde: 'vigenteDesde',
+  vigenteAte: 'vigenteAte',
+  chaveAtiva: 'chaveAtiva',
+  observacao: 'observacao',
+  criadoPorUsuarioId: 'criadoPorUsuarioId',
+  encerradoPorUsuarioId: 'encerradoPorUsuarioId',
+  criadoEm: 'criadoEm'
+} as const
+
+export type RegraDistribuicaoScalarFieldEnum = (typeof RegraDistribuicaoScalarFieldEnum)[keyof typeof RegraDistribuicaoScalarFieldEnum]
+
+
+export const ParcelaRegraDistribuicaoScalarFieldEnum = {
+  id: 'id',
+  regraId: 'regraId',
+  beneficiarioId: 'beneficiarioId',
+  percentualBps: 'percentualBps'
+} as const
+
+export type ParcelaRegraDistribuicaoScalarFieldEnum = (typeof ParcelaRegraDistribuicaoScalarFieldEnum)[keyof typeof ParcelaRegraDistribuicaoScalarFieldEnum]
+
+
+export const ApuracaoFinanceiraScalarFieldEnum = {
+  id: 'id',
+  origem: 'origem',
+  agendamentoId: 'agendamentoId',
+  itemVendaId: 'itemVendaId',
+  tipoItem: 'tipoItem',
+  servicoId: 'servicoId',
+  produtoId: 'produtoId',
+  profissionalId: 'profissionalId',
+  clienteId: 'clienteId',
+  descricaoItem: 'descricaoItem',
+  quantidade: 'quantidade',
+  valorOriginalCentavos: 'valorOriginalCentavos',
+  descontoCentavos: 'descontoCentavos',
+  valorEfetivoCentavos: 'valorEfetivoCentavos',
+  baseCalculoCentavos: 'baseCalculoCentavos',
+  baseCalculo: 'baseCalculo',
+  custoDiretoCentavos: 'custoDiretoCentavos',
+  formaPagamento: 'formaPagamento',
+  dataCompetencia: 'dataCompetencia',
+  efetivadoEm: 'efetivadoEm',
+  calculadoEm: 'calculadoEm',
+  status: 'status',
+  motivoPendencia: 'motivoPendencia',
+  regraComissaoId: 'regraComissaoId',
+  percentualComissaoBps: 'percentualComissaoBps',
+  regraDistribuicaoId: 'regraDistribuicaoId',
+  snapshotRegras: 'snapshotRegras',
+  versao: 'versao',
+  chaveAtiva: 'chaveAtiva',
+  substituidaPorId: 'substituidaPorId',
+  estornadoEm: 'estornadoEm',
+  motivoEstorno: 'motivoEstorno',
+  criadoPorUsuarioId: 'criadoPorUsuarioId'
+} as const
+
+export type ApuracaoFinanceiraScalarFieldEnum = (typeof ApuracaoFinanceiraScalarFieldEnum)[keyof typeof ApuracaoFinanceiraScalarFieldEnum]
+
+
+export const LancamentoDistribuicaoScalarFieldEnum = {
+  id: 'id',
+  apuracaoId: 'apuracaoId',
+  papel: 'papel',
+  profissionalId: 'profissionalId',
+  beneficiarioId: 'beneficiarioId',
+  nomeBeneficiario: 'nomeBeneficiario',
+  percentualBps: 'percentualBps',
+  valorCentavos: 'valorCentavos',
+  status: 'status',
+  dataCompetencia: 'dataCompetencia',
+  pagamentoId: 'pagamentoId',
+  pagoEm: 'pagoEm',
+  estornadoEm: 'estornadoEm',
+  motivoEstorno: 'motivoEstorno',
+  compensadoEm: 'compensadoEm',
+  compensadoPagamentoId: 'compensadoPagamentoId',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type LancamentoDistribuicaoScalarFieldEnum = (typeof LancamentoDistribuicaoScalarFieldEnum)[keyof typeof LancamentoDistribuicaoScalarFieldEnum]
+
+
+export const PagamentoRepasseScalarFieldEnum = {
+  id: 'id',
+  profissionalId: 'profissionalId',
+  beneficiarioId: 'beneficiarioId',
+  valorCentavos: 'valorCentavos',
+  valorLancamentosCentavos: 'valorLancamentosCentavos',
+  valorCompensadoCentavos: 'valorCompensadoCentavos',
+  pagoEm: 'pagoEm',
+  formaPagamento: 'formaPagamento',
+  observacao: 'observacao',
+  registradoPorUsuarioId: 'registradoPorUsuarioId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  criadoEm: 'criadoEm'
+} as const
+
+export type PagamentoRepasseScalarFieldEnum = (typeof PagamentoRepasseScalarFieldEnum)[keyof typeof PagamentoRepasseScalarFieldEnum]
+
+
+export const RegistroAuditoriaScalarFieldEnum = {
+  id: 'id',
+  entidade: 'entidade',
+  entidadeId: 'entidadeId',
+  acao: 'acao',
+  usuarioId: 'usuarioId',
+  antes: 'antes',
+  depois: 'depois',
+  observacao: 'observacao',
+  criadoEm: 'criadoEm'
+} as const
+
+export type RegistroAuditoriaScalarFieldEnum = (typeof RegistroAuditoriaScalarFieldEnum)[keyof typeof RegistroAuditoriaScalarFieldEnum]
+
+
+export const OrigemAquisicaoScalarFieldEnum = {
+  id: 'id',
+  nome: 'nome',
+  ativo: 'ativo',
+  ordem: 'ordem',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type OrigemAquisicaoScalarFieldEnum = (typeof OrigemAquisicaoScalarFieldEnum)[keyof typeof OrigemAquisicaoScalarFieldEnum]
+
+
+export const CategoriaDespesaScalarFieldEnum = {
+  id: 'id',
+  nome: 'nome',
+  tipo: 'tipo',
+  ativo: 'ativo',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type CategoriaDespesaScalarFieldEnum = (typeof CategoriaDespesaScalarFieldEnum)[keyof typeof CategoriaDespesaScalarFieldEnum]
+
+
+export const DespesaFinanceiraScalarFieldEnum = {
+  id: 'id',
+  descricao: 'descricao',
+  valorCentavos: 'valorCentavos',
+  pagoEm: 'pagoEm',
+  competenciaEm: 'competenciaEm',
+  categoriaId: 'categoriaId',
+  origemAquisicaoId: 'origemAquisicaoId',
+  campanha: 'campanha',
+  clienteId: 'clienteId',
+  observacao: 'observacao',
+  status: 'status',
+  registradoPorUsuarioId: 'registradoPorUsuarioId',
+  canceladoEm: 'canceladoEm',
+  canceladoPorUsuarioId: 'canceladoPorUsuarioId',
+  motivoCancelamento: 'motivoCancelamento',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type DespesaFinanceiraScalarFieldEnum = (typeof DespesaFinanceiraScalarFieldEnum)[keyof typeof DespesaFinanceiraScalarFieldEnum]
 
 
 export const SortOrder = {

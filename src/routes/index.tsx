@@ -7,6 +7,7 @@ import { Footer } from "@/components/site/Footer";
 import { Navbar } from "@/components/site/Navbar";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { BenefitsSection } from "@/components/site/landing/BenefitsSection";
+import { ContactSection } from "@/components/site/landing/ContactSection";
 import { FinalCtaSection } from "@/components/site/landing/FinalCtaSection";
 import { HeroSection } from "@/components/site/landing/HeroSection";
 import { ManifestoSection } from "@/components/site/landing/ManifestoSection";
@@ -22,7 +23,9 @@ export const Route = createFileRoute("/")({
     links: [
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&display=swap",
+        // Fraunces (fonte display já usada pela marca) com eixo óptico e
+        // itálico, para os destaques editoriais dos títulos.
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,400&display=swap",
       },
     ],
   }),
@@ -62,13 +65,14 @@ function LandingPage() {
       <main>
         <HeroSection />
         <ManifestoSection />
+        <BenefitsSection />
         <ServicesSection servicos={servicos} carregando={carregando} />
         <RitualSection />
         <ResultsSection />
         <SpaceSection />
         <PlansSection planos={planos} />
         <ProductsSection />
-        <BenefitsSection />
+        <ContactSection />
         <FinalCtaSection />
       </main>
 

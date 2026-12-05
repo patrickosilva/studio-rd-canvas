@@ -176,6 +176,8 @@ let identidade;
           senhaHash: null,
           termosVersaoAceita: TERMOS_USO_VERSAO,
           termosAceitosEm: new Date(),
+          // Sem CPF: o cliente completa o cadastro antes do primeiro agendamento.
+          canalCadastro: "GOOGLE",
         },
         select: {
           id: true,
@@ -259,7 +261,10 @@ const atual = await obterUsuarioAtual();
       return { sucesso: false, mensagem: "Conta Google inválida." };
     }
 
-    if (identidade.email !== atual.email.trim().toLowerCase()) {
+    if (
+      !atual.email ||
+      identidade.email !== atual.email.trim().toLowerCase()
+    ) {
       return {
         sucesso: false,
         mensagem:

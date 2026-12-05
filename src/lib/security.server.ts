@@ -17,7 +17,12 @@ export type AcaoProtegida =
   | "CADASTRO"
   | "LOGIN_GOOGLE"
   | "VINCULAR_GOOGLE"
-  | "RESET_SENHA";
+  | "RESET_SENHA"
+  | "CONSULTA_CPF"
+  | "CADASTRO_INTERNO"
+  | "AGENDAMENTO_PUBLICO"
+  | "CONSULTA_AGENDA_PUBLICA"
+  | "GESTAO_AGENDAMENTO_PUBLICO";
 
 type PoliticaRateLimit = {
   janelaMs: number;
@@ -52,6 +57,41 @@ const POLITICAS: Record<AcaoProtegida, PoliticaRateLimit> = {
     janelaMs: UMA_HORA_MS,
     limiteIp: 10,
     limiteIdentificador: 4,
+  },
+
+  // Busca exata por CPF feita pela equipe: limita tentativas de enumeração.
+  CONSULTA_CPF: {
+    janelaMs: QUINZE_MINUTOS_MS,
+    limiteIp: 60,
+    limiteIdentificador: 40,
+  },
+
+  // Cadastro de clientes pela equipe (admin/barbeiro).
+  CADASTRO_INTERNO: {
+    janelaMs: UMA_HORA_MS,
+    limiteIp: 60,
+    limiteIdentificador: 60,
+  },
+
+  // Agendamento sem conta. Limites folgados para redes compartilhadas
+  // (Wi-Fi da barbearia, operadora móvel), mas que impedem automação de
+  // ocupar a agenda. O identificador é o CPF (hash HMAC, nunca em texto).
+  AGENDAMENTO_PUBLICO: {
+    janelaMs: UMA_HORA_MS,
+    limiteIp: 20,
+    limiteIdentificador: 6,
+  },
+
+  // Consulta pública de horários ocupados (cada troca de dia/profissional).
+  CONSULTA_AGENDA_PUBLICA: {
+    janelaMs: QUINZE_MINUTOS_MS,
+    limiteIp: 300,
+  },
+
+  // Abertura/cancelamento pelo link de gestão (dificulta adivinhar tokens).
+  GESTAO_AGENDAMENTO_PUBLICO: {
+    janelaMs: QUINZE_MINUTOS_MS,
+    limiteIp: 40,
   },
 };
 

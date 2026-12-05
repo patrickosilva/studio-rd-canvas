@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
+import { BrandMark } from "../BrandMark";
 import { formatarDinheiro } from "./format";
+import { CtaLink, Eyebrow } from "./primitives";
 import { Reveal } from "./Reveal";
 
 export type PlanoPublico = {
@@ -15,63 +16,102 @@ type PlansSectionProps = {
   planos: PlanoPublico[];
 };
 
+const beneficios = [
+  "Cortes inclusos no plano",
+  "Benefícios exclusivos para assinantes",
+  "Condições especiais em serviços selecionados",
+  "Condições especiais em produtos selecionados",
+];
+
 export function PlansSection({ planos }: PlansSectionProps) {
+  // A API já ordena por preço crescente; o primeiro é o "a partir de".
+  const menorPreco = planos[0]?.precoCentavos;
+
   return (
-    <section id="assinatura" className="border-t border-border">
-      <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-20">
-          <Reveal>
-            <p className="text-xs uppercase tracking-[0.35em] text-gold">Assinatura RD Black</p>
+    <section
+      id="assinatura"
+      aria-labelledby="assinatura-titulo"
+      className="relative border-y border-gold/20 bg-surface"
+    >
+      <div aria-hidden="true" className="hairline absolute inset-x-0 top-0" />
 
-            <h2 className="font-display-landing mt-4 text-3xl tracking-tight text-foreground sm:text-4xl">
-              Benefícios para quem cuida do visual todo mês.
-            </h2>
+      <div className="mx-auto grid max-w-7xl gap-16 px-5 py-24 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-32">
+        <Reveal className="lg:col-span-6">
+          <Eyebrow>Assinatura RD Black</Eyebrow>
 
-            <p className="mt-5 max-w-md text-sm text-muted-foreground md:text-base">
-              Planos com cortes inclusos, benefícios exclusivos e condições especiais em serviços e
-              produtos selecionados.
+          <h2
+            id="assinatura-titulo"
+            className="font-display-landing mt-7 text-[2.2rem] leading-[1.08] font-normal tracking-[-0.015em] text-foreground sm:text-5xl lg:text-[3.3rem]"
+          >
+            Benefícios para quem cuida do visual <em className="text-gold italic">todo mês.</em>
+          </h2>
+
+          <ul className="mt-10 grid max-w-lg gap-x-8 gap-y-4 sm:grid-cols-2">
+            {beneficios.map((item) => (
+              <li key={item} className="flex gap-3 text-sm text-foreground/85">
+                <span aria-hidden="true" className="mt-2.5 h-px w-4 shrink-0 bg-gold" />
+                {item}
+              </li>
+            ))}
+          </ul>
+
+          {menorPreco !== undefined && (
+            <p className="mt-12">
+              <span className="block text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
+                Planos a partir de
+              </span>
+              <span className="font-display-landing mt-2 block text-4xl text-foreground tabular-nums">
+                {formatarDinheiro(menorPreco)}
+              </span>
             </p>
+          )}
 
-            <Button asChild size="lg" className="mt-8 rounded-full px-7">
-              <a href="/login">Quero assinar</a>
-            </Button>
-          </Reveal>
+          <CtaLink href="/login" className="mt-10">
+            Quero assinar
+          </CtaLink>
+        </Reveal>
 
-          <Reveal delay={1}>
-            {planos.length === 0 ? (
-              <p className="border-t border-border py-8 text-sm text-muted-foreground">
-                Nenhum plano ativo cadastrado ainda.
+        <Reveal delay={1} className="lg:col-span-5 lg:col-start-8 lg:self-center">
+          <div className="border border-gold/25 bg-background/60">
+            <div className="flex flex-col items-center gap-6 px-8 py-14 text-center">
+              <BrandMark size="lg" withWordmark={false} />
+              <p className="font-display-landing text-3xl text-foreground">
+                RD <em className="text-gold italic">Black</em>
               </p>
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-2">
+              <p className="text-[11px] uppercase tracking-[0.32em] text-muted-foreground">
+                Assinatura Studio RD
+              </p>
+            </div>
+
+            {planos.length > 0 && (
+              <ul className="border-t border-gold/20">
                 {planos.map((plano) => (
-                  <div
+                  <li
                     key={plano.id}
-                    className="flex flex-col rounded-2xl border border-gold/15 bg-surface/60 p-6"
+                    className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-border px-6 py-6 last:border-b-0 sm:px-8"
                   >
-                    <h3 className="font-display-landing text-xl text-foreground">{plano.nome}</h3>
-
-                    <p className="mt-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                      {plano.cortesPorCiclo} cortes a cada {plano.duracaoDias} dias
-                    </p>
-
-                    <p className="mt-6 text-2xl font-medium text-gold">
+                    <div className="min-w-0">
+                      <h3 className="font-display-landing text-xl font-normal tracking-[-0.01em] text-foreground">
+                        {plano.nome}
+                      </h3>
+                      <p className="mt-1 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                        {plano.cortesPorCiclo} cortes a cada {plano.duracaoDias} dias
+                      </p>
+                      {plano.descricao && (
+                        <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+                          {plano.descricao}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-lg font-medium tabular-nums text-gold">
                       {formatarDinheiro(plano.precoCentavos)}
-                    </p>
-
-                    <p className="mt-3 flex-1 text-sm text-muted-foreground">
-                      {plano.descricao || "Plano de assinatura Studio RD Black."}
-                    </p>
-
-                    <Button asChild variant="outline" className="mt-6 rounded-full">
-                      <a href="/login">Entrar para assinar</a>
-                    </Button>
-                  </div>
+                    </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

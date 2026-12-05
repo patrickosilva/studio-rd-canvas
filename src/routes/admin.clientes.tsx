@@ -8,13 +8,20 @@ import {
   RefreshCw,
   Scissors,
   Search,
+  UserPlus,
   UserRound,
   Users,
   Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { adminListarClientesResumo } from "@/lib/api/clientes.functions";
+import {
+  adminListarClientesResumo,
+  adminRevelarCpfCliente,
+} from "@/lib/api/clientes.functions";
+import { CadastroClienteDialog } from "@/components/clientes/CadastroClienteDialog";
+import { InformarEmailCliente } from "@/components/clientes/InformarEmailCliente";
+import { CompletarCpfCliente } from "@/components/clientes/CompletarCpfCliente";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,9 +48,15 @@ type StatusAgendamento =
 type ClienteResumo = {
   id: string;
   nome: string;
-  email: string;
+  email: string | null;
   telefone?: string | null;
   criadoEm: Date | string;
+  cpfMascarado: string | null;
+  cadastroIncompleto: boolean;
+  acessoAtivado: boolean;
+  canalCadastro: string | null;
+  origemAquisicao: string | null;
+  cadastradoPor: string | null;
   totalAgendamentos: number;
   totalConcluidos: number;
   totalGastoCentavos: number;
@@ -67,6 +80,29 @@ type ClienteResumo = {
 
 function AdminClientesPage() {
   const listarClientes = useServerFn(adminListarClientesResumo);
+  const revelarCpf = useServerFn(adminRevelarCpfCliente);
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  const [mensagem, setMensagem] = useState("");
+  const [cpfsRevelados, setCpfsRevelados] = useState<Record<string, string>>({});
+
+  async function verCpf(clienteId: string) {
+    if (!window.confirm("Exibir o CPF completo? A consulta fica registrada na auditoria.")) {
+      return;
+    }
+
+    try {
+      const r = await revelarCpf({ data: { clienteId } });
+
+      if (r.sucesso) {
+        setCpfsRevelados((atual) => ({ ...atual, [clienteId]: r.cpf }));
+      } else {
+        setErro(r.mensagem);
+      }
+    } catch (error) {
+      console.error(error);
+      setErro("Não foi possível exibir o CPF.");
+    }
+  }
 
   const [clientes, setClientes] = useState<ClienteResumo[]>([]);
   const [busca, setBusca] = useState("");
@@ -104,9 +140,11 @@ function AdminClientesPage() {
     return clientes.filter((cliente) => {
       const texto = [
         cliente.nome,
-        cliente.email,
+        cliente.email ?? "sem e-mail agendamento online",
         cliente.telefone ?? "",
         cliente.assinaturaAtiva?.planoNome ?? "",
+        cliente.cadastroIncompleto ? "cadastro incompleto sem cpf" : "",
+        cliente.origemAquisicao ?? "",
       ]
         .join(" ")
         .toLowerCase();
@@ -139,7 +177,7 @@ function AdminClientesPage() {
   }, [clientes]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 py-6 sm:p-8 lg:p-12">
       <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
           <p className="text-sm text-muted-foreground">
@@ -167,7 +205,12 @@ function AdminClientesPage() {
             Atualizar
           </Button>
 
-          <Button asChild>
+          <Button type="button" onClick={() => setCadastroAberto(true)}>
+            <UserPlus className="mr-2 h-4 w-4" />
+            Cadastrar cliente
+          </Button>
+
+          <Button asChild variant="outline">
             <Link to="/admin/assinaturas">
               <CreditCard className="mr-2 h-4 w-4" />
               Assinaturas
@@ -175,6 +218,22 @@ function AdminClientesPage() {
           </Button>
         </div>
       </section>
+
+      <CadastroClienteDialog
+        aberto={cadastroAberto}
+        onAbertoChange={setCadastroAberto}
+        onCadastrado={(novo) => {
+          setMensagem(`Cliente ${novo.nome} cadastrado. Para acessar, ele deve usar “Esqueci minha senha” com o e-mail informado.`);
+          void carregarClientes();
+        }}
+        onSelecionarExistente={(existente) => setBusca(existente.nome)}
+      />
+
+      {mensagem && (
+        <Card className="border-emerald-500/30 bg-emerald-500/10">
+          <CardContent className="pt-6 text-sm text-emerald-500">{mensagem}</CardContent>
+        </Card>
+      )}
 
       {erro && (
         <Card className="border-destructive/40 bg-destructive/5">
@@ -311,13 +370,23 @@ function AdminClientesPage() {
                   className="rounded-xl border bg-card p-4"
                 >
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <UserRound className="h-4 w-4 text-muted-foreground" />
+                        <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
 
-                        <h3 className="font-semibold">
+                        <h3 className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                           {cliente.nome}
                         </h3>
+
+                        {cliente.cadastroIncompleto && (
+                          <Badge variant="outline" className="border-gold/50 text-gold">
+                            Cadastro incompleto
+                          </Badge>
+                        )}
+
+                        {!cliente.acessoAtivado && (
+                          <Badge variant="outline">Acesso não ativado</Badge>
+                        )}
 
                         {cliente.assinaturaAtiva ? (
                           <Badge>Assinante</Badge>
@@ -330,15 +399,57 @@ function AdminClientesPage() {
 
                       <div className="mt-3 space-y-1 text-sm text-muted-foreground">
                         <p className="flex items-center gap-2">
-                          <Mail className="h-4 w-4" />
-                          {cliente.email}
+                          <Mail className="h-4 w-4 shrink-0" />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
+                            {cliente.email ?? "Sem e-mail (cliente do agendamento online, sem conta de acesso)"}
+                          </span>
                         </p>
 
+                        {!cliente.email && (
+                          <InformarEmailCliente
+                            clienteId={cliente.id}
+                            onConcluido={() => void carregarClientes()}
+                          />
+                        )}
+
                         <p className="flex items-center gap-2">
-                          <Phone className="h-4 w-4" />
+                          <Phone className="h-4 w-4 shrink-0" />
                           {cliente.telefone || "Telefone não informado"}
                         </p>
+
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span>
+                            CPF:{" "}
+                            <span className="font-mono">
+                              {cpfsRevelados[cliente.id] ?? cliente.cpfMascarado ?? "não informado"}
+                            </span>
+                          </span>
+                          {cliente.cpfMascarado && !cpfsRevelados[cliente.id] && (
+                            <button
+                              type="button"
+                              onClick={() => void verCpf(cliente.id)}
+                              className="text-xs text-gold underline"
+                            >
+                              ver completo
+                            </button>
+                          )}
+                        </p>
+
+                        <p className="text-xs [overflow-wrap:anywhere]">
+                          Origem: {cliente.origemAquisicao ?? "desconhecida"}
+                          {cliente.cadastradoPor ? ` · cadastrado por ${cliente.cadastradoPor}` : ""}
+                        </p>
                       </div>
+
+                      {cliente.cadastroIncompleto && (
+                        <div className="mt-3">
+                          <CompletarCpfCliente
+                            clienteId={cliente.id}
+                            clienteNome={cliente.nome}
+                            onConcluido={() => void carregarClientes()}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="text-left md:text-right">

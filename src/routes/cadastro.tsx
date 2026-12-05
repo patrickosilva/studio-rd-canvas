@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
+import { CampoCpf } from "@/components/clientes/CampoCpf";
+import { validarCpf } from "@/lib/cpf";
 import { cadastrarCliente } from "../lib/api/auth.functions";
+import { listarOrigensAquisicaoAtivas } from "../lib/api/clientes.functions";
 
 export const Route = createFileRoute("/cadastro")({
   component: CadastroPage,
@@ -10,17 +13,37 @@ export const Route = createFileRoute("/cadastro")({
 
 function CadastroPage() {
   const cadastrar = useServerFn(cadastrarCliente);
+  const listarOrigens = useServerFn(listarOrigensAquisicaoAtivas);
 
   const [carregando, setCarregando] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [sucesso, setSucesso] = useState(false);
+  const [cpf, setCpf] = useState("");
+  const [erroCpf, setErroCpf] = useState("");
+  const [origens, setOrigens] = useState<{ id: string; nome: string }[]>([]);
+
+  useEffect(() => {
+    // Opcional: se falhar, o campo apenas não aparece.
+    listarOrigens()
+      .then(setOrigens)
+      .catch(() => setOrigens([]));
+  }, [listarOrigens]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setCarregando(true);
     setMensagem("");
     setSucesso(false);
+
+    const validacaoCpf = validarCpf(cpf);
+
+    if (!validacaoCpf.valido) {
+      setErroCpf(validacaoCpf.mensagem);
+      return;
+    }
+
+    setErroCpf("");
+    setCarregando(true);
 
     const formulario = event.currentTarget;
     const formData = new FormData(formulario);
@@ -32,6 +55,8 @@ function CadastroPage() {
           email: String(formData.get("email") ?? ""),
           telefone: String(formData.get("telefone") ?? ""),
           senha: String(formData.get("senha") ?? ""),
+          cpf,
+          origemAquisicaoId: String(formData.get("origemAquisicaoId") ?? ""),
           aceitarTermos: formData.get("aceitarTermos") === "on",
         },
       });
@@ -41,6 +66,7 @@ function CadastroPage() {
 
       if (resultado.sucesso) {
         formulario.reset();
+        setCpf("");
       }
     } catch (error) {
       console.error(error);
@@ -102,6 +128,37 @@ function CadastroPage() {
             />
           </div>
 
+          <CampoCpf
+            value={cpf}
+            onChange={(valor) => {
+              setCpf(valor);
+              setErroCpf("");
+            }}
+            erroExterno={erroCpf}
+          />
+
+          {origens.length > 0 && (
+            <div>
+              <label htmlFor="origemAquisicaoId" className="text-sm font-medium">
+                Como conheceu o Studio RD? (opcional)
+              </label>
+
+              <select
+                id="origemAquisicaoId"
+                name="origemAquisicaoId"
+                defaultValue=""
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+              >
+                <option value="">Prefiro não informar</option>
+                {origens.map((origem) => (
+                  <option key={origem.id} value={origem.id}>
+                    {origem.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label htmlFor="senha" className="text-sm font-medium">
               Senha
@@ -156,6 +213,7 @@ function CadastroPage() {
           </label>
           {mensagem && (
             <p
+              role={sucesso ? "status" : "alert"}
               className={
                 sucesso
                   ? "text-sm text-green-600"
@@ -163,6 +221,14 @@ function CadastroPage() {
               }
             >
               {mensagem}
+              {!sucesso && mensagem.includes("Esqueci minha senha") && (
+                <>
+                  {" "}
+                  <Link to="/esqueci-senha" className="font-medium underline">
+                    Recuperar acesso
+                  </Link>
+                </>
+              )}
             </p>
           )}
 

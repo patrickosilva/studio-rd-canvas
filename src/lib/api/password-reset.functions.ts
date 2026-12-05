@@ -91,12 +91,14 @@ export const solicitarRedefinicaoSenha = createServerFn({
         },
       });
 
-    if (!usuario?.ativo) {
+    if (!usuario?.ativo || !usuario.email) {
       return {
         sucesso: true,
         mensagem: MENSAGEM_NEUTRA,
       };
     }
+
+    const emailDestino = usuario.email;
 
     const {
       token,
@@ -137,7 +139,7 @@ export const solicitarRedefinicaoSenha = createServerFn({
 
     try {
       await enviarEmailRedefinicaoSenha({
-        email: usuario.email,
+        email: emailDestino,
         token,
       });
     } catch (error) {

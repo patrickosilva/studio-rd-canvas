@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import {
+  FileText,
   KeyRound,
   Laptop,
   Mail,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { GoogleAccountCard } from "@/components/auth/GoogleAuth";
+import { CampoCpf } from "@/components/clientes/CampoCpf";
 import { PageHeader } from "@/components/dashboard/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,9 +31,11 @@ import {
   atualizarMeuPerfil,
   encerrarMinhaSessao,
   encerrarOutrasSessoes,
+  informarMeuCpf,
   listarMinhasSessoes,
   obterMinhaConta,
 } from "@/lib/api/conta.functions";
+import { validarCpf } from "@/lib/cpf";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -159,6 +163,14 @@ export function MinhaContaPage() {
   const encerrarOutras = useServerFn(
     encerrarOutrasSessoes,
   );
+  const salvarCpf = useServerFn(informarMeuCpf);
+
+  const [cpfMascarado, setCpfMascarado] = useState<string | null>(null);
+  const [cpfCarregado, setCpfCarregado] = useState(false);
+  const [cpf, setCpf] = useState("");
+  const [erroCpf, setErroCpf] = useState("");
+  const [mensagemCpf, setMensagemCpf] = useState("");
+  const [salvandoCpf, setSalvandoCpf] = useState(false);
 
   const [nome, setNome] = useState(
     usuario?.nome ?? "",
@@ -199,8 +211,10 @@ export function MinhaContaPage() {
       setTelefone(
         conta.usuario.telefone ?? "",
       );
-      setEmail(conta.usuario.email);
+      setEmail(conta.usuario.email ?? "");
       setTemSenha(conta.usuario.temSenha);
+      setCpfMascarado(conta.usuario.cpfMascarado);
+      setCpfCarregado(true);
     }
 
     if (resultadoSessoes.autenticado) {
@@ -213,6 +227,39 @@ export function MinhaContaPage() {
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  async function enviarCpf(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMensagemCpf("");
+
+    const validacao = validarCpf(cpf);
+
+    if (!validacao.valido) {
+      setErroCpf(validacao.mensagem);
+      return;
+    }
+
+    setSalvandoCpf(true);
+
+    try {
+      const resultado = await salvarCpf({ data: { cpf } });
+
+      if (!resultado.sucesso) {
+        setErroCpf(resultado.mensagem);
+        return;
+      }
+
+      setCpfMascarado(resultado.cpfMascarado);
+      setCpf("");
+      setErroCpf("");
+      setMensagemCpf(resultado.mensagem);
+    } catch (error) {
+      console.error(error);
+      setErroCpf("Não foi possível salvar o CPF. Tente novamente.");
+    } finally {
+      setSalvandoCpf(false);
+    }
+  }
 
   async function salvarPerfil(
     event: FormEvent<HTMLFormElement>,
@@ -530,6 +577,53 @@ export function MinhaContaPage() {
             </Button>
           </form>
         </section>
+
+        {usuario?.papel === "CLIENTE" && cpfCarregado && (
+          <section
+            id="cpf"
+            className={`rounded-2xl border bg-surface p-6 md:p-8 ${
+              cpfMascarado ? "border-border" : "border-gold/50"
+            }`}
+          >
+            <div className="mb-5 flex items-start gap-3">
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+              <div className="min-w-0">
+                <h2 className="font-medium">CPF</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {cpfMascarado
+                    ? "Cadastro completo. Para corrigir o CPF, fale com a barbearia."
+                    : "Cadastro incompleto: informe seu CPF para fazer novos agendamentos. Seu histórico e agendamentos atuais continuam disponíveis."}
+                </p>
+              </div>
+            </div>
+
+            {cpfMascarado ? (
+              <p className="font-mono text-sm tracking-wider">{cpfMascarado}</p>
+            ) : (
+              <form onSubmit={(event) => void enviarCpf(event)} className="space-y-4" noValidate>
+                <CampoCpf
+                  value={cpf}
+                  onChange={(valor) => {
+                    setCpf(valor);
+                    setErroCpf("");
+                  }}
+                  erroExterno={erroCpf}
+                  rotuloClassName="text-sm font-medium"
+                  className="mt-2 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+                <Button type="submit" disabled={salvandoCpf}>
+                  {salvandoCpf ? "Salvando..." : "Salvar CPF"}
+                </Button>
+              </form>
+            )}
+
+            {mensagemCpf && (
+              <p role="status" className="mt-3 text-sm text-emerald-500">
+                {mensagemCpf}
+              </p>
+            )}
+          </section>
+        )}
 
         <section className="rounded-2xl border border-border bg-surface p-6 md:p-8">
           <div className="mb-6 flex items-center gap-3">

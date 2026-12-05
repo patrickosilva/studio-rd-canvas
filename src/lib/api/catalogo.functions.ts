@@ -235,12 +235,42 @@ export const listarProfissionais = createServerFn({
     orderBy: {
       criadoEm: "desc",
     },
+    include: {
+      usuario: {
+        select: {
+          papel: true,
+        },
+      },
+    },
   });
 });
 
+async function exigirOperacionalCatalogo() {
+  const { obterUsuarioAtual } = await import("../session.server");
+
+  const usuario = await obterUsuarioAtual();
+
+  if (!usuario) {
+    throw new Error("Você precisa estar logado.");
+  }
+
+  if (usuario.papel !== "FUNCIONARIO" && usuario.papel !== "DONO") {
+    throw new Error("Acesso negado.");
+  }
+
+  return usuario;
+}
+
+/**
+ * Todos os profissionais ativos, inclusive os que não aparecem no
+ * agendamento online (ex.: perfil da conta administrativa). Uso interno da
+ * equipe (bloqueios de agenda, agendamentos internos).
+ */
 export const listarProfissionaisAtivos = createServerFn({
   method: "GET",
 }).handler(async () => {
+  await exigirOperacionalCatalogo();
+
   const prisma = await getPrisma();
   const { garantirPerfisProfissionaisDosDonos } =
     await import("../session.server");
@@ -254,8 +284,90 @@ export const listarProfissionaisAtivos = createServerFn({
     orderBy: {
       nome: "asc",
     },
+    select: {
+      id: true,
+      nome: true,
+      descricao: true,
+      fotoUrl: true,
+      agendamentoPublico: true,
+    },
   });
 });
+
+/**
+ * Profissionais exibidos no agendamento online (clientes e visitantes).
+ * Somente ativos E habilitados para agendamento público, e somente os
+ * campos do card (sem telefone, usuário ou papel). A mesma condição é
+ * validada novamente no servidor ao criar o agendamento.
+ */
+export const listarProfissionaisAgendamentoOnline = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const prisma = await getPrisma();
+  const { listarProfissionaisPublicos } = await import(
+    "../agendamento-publico.server"
+  );
+
+  return listarProfissionaisPublicos(prisma);
+});
+
+const disponibilidadePublicaSchema = z.object({
+  profissionalId: z.string().trim().min(1, "Profissional inválido."),
+  agendamentoPublico: z.boolean(),
+});
+
+/**
+ * Habilita/desabilita o profissional no agendamento online. Não altera
+ * status, permissões, agenda interna nem agendamentos existentes.
+ */
+export const adminDefinirAgendamentoPublicoProfissional = createServerFn({
+  method: "POST",
+})
+  .validator(disponibilidadePublicaSchema)
+  .handler(async ({ data }) => {
+    const usuario = await exigirDonoCatalogo();
+    const prisma = await getPrisma();
+    const { registrarAuditoria } = await import("../auditoria.server");
+
+    const profissional = await prisma.profissional.findUnique({
+      where: { id: data.profissionalId },
+      select: { id: true, nome: true, ativo: true, agendamentoPublico: true },
+    });
+
+    if (!profissional || !profissional.ativo) {
+      return {
+        sucesso: false,
+        mensagem: "Profissional não encontrado ou inativo.",
+      };
+    }
+
+    if (profissional.agendamentoPublico === data.agendamentoPublico) {
+      return { sucesso: true, mensagem: "Nenhuma alteração." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.profissional.update({
+        where: { id: profissional.id },
+        data: { agendamentoPublico: data.agendamentoPublico },
+      });
+
+      await registrarAuditoria(tx, {
+        entidade: "Profissional",
+        entidadeId: profissional.id,
+        acao: "AGENDAMENTO_PUBLICO_ALTERADO",
+        usuarioId: usuario.id,
+        antes: { agendamentoPublico: profissional.agendamentoPublico },
+        depois: { agendamentoPublico: data.agendamentoPublico },
+      });
+    });
+
+    return {
+      sucesso: true,
+      mensagem: data.agendamentoPublico
+        ? `${profissional.nome} agora aparece no agendamento online.`
+        : `${profissional.nome} não aparece mais no agendamento online. Agenda interna e agendamentos existentes continuam iguais.`,
+    };
+  });
 
 export const cadastrarProfissional = createServerFn({
   method: "POST",

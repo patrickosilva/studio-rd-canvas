@@ -20,6 +20,10 @@ import {
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
 import {
+  useInvalidarOcupacaoAgenda,
+  useOcupacaoAgenda,
+} from "@/hooks/use-ocupacao-agenda";
+import {
   adminListarAgenda,
   listarIndisponibilidadesAgenda,
   operacionalRemarcarAgendamento,
@@ -43,7 +47,7 @@ type AgendamentoAdmin = {
   cliente: {
     id: string;
     nome: string;
-    email: string;
+    email: string | null;
     telefone: string | null;
   };
 
@@ -359,8 +363,26 @@ function AdminAgendaPage() {
     useState<AgendamentoAdmin | null>(null);
   const [dataRemarcacao, setDataRemarcacao] = useState("");
   const [horarioRemarcacao, setHorarioRemarcacao] = useState("");
-  const [indisponibilidadesRemarcacao, setIndisponibilidadesRemarcacao] =
-    useState<IndisponibilidadeAgenda[]>([]);
+  // Agenda apenas do profissional do agendamento em remarcação, em cache
+  // próprio por profissional + dia.
+  const invalidarOcupacao = useInvalidarOcupacaoAgenda();
+  const ocupacaoRemarcacao = useOcupacaoAgenda<IndisponibilidadeAgenda>({
+    escopo: "autenticada",
+    profissionalId: agendamentoParaRemarcar?.profissional.id,
+    data: dataRemarcacao,
+    buscar: async (profissionalId, data) => {
+      const resultado = await buscarIndisponibilidades({
+        data: { profissionalId, data },
+      });
+
+      if (!resultado.sucesso) {
+        throw new Error(resultado.mensagem);
+      }
+
+      return resultado.intervalos;
+    },
+  });
+  const indisponibilidadesRemarcacao = ocupacaoRemarcacao.intervalos;
 
   const proximosDiasRemarcacao = useMemo(
     () => obterProximosDiasFuncionamento(),
@@ -439,7 +461,11 @@ return {
   }, [agendamentoParaRemarcar, dataRemarcacao]);
 
   const horariosFiltradosRemarcacao = useMemo(() => {
-    if (!agendamentoParaRemarcar || !dataRemarcacao) {
+    if (
+      !agendamentoParaRemarcar ||
+      !dataRemarcacao ||
+      !ocupacaoRemarcacao.pronto
+    ) {
       return [];
     }
 
@@ -469,36 +495,8 @@ return {
     dataRemarcacao,
     horariosDisponiveisRemarcacao,
     indisponibilidadesRemarcacao,
+    ocupacaoRemarcacao.pronto,
   ]);
-
-  async function carregarIndisponibilidadesRemarcacao(
-    agendamento: AgendamentoAdmin,
-    dataSelecionada: string,
-  ) {
-    if (!dataSelecionada) {
-      setIndisponibilidadesRemarcacao([]);
-      return;
-    }
-
-    try {
-      const resultado = await buscarIndisponibilidades({
-        data: {
-          profissionalId: agendamento.profissional.id,
-          data: dataSelecionada,
-        },
-      });
-
-      if (!resultado.sucesso) {
-        setIndisponibilidadesRemarcacao([]);
-        return;
-      }
-
-      setIndisponibilidadesRemarcacao(resultado.intervalos);
-    } catch (error) {
-      console.error(error);
-      setIndisponibilidadesRemarcacao([]);
-    }
-  }
 
   function abrirModalRemarcacao(agendamento: AgendamentoAdmin) {
     const dataAtualAgendamento = formatarDataInputSaoPaulo(
@@ -516,28 +514,14 @@ return {
     setAgendamentoParaRemarcar(agendamento);
     setDataRemarcacao(dataInicial);
     setHorarioRemarcacao("");
-    setIndisponibilidadesRemarcacao([]);
   }
 
   function fecharModalRemarcacao() {
     setAgendamentoParaRemarcar(null);
     setDataRemarcacao("");
     setHorarioRemarcacao("");
-    setIndisponibilidadesRemarcacao([]);
     setProcessandoRemarcacao(false);
   }
-
-  useEffect(() => {
-    if (!agendamentoParaRemarcar || !dataRemarcacao) {
-      setIndisponibilidadesRemarcacao([]);
-      return;
-    }
-
-    void carregarIndisponibilidadesRemarcacao(
-      agendamentoParaRemarcar,
-      dataRemarcacao,
-    );
-  }, [agendamentoParaRemarcar, dataRemarcacao]);
 
   useEffect(() => {
     if (
@@ -584,13 +568,14 @@ return {
 
       if (!resultado.sucesso) {
         setErro(resultado.mensagem);
+        void invalidarOcupacao();
         return;
       }
 
       setMensagem(resultado.mensagem);
       fecharModalRemarcacao();
 
-      await carregarDados();
+      await Promise.all([carregarDados(), invalidarOcupacao()]);
     } catch (error) {
       console.error(error);
       setErro("Não foi possível remarcar o agendamento.");

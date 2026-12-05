@@ -209,6 +209,16 @@ function LoginPage() {
             </Link>
           </p>
 
+          <p className="mt-3 text-center text-sm text-muted-foreground">
+            Só quer marcar um horário?{" "}
+            <Link
+              to="/agendar"
+              className="font-medium text-primary hover:underline"
+            >
+              Agendar sem criar conta
+            </Link>
+          </p>
+
           <p className="mt-3 text-center text-sm">
             <Link
               to="/"

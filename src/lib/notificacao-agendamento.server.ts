@@ -159,7 +159,8 @@ interface DadosNotificacaoAgendamento {
   cliente: {
     nome: string;
     telefone: string | null;
-    email: string;
+    // Nulo para clientes do agendamento sem conta.
+    email: string | null;
   };
   servico: {
     nome: string;
@@ -182,7 +183,7 @@ function montarConteudoAdministrativo(dados: DadosNotificacaoAgendamento): {
   const linhasCliente = [
     `Cliente: ${dados.cliente.nome}`,
     `Telefone: ${dados.cliente.telefone ?? "Não informado"}`,
-    `E-mail: ${dados.cliente.email}`,
+    `E-mail: ${dados.cliente.email ?? "Não informado (agendamento sem conta)"}`,
   ];
 
   const linhasServico = [
@@ -277,7 +278,8 @@ interface DadosEmailCliente {
   agendamentoId: string;
   cliente: {
     nome: string;
-    email: string;
+    // Nulo para clientes do agendamento sem conta: nenhum e-mail é enviado.
+    email: string | null;
   };
   servico: {
     nome: string;
@@ -286,6 +288,22 @@ interface DadosEmailCliente {
     nome: string;
   };
   inicio: Date;
+}
+
+// Envia ao cliente somente quando há e-mail cadastrado. Retorna o destinatário
+// ou null (o chamador devolve false: nada foi enviado).
+function emailDoCliente(dados: DadosEmailCliente, contexto: string): string | null {
+  const email = dados.cliente.email?.trim();
+
+  if (email) {
+    return email;
+  }
+
+  console.info(
+    `${LOG_PREFIX} Cliente sem e-mail cadastrado — envio não se aplica. contexto: ${contexto} (appointmentId: ${dados.agendamentoId})`,
+  );
+
+  return null;
 }
 
 export async function enviarEmailConfirmacaoAgendamento(
@@ -307,8 +325,14 @@ export async function enviarEmailConfirmacaoAgendamento(
     "Te esperamos no Studio RD Barber. Até lá!",
   ].join("\n");
 
+  const destinatario = emailDoCliente(dados, "AGENDAMENTO_CONFIRMADO");
+
+  if (!destinatario) {
+    return false;
+  }
+
   return enviarEmail({
-    to: dados.cliente.email,
+    to: destinatario,
     subject: "Seu horário foi confirmado — Studio RD Barber",
     text: texto,
     contexto: `AGENDAMENTO_CONFIRMADO (appointmentId: ${dados.agendamentoId})`,
@@ -334,8 +358,14 @@ export async function enviarEmailRecusaAgendamento(
     "Agradecemos a compreensão. Esperamos te atender em breve no Studio RD Barber.",
   ].join("\n");
 
+  const destinatario = emailDoCliente(dados, "AGENDAMENTO_RECUSADO");
+
+  if (!destinatario) {
+    return false;
+  }
+
   return enviarEmail({
-    to: dados.cliente.email,
+    to: destinatario,
     subject: "Atualização sobre seu agendamento — Studio RD Barber",
     text: texto,
     contexto: `AGENDAMENTO_RECUSADO (appointmentId: ${dados.agendamentoId})`,
@@ -367,8 +397,14 @@ export async function enviarEmailReagendamentoCliente(
     "Se o novo horário não for bom para você, entre em contato com a gente ou acesse o sistema para cancelar.",
   ].join("\n");
 
+  const destinatario = emailDoCliente(dados, "AGENDAMENTO_REAGENDADO_CLIENTE");
+
+  if (!destinatario) {
+    return false;
+  }
+
   return enviarEmail({
-    to: dados.cliente.email,
+    to: destinatario,
     subject: "Seu agendamento foi reagendado — Studio RD Barber",
     text: texto,
     contexto: `AGENDAMENTO_REAGENDADO_CLIENTE (appointmentId: ${dados.agendamentoId})`,
@@ -400,8 +436,14 @@ export async function enviarEmailCancelamentoEquipeCliente(
     "Studio RD Barber",
   ].join("\n");
 
+  const destinatario = emailDoCliente(dados, "AGENDAMENTO_CANCELADO_EQUIPE_CLIENTE");
+
+  if (!destinatario) {
+    return false;
+  }
+
   return enviarEmail({
-    to: dados.cliente.email,
+    to: destinatario,
     subject: "Seu agendamento foi cancelado — Studio RD Barber",
     text: texto,
     contexto: `AGENDAMENTO_CANCELADO_EQUIPE_CLIENTE (appointmentId: ${dados.agendamentoId})`,
@@ -425,8 +467,14 @@ export async function enviarEmailLembreteAgendamento(
     "Contamos com a sua presença. Até breve no Studio RD Barber!",
   ].join("\n");
 
+  const destinatario = emailDoCliente(dados, "AGENDAMENTO_LEMBRETE");
+
+  if (!destinatario) {
+    return false;
+  }
+
   return enviarEmail({
-    to: dados.cliente.email,
+    to: destinatario,
     subject: "Lembrete do seu agendamento — Studio RD Barber",
     text: texto,
     contexto: `AGENDAMENTO_LEMBRETE (appointmentId: ${dados.agendamentoId})`,
