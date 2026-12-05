@@ -757,10 +757,8 @@ export const adminListarPagamentosAssinatura = createServerFn({
   });
 });
 const desativarPlanoAssinaturaSchema = z.object({
-  planoId: z
-    .string()
-    .trim()
-    .min(1, "Plano inválido."),
+  planoId: z.string().trim().min(1, "Plano inválido."),
+  politica: z.enum(["HONRAR_ATE_TERMINO", "REVOGAR_IMEDIATAMENTE"]),
 });
 
 export const adminDesativarPlanoAssinatura = createServerFn({
@@ -796,40 +794,38 @@ export const adminDesativarPlanoAssinatura = createServerFn({
       };
     }
 
-    const assinaturaAtiva =
-      await prisma.assinaturaCliente.findFirst({
-        where: {
-          planoId: plano.id,
-          status: "ATIVA",
-          vigenciaFim: {
-            gte: new Date(),
-          },
-        },
-        select: {
-          id: true,
-        },
-      });
-
-    if (assinaturaAtiva) {
-      return {
-        sucesso: false,
-        mensagem:
-          "Não é possível excluir este plano porque existem clientes com assinatura ativa nele.",
-      };
-    }
-
-    await prisma.planoAssinatura.update({
+    const agora = new Date();
+    const contratosVigentes = await prisma.assinaturaCliente.count({
       where: {
-        id: plano.id,
+        planoId: plano.id,
+        status: "ATIVA",
+        vigenciaFim: { gte: agora },
+        saldoCortes: { gt: 0 },
       },
-      data: {
-        ativo: false,
-      },
+    });
+
+    // Não apaga contratos nem pagamentos. A revogação é explícita e auditável.
+    await prisma.$transaction(async (tx) => {
+      await tx.planoAssinatura.update({
+        where: { id: plano.id },
+        data: { ativo: false },
+      });
+      if (data.politica === "REVOGAR_IMEDIATAMENTE") {
+        await tx.assinaturaCliente.updateMany({
+          where: { planoId: plano.id, status: "ATIVA" },
+          data: {
+            status: "CANCELADA",
+            observacao: "Benefícios revogados pelo administrador ao retirar o plano do catálogo. Conferir direitos e eventuais reembolsos.",
+          },
+        });
+      }
     });
 
     return {
       sucesso: true,
-      mensagem: `Plano "${plano.nome}" excluído com sucesso.`,
+      mensagem: data.politica === "REVOGAR_IMEDIATAMENTE"
+        ? `Plano "${plano.nome}" retirado. Benefícios vinculados foram revogados; verifique eventuais reembolsos.`
+        : `Plano "${plano.nome}" retirado do catálogo. ${contratosVigentes} pacote(s) com saldo permanecem utilizáveis até o vencimento ou esgotamento.`,
     };
   });
 
@@ -846,7 +842,7 @@ export const listarMeusPacotesRecentes = createServerFn({ method: "GET" }).handl
       saldoCortes: true, observacao: true,
       plano: { select: {
         id: true, nome: true, descricao: true, precoCentavos: true,
-        cortesPorCiclo: true, duracaoMeses: true,
+        cortesPorCiclo: true, duracaoMeses: true, ativo: true,
       } },
       usos: { select: {
         id: true, quantidadeCortes: true, criadoEm: true,

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/cliente/assinatura")({ component: Cliente
 type Contrato = {
   id: string; status: string; vigenciaInicio: string | Date; vigenciaFim: string | Date;
   saldoCortes: number; observacao: string | null;
-  plano: { id: string; nome: string; descricao: string | null; precoCentavos: number; cortesPorCiclo: number; duracaoMeses: number };
+  plano: { id: string; nome: string; descricao: string | null; precoCentavos: number; cortesPorCiclo: number; duracaoMeses: number; ativo: boolean };
   usos: { id: string; quantidadeCortes: number; criadoEm: string | Date; agendamento: { id: string; inicio: string | Date; status: string; servico: { nome: string } } }[];
 };
 type Plano = Contrato["plano"];
@@ -78,8 +78,11 @@ function ClienteAssinaturaPage() {
     finally { setProcessando(false); }
   }
   const agora = Date.now();
+  // Pacotes esgotados, vencidos ou revogados não são exibidos na área comercial.
+  // Permanecem no banco para auditoria, histórico e eventuais reembolsos.
   const disponiveis = contratos.filter(c => estaDisponivel(c, agora));
   const naoDisponiveis = contratos.filter(c => !estaDisponivel(c, agora));
+  const contratosVisiveis = disponiveis;
   const totalSaldo = disponiveis.reduce((n, c) => n + c.saldoCortes, 0);
   const pendentes = contratos.filter(c => c.status === "ATIVA" && c.saldoCortes === 1 && new Date(c.vigenciaFim).getTime() >= agora);
   const ultimoEncerrado = naoDisponiveis[0];
@@ -89,6 +92,25 @@ function ClienteAssinaturaPage() {
     {erro && <p role="alert" className="mb-5 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{erro}</p>}
     {mensagem && <p className="mb-5 rounded-md border border-gold/30 bg-gold-soft p-4 text-sm">{mensagem}</p>}
     {carregando ? <p className="rounded-xl border border-border bg-surface p-8 text-sm text-muted-foreground">Carregando...</p> : <>
+      {estado?.podeVerCatalogo && <section aria-label="Escolha a modalidade do pacote" className="mb-7 rounded-2xl border border-gold/30 bg-surface p-6 lg:p-7">
+        <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-widest text-gold">Primeiro passo</p>
+          <h2 className="mt-2 text-xl font-display">Como prefere contratar seu RD Black?</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Escolha a modalidade antes de explorar os pacotes. Você pode mudar de opção a qualquer momento.</p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <button type="button" aria-pressed={modalidade === "AVULSO"} onClick={() => setModalidade("AVULSO")}
+            className={`rounded-xl border p-5 text-left transition-colors ${modalidade === "AVULSO" ? "border-gold bg-gold-soft ring-1 ring-gold/40" : "border-border bg-background/40 hover:border-gold/40"}`}>
+            <span className="flex items-center justify-between"><strong className="text-base">Plano avulso</strong><span className="text-gold">{modalidade === "AVULSO" ? "●" : "○"}</span></span>
+            <span className="mt-2 block text-sm leading-6 text-muted-foreground">Pague uma vez e use seus cortes até o saldo acabar ou a validade vencer.</span>
+          </button>
+          <button type="button" aria-pressed={modalidade === "RECORRENTE"} onClick={() => setModalidade("RECORRENTE")}
+            className={`rounded-xl border p-5 text-left transition-colors ${modalidade === "RECORRENTE" ? "border-gold bg-gold-soft ring-1 ring-gold/40" : "border-border bg-background/40 hover:border-gold/40"}`}>
+            <span className="flex items-center justify-between"><strong className="text-base">Plano recorrente</strong><span className="text-gold">{modalidade === "RECORRENTE" ? "●" : "○"}</span></span>
+            <span className="mt-2 block text-sm leading-6 text-muted-foreground">Contrate cobranças periódicas por cartão ou Pix, conforme as opções do provedor.</span>
+          </button>
+        </div>
+        {modalidade === "RECORRENTE" && <p className="mt-4 rounded-lg border border-border p-3 text-sm text-muted-foreground">Você não precisa ter conta InfinitePay. A contratação é feita no ambiente seguro de pagamento; cada ciclo exige confirmação antes de liberar cortes no Studio RD.</p>}
+      </section>}
       <section className="mb-8 rounded-2xl border border-gold/30 bg-surface p-6 lg:p-8">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold"><Crown className="h-5 w-5"/> Meu RD Black</p>
         <h2 className="mt-3 text-2xl font-display">{disponiveis.length ? `Você tem ${totalSaldo} corte(s) disponível(is)` : "Conheça os pacotes RD Black"}</h2>
@@ -103,9 +125,9 @@ function ClienteAssinaturaPage() {
           <a href="#catalogo-rd" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-gold underline underline-offset-4">Ver meus planos e opções <ArrowUpRight className="h-4 w-4"/></a>
         </div></div>
       </section>}
-      {contratos.length > 0 && <section className="mb-10">
+      {contratosVisiveis.length > 0 && <section className="mb-10">
         <h2 className="mb-4 text-xl font-display">Meus pacotes</h2>
-        <div className="grid gap-4 lg:grid-cols-2">{contratos.map(c => {
+        <div className="grid gap-4 lg:grid-cols-2">{contratosVisiveis.map(c => {
           const status = estadoContrato(c, agora);
           const elegivel = status === "disponivel";
           const nomeStatus = status === "disponivel" ? "Disponível" : status === "esgotado" ? "Esgotado" : status === "vencido" ? "Vencido" : "Inativo";
@@ -116,7 +138,7 @@ function ClienteAssinaturaPage() {
             <p className="mt-2 text-sm text-muted-foreground">Preço do pacote: {moeda(c.plano.precoCentavos)}</p>
             {!elegivel && <p className="mt-3 rounded-md bg-background/40 p-3 text-xs leading-5 text-muted-foreground">Este pacote não pode ser utilizado no agendamento. Renove ou contrate outro plano após conferir as opções disponíveis.</p>}
             {elegivel && <p className="mt-3 flex items-center gap-2 text-xs text-gold"><CircleCheck className="h-4 w-4"/> Benefícios disponíveis para agendamento</p>}
-            {estado?.podeVerCatalogo && <div className="mt-5 rounded-lg border border-border bg-background/40 p-4">
+            {estado?.podeVerCatalogo && c.plano.ativo && <div className="mt-5 rounded-lg border border-border bg-background/40 p-4">
               <p className="text-sm font-semibold">Renove sem refazer seu cadastro</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">O Studio RD reaproveita seus dados. Novos cortes só serão liberados após o pagamento confirmado pela InfinitePay.</p>
               <CheckoutAssinaturaButton planoId={c.plano.id} renovar />
@@ -128,24 +150,6 @@ function ClienteAssinaturaPage() {
         })}</div>
       </section>}
       {estado?.podeVerCatalogo ? <section id="catalogo-rd">
-        <div className="mb-6 rounded-xl border border-border bg-surface p-5">
-          <h2 className="text-lg font-display">Como deseja contratar?</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <button type="button" aria-pressed={modalidade === "AVULSO"} onClick={() => setModalidade("AVULSO")}
-              className={`rounded-lg border p-4 text-left ${modalidade === "AVULSO" ? "border-gold/60 bg-gold-soft" : "border-border bg-background/40"}`}>
-              <span className="text-sm font-semibold">Pagamento único</span>
-              <span className="mt-2 block text-xs leading-5 text-muted-foreground">Compre ou renove cortes quando quiser pelo checkout integrado.</span>
-            </button>
-            <button type="button" aria-pressed={modalidade === "RECORRENTE"} onClick={() => setModalidade("RECORRENTE")}
-              className={`rounded-lg border p-4 text-left ${modalidade === "RECORRENTE" ? "border-gold/60 bg-gold-soft" : "border-border bg-background/40"}`}>
-              <span className="text-sm font-semibold">Recorrente pela InfinitePay</span>
-              <span className="mt-2 block text-xs leading-5 text-muted-foreground">Adesão e cobranças periódicas são gerenciadas fora do Studio RD, pela InfinitePay.</span>
-            </button>
-          </div>
-          {modalidade === "RECORRENTE" && <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Os cortes não são liberados automaticamente nesta modalidade. A barbearia precisa confirmar o pagamento de cada período e registrar os benefícios no Studio RD.
-          </p>}
-        </div>
         <div className="mb-5"><h2 className="text-2xl font-display">Explorar pacotes RD Black</h2>
           <p className="mt-2 text-sm text-muted-foreground">Os planos funcionam como pacotes de cortes. Compre outro pacote ou renove o atual com sua conta já cadastrada; os benefícios só são liberados após a confirmação do pagamento.</p></div>
         {planos.length ? <div className="grid gap-4 lg:grid-cols-3">{planos.map(p => {

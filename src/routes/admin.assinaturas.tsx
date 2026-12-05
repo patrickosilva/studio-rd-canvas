@@ -458,13 +458,16 @@ function AdminAssinaturasPage() {
   }
 
   async function handleDesativarPlano(plano: PlanoAssinatura) {
-    const confirmar = window.confirm(
-      `Tem certeza que deseja excluir o plano "${plano.nome}"? Ele ficará indisponível para novas assinaturas.`,
-    );
+    const politica = window.confirm(
+      `Retirar o plano "${plano.nome}" do catálogo?\n\nOK = manter os pacotes já pagos válidos até vencerem ou esgotarem.\nCancelar = escolher outra ação.`,
+    ) ? "HONRAR_ATE_TERMINO" : null;
 
-    if (!confirmar) {
-      return;
-    }
+    const revogar = politica === null && window.confirm(
+      `ATENÇÃO: revogar IMEDIATAMENTE os benefícios de todos os clientes ativos deste plano?\nIsso NÃO estorna pagamentos. É necessário analisar possíveis reembolsos.\n\nOK = revogar agora. Cancelar = não fazer nada.`,
+    );
+    if (!politica && !revogar) return;
+    const escolha = politica ?? "REVOGAR_IMEDIATAMENTE";
+    if (revogar && !window.confirm(`Confirma a REVOGAÇÃO IMEDIATA do plano "${plano.nome}" e das assinaturas ligadas a ele?`)) return;
 
     setMensagem("");
     setErro("");
@@ -474,6 +477,7 @@ function AdminAssinaturasPage() {
       const resultado = await desativarPlano({
         data: {
           planoId: plano.id,
+          politica: escolha,
         },
       });
 
