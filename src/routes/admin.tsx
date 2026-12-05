@@ -6,7 +6,13 @@ import {
 } from "@tanstack/react-router";
 import {
   BarChart3,
+  BadgePercent,
   Calendar,
+  Contact,
+  HandCoins,
+  LineChart,
+  Package,
+  ReceiptText,
   CalendarX2,
   Crown,
   DollarSign,
@@ -99,10 +105,41 @@ const items = [
     label: "Equipe",
     to: "/admin/equipe",
     icon: UsersRound,
-  },  {
+  },
+  {
+    label: "Clientes",
+    to: "/admin/clientes",
+    icon: Contact,
+  },
+  {
     label: "Financeiro",
     to: "/admin/financeiro",
     icon: DollarSign,
+  },
+  {
+    label: "Repasses",
+    to: "/admin/repasses",
+    icon: HandCoins,
+  },
+  {
+    label: "Comissões",
+    to: "/admin/comissoes",
+    icon: BadgePercent,
+  },
+  {
+    label: "Produtos e vendas",
+    to: "/admin/produtos",
+    icon: Package,
+  },
+  {
+    label: "Despesas",
+    to: "/admin/despesas",
+    icon: ReceiptText,
+  },
+  {
+    label: "LTV e CAC",
+    to: "/admin/inteligencia",
+    icon: LineChart,
   },
   {
     label: "Assinaturas",

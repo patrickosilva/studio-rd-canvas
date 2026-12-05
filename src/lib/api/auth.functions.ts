@@ -9,6 +9,8 @@ import {
   verificarRateLimit,
 } from "../security.server";
 import { TERMOS_USO_VERSAO } from "../legal.constants";
+import { validarCpf } from "../cpf";
+import { camposCpfParaArmazenar, hashCpf } from "../dados-pessoais.server";
 import {
   criarSessao,
   encerrarSessaoAtual,
@@ -66,6 +68,11 @@ const cadastroSchema = z.object({
     .string()
     .min(8, "A senha precisa ter pelo menos 8 caracteres.")
     .max(72, "A senha é muito grande."),
+
+  // Validação matemática feita abaixo (não confiar no frontend).
+  cpf: z.string().trim().max(20),
+
+  origemAquisicaoId: z.string().trim().max(60).optional().or(z.literal("")),
 
   aceitarTermos: z.boolean().refine((valor) => valor, {
     message: "Você precisa aceitar os Termos de Uso.",
@@ -183,6 +190,14 @@ const email = data.email.trim().toLowerCase();
     const telefoneNormalizado =
       data.telefone?.replace(/\D/g, "") || null;
 
+    const validacaoCpf = validarCpf(data.cpf);
+
+    if (!validacaoCpf.valido) {
+      return {
+        sucesso: false,
+        mensagem: validacaoCpf.mensagem,
+      };
+    }
 
     const usuarioExistente = await prisma.usuario.findFirst({
       where: {
@@ -193,19 +208,76 @@ const email = data.email.trim().toLowerCase();
       },
       select: {
         id: true,
+        senhaHash: true,
+        cadastradoPorUsuarioId: true,
       },
     });
 
     if (usuarioExistente) {
+      // Cadastro criado pela equipe e ainda sem senha: a ativação exige
+      // comprovar a posse do e-mail (fluxo de redefinição de senha).
+      if (!usuarioExistente.senhaHash && usuarioExistente.cadastradoPorUsuarioId) {
+        return {
+          sucesso: false,
+          mensagem:
+            "A barbearia já cadastrou você com este e-mail. Para ativar seu acesso, use “Esqueci minha senha” na tela de login.",
+        };
+      }
+
       return {
         sucesso: false,
         mensagem: "Já existe uma conta com esse e-mail.",
       };
     }
 
+    const cpfHash = hashCpf(validacaoCpf.cpf);
+
+    const cpfEmUso = await prisma.usuario.findUnique({
+      where: {
+        cpfHash,
+      },
+      select: {
+        id: true,
+        email: true,
+      },
+    });
+
+    if (cpfEmUso && !cpfEmUso.email) {
+      // Registro criado pelo agendamento sem conta. Não vinculamos pelo CPF
+      // (titularidade não comprovada): a equipe confere a identidade e
+      // cadastra o e-mail; o cliente ativa por "Esqueci minha senha".
+      return {
+        sucesso: false,
+        mensagem:
+          "Este CPF já tem agendamentos no Studio RD. Para ativar seu acesso com segurança, fale com a barbearia: a equipe confere seus dados e cadastra seu e-mail. Depois, use “Esqueci minha senha” para criar a senha.",
+      };
+    }
+
+    if (cpfEmUso) {
+      // Não vinculamos contas automaticamente pelo CPF: titularidade não comprovada.
+      return {
+        sucesso: false,
+        mensagem:
+          "Este CPF já está cadastrado. Se você já tem conta, entre ou use “Esqueci minha senha”. Se não reconhece o cadastro, fale com a barbearia.",
+      };
+    }
+
+    const origem = data.origemAquisicaoId
+      ? await prisma.origemAquisicao.findFirst({
+          where: {
+            id: data.origemAquisicaoId,
+            ativo: true,
+          },
+          select: {
+            id: true,
+          },
+        })
+      : null;
+
     const senhaHash = await gerarHashSenha(data.senha);
 
-    const usuario = await prisma.usuario.create({
+    const usuario = await prisma.usuario
+      .create({
       data: {
         nome: data.nome.trim(),
         email,
@@ -213,6 +285,9 @@ const email = data.email.trim().toLowerCase();
         senhaHash,
         termosVersaoAceita: TERMOS_USO_VERSAO,
         termosAceitosEm: new Date(),
+        canalCadastro: "AUTOCADASTRO",
+        origemAquisicaoId: origem?.id ?? null,
+        ...camposCpfParaArmazenar(validacaoCpf.cpf),
 
         // O Prisma aplica automaticamente CLIENTE,
         // conforme o valor padrão definido no schema.
@@ -225,7 +300,22 @@ const email = data.email.trim().toLowerCase();
         papel: true,
         criadoEm: true,
       },
-    });
+      })
+      .catch((error: unknown) => {
+        // Corrida entre dois cadastros com o mesmo e-mail/CPF.
+        if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+          return null;
+        }
+
+        throw error;
+      });
+
+    if (!usuario) {
+      return {
+        sucesso: false,
+        mensagem: "Já existe uma conta com esse e-mail ou CPF.",
+      };
+    }
 
     await registrarEventoSeguranca({
       tipo: "CADASTRO_SUCESSO",

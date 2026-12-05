@@ -1,42 +1,49 @@
-import { Button } from "@/components/ui/button";
 import { landingImages } from "./media";
+import { CtaLink, Eyebrow } from "./primitives";
 import { Reveal } from "./Reveal";
 
 export function FinalCtaSection() {
   return (
-    <section className="relative overflow-hidden border-t border-border">
+    <section
+      aria-labelledby="cta-final-titulo"
+      className="relative isolate overflow-hidden border-t border-border"
+    >
       <img
-        src={landingImages.ambienteEstacao.src}
+        src={landingImages.ambienteSalaoAmplo.src}
         alt=""
         aria-hidden="true"
         loading="lazy"
         decoding="async"
-        className="absolute inset-0 h-full w-full object-cover"
-        style={{ objectPosition: "50% 30%" }}
+        className="absolute inset-0 -z-10 h-full w-full object-cover"
+        style={{ objectPosition: "50% 55%" }}
       />
 
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-background/80" />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-background/70"
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-transparent to-background"
       />
 
-      <Reveal className="relative mx-auto max-w-3xl px-6 py-24 text-center lg:py-32">
-        <h2 className="font-display-landing text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-          Pronto para entrar no padrão Studio RD?
+      <Reveal className="relative mx-auto max-w-3xl px-5 py-28 text-center sm:px-6 lg:py-44">
+        <Eyebrow centered>Studio RD Black</Eyebrow>
+
+        <h2
+          id="cta-final-titulo"
+          className="font-display-landing mt-8 text-[2.4rem] leading-[1.05] font-normal tracking-[-0.015em] text-foreground sm:text-5xl lg:text-[4rem]"
+        >
+          Pronto para entrar no <em className="text-gold italic">padrão Studio RD?</em>
         </h2>
 
-        <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground md:text-base">
-          Crie sua conta ou entre para agendar, assinar e acompanhar seus benefícios.
+        <p className="mx-auto mt-7 max-w-md text-[15px] leading-relaxed text-foreground/75 md:text-base">
+          Agende em poucos passos, sem criar conta. Para assinar e acompanhar seus benefícios, entre
+          na sua conta.
         </p>
 
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg" className="rounded-full px-7">
-            <a href="/login">Entrar ou cadastrar</a>
-          </Button>
-
-          <Button asChild size="lg" variant="outline" className="rounded-full px-7">
-            <a href="/login">Ver horários</a>
-          </Button>
+        <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+          <CtaLink href="/agendar">Agendar agora</CtaLink>
+          <CtaLink href="/login" variant="outline">
+            Entrar na minha conta
+          </CtaLink>
         </div>
       </Reveal>
     </section>

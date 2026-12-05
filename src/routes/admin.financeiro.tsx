@@ -15,6 +15,8 @@ import {
   Receipt,
   Printer,
   Scissors,
+  ShoppingBag,
+  TicketPercent,
   TrendingUp,
   Wallet,
   XCircle,
@@ -22,8 +24,13 @@ import {
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
+import { IndicadoresProfissionais } from "@/components/financeiro/IndicadoresProfissionais";
+import { ResultadoPeriodo } from "@/components/financeiro/ResultadoPeriodo";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
-import { adminListarFinanceiroPeriodo } from "@/lib/api/financeiro.functions";
+import {
+  adminListarFinanceiroPeriodo,
+  adminListarProfissionaisFinanceiro,
+} from "@/lib/api/financeiro.functions";
 import { celulaMonetariaCsv, celulaTextoCsv, montarConteudoCsv } from "@/lib/financeiro-csv";
 import {
   type AgrupamentoFinanceiro,
@@ -56,15 +63,24 @@ type PeriodoAplicado = IntervaloDatasFinanceiro & {
   tipo: TipoPeriodoFinanceiro;
 };
 
+/** Período + recorte por profissional usado nas exportações. */
+type RecorteExportacao = PeriodoAplicado & {
+  profissionalNome?: string | null;
+};
+
+type ProfissionalFiltro = Awaited<ReturnType<typeof adminListarProfissionaisFinanceiro>>[number];
+
 type DadosFinanceiros = {
   periodo: PeriodoAplicado;
+  profissional: RespostaFinanceiro["profissional"];
   agendamentos: RespostaFinanceiro["agendamentos"];
   pagamentosAssinatura: RespostaFinanceiro["pagamentosAssinatura"];
+  vendasProdutos: RespostaFinanceiro["vendasProdutos"];
 };
 
 type MovimentoFinanceiro = {
   id: string;
-  tipo: "ATENDIMENTO" | "ASSINATURA";
+  tipo: "ATENDIMENTO" | "ASSINATURA" | "PRODUTO";
   data: string | Date;
   titulo: string;
   cliente: string;
@@ -126,6 +142,17 @@ function criarPeriodoRapido(
 
 function FinanceiroPage() {
   const listarFinanceiroPeriodo = useServerFn(adminListarFinanceiroPeriodo);
+  const listarProfissionais = useServerFn(adminListarProfissionaisFinanceiro);
+
+  // "" = todos os profissionais (consolidado). Sempre o id técnico, nunca o nome.
+  const [profissionalId, setProfissionalId] = useState("");
+  const [profissionais, setProfissionais] = useState<ProfissionalFiltro[]>([]);
+
+  useEffect(() => {
+    listarProfissionais()
+      .then(setProfissionais)
+      .catch((error: unknown) => console.error(error));
+  }, [listarProfissionais]);
 
   const [periodoAplicado, setPeriodoAplicado] = useState<PeriodoAplicado>(() =>
     criarPeriodoRapido("semanaAtual"),
@@ -160,6 +187,7 @@ function FinanceiroPage() {
       data: {
         dataInicial: periodoAplicado.dataInicial,
         dataFinal: periodoAplicado.dataFinal,
+        profissionalId: profissionalId || null,
       },
     })
       .then((resposta) => {
@@ -169,8 +197,10 @@ function FinanceiroPage() {
 
         setDados({
           periodo: periodoAplicado,
+          profissional: resposta.profissional,
           agendamentos: resposta.agendamentos,
           pagamentosAssinatura: resposta.pagamentosAssinatura,
+          vendasProdutos: resposta.vendasProdutos,
         });
       })
       .catch((error: unknown) => {
@@ -187,7 +217,7 @@ function FinanceiroPage() {
           setCarregando(false);
         }
       });
-  }, [listarFinanceiroPeriodo, periodoAplicado, tentativa]);
+  }, [listarFinanceiroPeriodo, periodoAplicado, profissionalId, tentativa]);
 
   const diasNoPeriodo = contarDiasInclusivos(
     periodoAplicado.dataInicial,
@@ -209,6 +239,8 @@ function FinanceiroPage() {
   const agendamentosNoPeriodo = useMemo(() => dados?.agendamentos ?? [], [dados]);
 
   const pagamentosAssinaturaFiltrados = useMemo(() => dados?.pagamentosAssinatura ?? [], [dados]);
+
+  const vendasProdutosNoPeriodo = useMemo(() => dados?.vendasProdutos ?? [], [dados]);
 
   const agendamentosRecebidosNoPeriodo = useMemo(
     () => agendamentosNoPeriodo.filter((agendamento) => agendamento.status === "CONCLUIDO"),
@@ -244,10 +276,37 @@ function FinanceiroPage() {
       0,
     );
 
-    const receitaRealizada = receitaAtendimentos + receitaAssinaturas;
+    const receitaProdutos = vendasProdutosNoPeriodo.reduce(
+      (total, venda) => total + venda.totalCentavos,
+      0,
+    );
+
+    // Descontos comerciais: cupons/ajustes em atendimentos e descontos em
+    // vendas. Atendimento coberto por assinatura não é desconto (a receita
+    // entra no pagamento do plano).
+    const descontosAtendimentos = agendamentosRecebidosNoPeriodo.reduce((total, agendamento) => {
+      if (agendamento.formaPagamento === "ASSINATURA") {
+        return total;
+      }
+
+      const original = agendamento.precoOriginalCentavos ?? agendamento.servico.precoCentavos;
+
+      return total + Math.max(0, original - obterValorRealizado(agendamento));
+    }, 0);
+
+    const descontosProdutos = vendasProdutosNoPeriodo.reduce(
+      (total, venda) => total + venda.descontoCentavos,
+      0,
+    );
+
+    const receitaRealizada = receitaAtendimentos + receitaAssinaturas + receitaProdutos;
+
+    const descontos = descontosAtendimentos + descontosProdutos;
 
     const quantidadeRecebimentos =
-      agendamentosRecebidosNoPeriodo.length + pagamentosAssinaturaFiltrados.length;
+      agendamentosRecebidosNoPeriodo.length +
+      pagamentosAssinaturaFiltrados.length +
+      vendasProdutosNoPeriodo.length;
 
     const ticketMedio =
       agendamentosRecebidosNoPeriodo.length > 0
@@ -263,12 +322,21 @@ function FinanceiroPage() {
       quantidadeRecebimentos,
       receitaAtendimentos,
       receitaAssinaturas,
+      receitaProdutos,
+      quantidadeVendas: vendasProdutosNoPeriodo.length,
+      descontos,
+      faturamentoBruto: receitaRealizada + descontos,
       receitaRealizada,
       receitaPrevista,
       receitaPerdida,
       ticketMedio,
     };
-  }, [agendamentosNoPeriodo, agendamentosRecebidosNoPeriodo, pagamentosAssinaturaFiltrados]);
+  }, [
+    agendamentosNoPeriodo,
+    agendamentosRecebidosNoPeriodo,
+    pagamentosAssinaturaFiltrados,
+    vendasProdutosNoPeriodo,
+  ]);
 
   const faturamentoPorPagamento = useMemo(() => {
     const mapa = new Map<
@@ -310,8 +378,23 @@ function FinanceiroPage() {
       mapa.set(chave, registro);
     }
 
+    for (const venda of vendasProdutosNoPeriodo) {
+      const chave = venda.formaPagamento;
+
+      const registro = mapa.get(chave) ?? {
+        formaPagamento: chave,
+        quantidade: 0,
+        valor: 0,
+      };
+
+      registro.quantidade += 1;
+      registro.valor += venda.totalCentavos;
+
+      mapa.set(chave, registro);
+    }
+
     return [...mapa.values()].sort((a, b) => b.valor - a.valor);
-  }, [agendamentosRecebidosNoPeriodo, pagamentosAssinaturaFiltrados]);
+  }, [agendamentosRecebidosNoPeriodo, pagamentosAssinaturaFiltrados, vendasProdutosNoPeriodo]);
 
   const resumoPorAgrupamento = useMemo<ResumoAgrupamento[]>(() => {
     if (!dados) {
@@ -389,8 +472,18 @@ function FinanceiroPage() {
       registro.receitaRealizada += pagamento.valorCentavos;
     }
 
+    for (const venda of vendasProdutosNoPeriodo) {
+      const registro = obterRegistro(venda.vendidoEm);
+
+      if (!registro) {
+        continue;
+      }
+
+      registro.receitaRealizada += venda.totalCentavos;
+    }
+
     return [...mapa.values()];
-  }, [dados, agendamentosNoPeriodo, pagamentosAssinaturaFiltrados]);
+  }, [dados, agendamentosNoPeriodo, pagamentosAssinaturaFiltrados, vendasProdutosNoPeriodo]);
 
   const movimentosFinanceiros = useMemo<MovimentoFinanceiro[]>(() => {
     const movimentosAtendimentos = agendamentosRecebidosNoPeriodo.map((agendamento) => ({
@@ -415,10 +508,25 @@ function FinanceiroPage() {
       valorCentavos: pagamento.valorCentavos,
     }));
 
-    return [...movimentosAtendimentos, ...movimentosAssinaturas].sort(
+    const movimentosProdutos = vendasProdutosNoPeriodo.map((venda) => ({
+      id: `venda-${venda.id}`,
+      tipo: "PRODUTO" as const,
+      data: venda.vendidoEm,
+      titulo: venda.itens
+        .map((item) => (item.quantidade > 1 ? `${item.nomeProduto} (${item.quantidade})` : item.nomeProduto))
+        .join(", "),
+      cliente: venda.cliente?.nome ?? "Cliente não identificado",
+      detalhe: `Vendedor: ${[...new Set(venda.itens.map((item) => item.profissional.nome))].join(", ")}${
+        venda.descontoCentavos > 0 ? ` · Desconto ${formatarMoeda(venda.descontoCentavos)}` : ""
+      }`,
+      formaPagamento: venda.formaPagamento,
+      valorCentavos: venda.totalCentavos,
+    }));
+
+    return [...movimentosAtendimentos, ...movimentosAssinaturas, ...movimentosProdutos].sort(
       (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime(),
     );
-  }, [agendamentosRecebidosNoPeriodo, pagamentosAssinaturaFiltrados]);
+  }, [agendamentosRecebidosNoPeriodo, pagamentosAssinaturaFiltrados, vendasProdutosNoPeriodo]);
 
   const ultimosMovimentos = useMemo(
     () => movimentosFinanceiros.slice(0, QUANTIDADE_ULTIMOS_MOVIMENTOS),
@@ -446,7 +554,25 @@ function FinanceiroPage() {
       label: "Realizado",
       value: formatarMoeda(resumo.receitaRealizada),
       icon: DollarSign,
-      descricao: "Caixa recebido no período.",
+      descricao: "Faturamento efetivo: caixa recebido (serviços, produtos e assinaturas).",
+    },
+    {
+      label: "Faturamento bruto",
+      value: formatarMoeda(resumo.faturamentoBruto),
+      icon: TrendingUp,
+      descricao: "Antes dos descontos comerciais.",
+    },
+    {
+      label: "Descontos concedidos",
+      value: formatarMoeda(resumo.descontos),
+      icon: TicketPercent,
+      descricao: "Cupons e descontos em atendimentos e vendas.",
+    },
+    {
+      label: "Produtos",
+      value: formatarMoeda(resumo.receitaProdutos),
+      icon: ShoppingBag,
+      descricao: "Vendas de produtos concluídas.",
     },
     {
       label: "Atendimentos",
@@ -458,7 +584,9 @@ function FinanceiroPage() {
       label: "Assinaturas",
       value: formatarMoeda(resumo.receitaAssinaturas),
       icon: Crown,
-      descricao: "Planos RD Black recebidos.",
+      descricao: profissionalId
+        ? "Receita da barbearia sem profissional responsável: só no consolidado."
+        : "Planos RD Black recebidos.",
     },
     {
       label: "Previsto",
@@ -553,7 +681,10 @@ function FinanceiroPage() {
       return;
     }
 
-    exportarMovimentosFinanceiros(movimentosFinanceiros, dados.periodo);
+    exportarMovimentosFinanceiros(movimentosFinanceiros, {
+      ...dados.periodo,
+      profissionalNome: dados.profissional?.nome ?? null,
+    });
   }
 
   function handleExportarPdf() {
@@ -564,7 +695,7 @@ function FinanceiroPage() {
     const periodoDados = dados.periodo;
 
     abrirRelatorioFinanceiroPdf({
-      periodo: periodoDados,
+      periodo: { ...periodoDados, profissionalNome: dados.profissional?.nome ?? null },
       granularidade: definirGranularidade(
         contarDiasInclusivos(periodoDados.dataInicial, periodoDados.dataFinal),
       ),
@@ -589,7 +720,9 @@ function FinanceiroPage() {
     <div className="max-w-7xl p-8 lg:p-12">
       <PageHeader
         title="Financeiro"
-        subtitle={`Caixa do período: ${intervaloAplicadoTexto}. Para histórico completo, use a aba Relatórios.`}
+        subtitle={`${
+          dados?.profissional ? `${dados.profissional.nome} · ` : ""
+        }Caixa do período: ${intervaloAplicadoTexto}. Para histórico completo, use a aba Relatórios.`}
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -732,6 +865,30 @@ function FinanceiroPage() {
           </form>
         )}
 
+        <div className="mt-5 grid gap-2 border-t border-border pt-4 sm:max-w-sm">
+          <label
+            htmlFor="financeiro-profissional"
+            className="text-xs uppercase tracking-widest text-muted-foreground"
+          >
+            Profissional
+          </label>
+
+          <select
+            id="financeiro-profissional"
+            value={profissionalId}
+            onChange={(event) => setProfissionalId(event.target.value)}
+            className="h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus:border-gold"
+          >
+            <option value="">Todos os profissionais (consolidado)</option>
+            {profissionais.map((profissional) => (
+              <option key={profissional.id} value={profissional.id}>
+                {profissional.nome}
+                {profissional.ativo ? "" : " (inativo)"}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-4 text-sm">
           <span className="text-xs uppercase tracking-widest text-muted-foreground">
             Período aplicado
@@ -799,6 +956,21 @@ function FinanceiroPage() {
           </section>
         ))}
       </div>
+
+      <IndicadoresProfissionais
+        dataInicial={periodoAplicado.dataInicial}
+        dataFinal={periodoAplicado.dataFinal}
+        profissionalId={profissionalId || null}
+        onSelecionarProfissional={setProfissionalId}
+      />
+
+      <ResultadoPeriodo
+        dataInicial={periodoAplicado.dataInicial}
+        dataFinal={periodoAplicado.dataFinal}
+        faturamentoEfetivoCentavos={resumo.receitaRealizada}
+        dadosProntos={dadosProntos}
+        profissionalId={profissionalId || null}
+      />
 
       <GraficoEvolucaoReceita
         carregando={carregando}
@@ -965,7 +1137,7 @@ function FinanceiroPage() {
                       <h3 className="font-medium">{movimento.titulo}</h3>
 
                       <span className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground">
-                        {movimento.tipo === "ASSINATURA" ? "Assinatura" : "Atendimento"}
+                        {rotuloTipoMovimento(movimento.tipo)}
                       </span>
                     </div>
 
@@ -1003,7 +1175,9 @@ function FinanceiroPage() {
 
             <p className="mt-1 text-sm text-muted-foreground">
               Esta tela funciona como caixa do período. Atendimento concluído entra pelo valor
-              recebido, na data do atendimento. Assinatura entra no dia do pagamento. Solicitações e
+              recebido, na data do atendimento. Venda de produto entra na data da venda, pelo valor
+              após desconto (canceladas e estornadas ficam fora). Assinatura entra no dia do
+              pagamento. Solicitações e
               confirmações entram como previsão. Cancelamentos, recusas e faltas entram como perda
               estimada. Datas consideradas no horário de Brasília. Para análise de serviços e
               profissionais, use a aba Relatórios.
@@ -1142,6 +1316,14 @@ function obterDataFinanceiraAgendamento(agendamento: AgendamentoFinanceiro): str
   return agendamento.inicio;
 }
 
+function rotuloTipoMovimento(tipo: MovimentoFinanceiro["tipo"]): string {
+  if (tipo === "ASSINATURA") {
+    return "Assinatura";
+  }
+
+  return tipo === "PRODUTO" ? "Produto" : "Atendimento";
+}
+
 function obterValorRealizado(agendamento: AgendamentoFinanceiro): number {
   // "??" preserva valores iguais a zero (ex.: atendimento por assinatura).
   return agendamento.valorPagoCentavos ?? agendamento.servico.precoCentavos;
@@ -1196,8 +1378,10 @@ function traduzirFormaPagamento(formaPagamento: string | null): string {
   return mapa[formaPagamento] ?? formaPagamento;
 }
 
-function descreverPeriodo(periodo: PeriodoAplicado): string {
-  return `${ROTULOS_PERIODO[periodo.tipo]} (${formatarIntervaloDatas(periodo)})`;
+function descreverPeriodo(periodo: RecorteExportacao): string {
+  const base = `${ROTULOS_PERIODO[periodo.tipo]} (${formatarIntervaloDatas(periodo)})`;
+
+  return periodo.profissionalNome ? `${base} · ${periodo.profissionalNome}` : base;
 }
 
 function sufixoArquivoPeriodo(periodo: IntervaloDatasFinanceiro): string {
@@ -1210,7 +1394,7 @@ function sufixoArquivoPeriodo(periodo: IntervaloDatasFinanceiro): string {
 
 function exportarMovimentosFinanceiros(
   movimentos: MovimentoFinanceiro[],
-  periodo: PeriodoAplicado,
+  periodo: RecorteExportacao,
 ) {
   const descricaoPeriodo = descreverPeriodo(periodo);
 
@@ -1230,7 +1414,7 @@ function exportarMovimentosFinanceiros(
     ].map(celulaTextoCsv),
     ...movimentos.map((movimento) => [
       celulaTextoCsv(descricaoPeriodo),
-      celulaTextoCsv(movimento.tipo),
+      celulaTextoCsv(rotuloTipoMovimento(movimento.tipo)),
       celulaTextoCsv(formatarDataHora(movimento.data)),
       celulaTextoCsv(movimento.cliente),
       celulaTextoCsv(movimento.titulo),
@@ -1250,7 +1434,7 @@ function exportarMovimentosFinanceiros(
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = `financeiro_${sufixoArquivoPeriodo(periodo)}.csv`;
+  link.download = `financeiro_${periodo.profissionalNome ? "profissional_" : ""}${sufixoArquivoPeriodo(periodo)}.csv`;
 
   document.body.appendChild(link);
   link.click();
@@ -1267,6 +1451,9 @@ type ResumoFinanceiroPdf = {
   quantidadeRecebimentos: number;
   receitaAtendimentos: number;
   receitaAssinaturas: number;
+  receitaProdutos: number;
+  descontos: number;
+  faturamentoBruto: number;
   receitaRealizada: number;
   receitaPrevista: number;
   receitaPerdida: number;
@@ -1298,7 +1485,7 @@ function abrirRelatorioFinanceiroPdf({
   faturamentoPorPagamento,
   movimentos,
 }: {
-  periodo: PeriodoAplicado;
+  periodo: RecorteExportacao;
   granularidade: GranularidadeFinanceira;
   resumo: ResumoFinanceiroPdf;
   resumoPorAgrupamento: ResumoAgrupamento[];
@@ -1374,7 +1561,7 @@ function abrirRelatorioFinanceiroPdf({
       (movimento) => `
         <tr>
           <td>${escaparHtml(formatarDataHora(movimento.data))}</td>
-          <td>${escaparHtml(movimento.tipo === "ASSINATURA" ? "Assinatura" : "Atendimento")}</td>
+          <td>${escaparHtml(rotuloTipoMovimento(movimento.tipo))}</td>
           <td>${escaparHtml(movimento.cliente)}</td>
           <td>${escaparHtml(movimento.titulo)}</td>
           <td>${escaparHtml(traduzirFormaPagamento(movimento.formaPagamento))}</td>
@@ -1574,6 +1761,7 @@ function abrirRelatorioFinanceiroPdf({
           </div>
 
           <div class="periodo">
+            <strong>Profissional:</strong> ${escaparHtml(periodo.profissionalNome ?? "Todos (consolidado)")}<br />
             <strong>Período:</strong> ${escaparHtml(rotuloPeriodo)}<br />
             <strong>Intervalo:</strong> ${escaparHtml(intervalo)} (horário de Brasília)<br />
             <strong>Gerado em:</strong> ${escaparHtml(dataGeracao)}
@@ -1597,6 +1785,21 @@ function abrirRelatorioFinanceiroPdf({
             <div class="card">
               <div class="card-label">Assinaturas</div>
               <div class="card-value">${formatarMoeda(resumo.receitaAssinaturas)}</div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Produtos</div>
+              <div class="card-value">${formatarMoeda(resumo.receitaProdutos)}</div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Faturamento bruto</div>
+              <div class="card-value">${formatarMoeda(resumo.faturamentoBruto)}</div>
+            </div>
+
+            <div class="card">
+              <div class="card-label">Descontos concedidos</div>
+              <div class="card-value">${formatarMoeda(resumo.descontos)}</div>
             </div>
 
             <div class="card">

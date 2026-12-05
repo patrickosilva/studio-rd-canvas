@@ -27,7 +27,10 @@ export function WhatsAppButton() {
         return;
       }
 
-      setVisible(hero.getBoundingClientRect().bottom <= window.innerHeight);
+      // Só aparece depois que a maior parte do Hero saiu da tela — assim não
+      // cobre os botões e o texto da abertura, mesmo com o Hero do tamanho
+      // exato da viewport.
+      setVisible(hero.getBoundingClientRect().bottom <= window.innerHeight * 0.6);
     }
 
     updateVisibility();

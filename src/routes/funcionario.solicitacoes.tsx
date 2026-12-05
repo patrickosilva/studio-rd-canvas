@@ -45,7 +45,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { AvisoIdentificacaoPendente } from "@/components/agenda/AvisoIdentificacaoPendente";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  useInvalidarOcupacaoAgenda,
+  useOcupacaoAgenda,
+} from "@/hooks/use-ocupacao-agenda";
 import {
   funcionarioCancelarAgendamento,
   funcionarioConfirmarAgendamento,
@@ -86,10 +91,15 @@ type Solicitacao = {
   valorFinalCentavos: number | null;
   cupomCodigo: string | null;
   observacaoCliente: string | null;
+  origem?: string | null;
+  identificacaoPendente?: boolean;
+  motivoPendenciaIdentificacao?: string | null;
+  contatoNomeInformado?: string | null;
+  contatoTelefoneInformado?: string | null;
   cliente: {
     id: string;
     nome: string;
-    email: string;
+    email: string | null;
     telefone: string | null;
     assinaturas: Array<{
       saldoCortes: number;
@@ -344,8 +354,26 @@ function SolicitacoesPage() {
     useState<ServicoDisponivel[]>([]);
   const [dataRemarcacao, setDataRemarcacao] = useState("");
   const [horarioRemarcacao, setHorarioRemarcacao] = useState("");
-  const [indisponibilidadesRemarcacao, setIndisponibilidadesRemarcacao] =
-    useState<IndisponibilidadeAgenda[]>([]);
+  // Agenda apenas do profissional do agendamento em remarcação, com cache
+  // próprio por profissional + dia (respostas antigas não se misturam).
+  const invalidarOcupacao = useInvalidarOcupacaoAgenda();
+  const ocupacaoRemarcacao = useOcupacaoAgenda<IndisponibilidadeAgenda>({
+    escopo: "autenticada",
+    profissionalId: agendamentoRemarcacao?.profissional.id,
+    data: dataRemarcacao,
+    buscar: async (profissionalId, data) => {
+      const resultado = await buscarIndisponibilidades({
+        data: { profissionalId, data },
+      });
+
+      if (!resultado.sucesso) {
+        throw new Error(resultado.mensagem);
+      }
+
+      return resultado.intervalos;
+    },
+  });
+  const indisponibilidadesRemarcacao = ocupacaoRemarcacao.intervalos;
 
   // Horário personalizado: a equipe digita início e duração livremente;
   // o backend só barra conflito com outro atendimento ativo.
@@ -535,7 +563,8 @@ function SolicitacoesPage() {
   const horariosRemarcacaoFiltrados = useMemo(() => {
     if (!agendamentoRemarcacao ||
       !dataRemarcacao ||
-      !servicoRemarcacaoSelecionado) {
+      !servicoRemarcacaoSelecionado ||
+      !ocupacaoRemarcacao.pronto) {
       return [];
     }
 
@@ -562,6 +591,7 @@ function SolicitacoesPage() {
     horariosRemarcacaoDisponiveis,
     indisponibilidadesRemarcacao,
     servicoRemarcacaoSelecionado,
+    ocupacaoRemarcacao.pronto,
   ]);
 
   const formaPagamentoSelecionada: FormaPagamentoValor =
@@ -666,7 +696,6 @@ function SolicitacoesPage() {
     );
 
     setHorarioRemarcacao("");
-    setIndisponibilidadesRemarcacao([]);
 
     setRemarcacaoPersonalizada(false);
     setHorarioPersonalizado(formatarHora(agendamento.inicio));
@@ -680,51 +709,11 @@ function SolicitacoesPage() {
     setServicoRemarcacaoId("");
     setDataRemarcacao("");
     setHorarioRemarcacao("");
-    setIndisponibilidadesRemarcacao([]);
     setRemarcacaoPersonalizada(false);
     setHorarioPersonalizado("");
     setDuracaoPersonalizada("");
   }
 
-  async function carregarIndisponibilidadesRemarcacao(
-    profissionalId: string,
-    data: string,
-  ) {
-    if (!profissionalId || !data) {
-      setIndisponibilidadesRemarcacao([]);
-      return;
-    }
-
-    try {
-      const resultado = await buscarIndisponibilidades({
-        data: {
-          profissionalId,
-          data,
-        },
-      });
-
-      if (!resultado.sucesso) {
-        setIndisponibilidadesRemarcacao([]);
-        return;
-      }
-
-      setIndisponibilidadesRemarcacao(resultado.intervalos);
-    } catch (error) {
-      console.error(error);
-      setIndisponibilidadesRemarcacao([]);
-    }
-  }
-
-  useEffect(() => {
-    if (!agendamentoRemarcacao || !dataRemarcacao) {
-      return;
-    }
-
-    void carregarIndisponibilidadesRemarcacao(
-      agendamentoRemarcacao.profissional.id,
-      dataRemarcacao,
-    );
-  }, [agendamentoRemarcacao, dataRemarcacao]);
 
   useEffect(() => {
     if (!agendamentoRemarcacao) {
@@ -890,10 +879,12 @@ function SolicitacoesPage() {
 
       if (!resultado.sucesso) {
         setErro(resultado.mensagem);
+        void invalidarOcupacao();
         return;
       }
 
       setMensagem(resultado.mensagem);
+      void invalidarOcupacao();
 
       const urlWhatsAppRemarcacao =
         criarUrlWhatsAppRemarcacao({
@@ -2187,6 +2178,16 @@ function ConteudoDetalhes({
         )}
       </div>
 
+      <AvisoIdentificacaoPendente
+        key={agendamento.id}
+        agendamentoId={agendamento.id}
+        origem={agendamento.origem ?? null}
+        identificacaoPendente={Boolean(agendamento.identificacaoPendente)}
+        motivo={agendamento.motivoPendenciaIdentificacao ?? null}
+        nomeInformado={agendamento.contatoNomeInformado ?? null}
+        telefoneInformado={agendamento.contatoTelefoneInformado ?? null}
+      />
+
       {agendamento.cliente.assinaturas[0] && (
         <div className="rounded-xl border border-gold/40 bg-gold-soft/20 p-3 text-sm">
           <div className="flex items-center gap-2 font-semibold text-gold"><Crown className="h-4 w-4" /> Cliente RD Black Premium</div>
@@ -2226,7 +2227,7 @@ function ConteudoDetalhes({
         <ContatoLinha
           icon={Mail}
           label="E-mail"
-          value={agendamento.cliente.email}
+          value={agendamento.cliente.email ?? "Não informado (agendamento sem conta)"}
         />
 
         <ContatoLinha

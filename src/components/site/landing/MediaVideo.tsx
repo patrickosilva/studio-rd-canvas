@@ -80,6 +80,7 @@ export function MediaVideo({
         width={width}
         height={height}
         loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
         style={mediaStyle}
         className={cn(

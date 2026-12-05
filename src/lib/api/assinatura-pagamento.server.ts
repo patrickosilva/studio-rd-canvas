@@ -476,6 +476,19 @@ export async function criarCheckoutAssinaturaServer(
 ) {
   const usuario = await exigirCliente();
 
+  // Contas autenticadas sempre têm e-mail (o login exige e-mail). Registros
+  // criados só pelo agendamento sem conta não conseguem chegar aqui, mas a
+  // verificação mantém o checkout protegido caso isso mude.
+  if (!usuario.email) {
+    return {
+      sucesso: false as const,
+      mensagem:
+        "Cadastre um e-mail em Minha conta para contratar uma assinatura.",
+    };
+  }
+
+  const emailCliente = usuario.email;
+
   const acesso =
     await prisma.solicitacaoAssinatura.findFirst({
       where: {
@@ -605,7 +618,7 @@ export async function criarCheckoutAssinaturaServer(
         validUntil: expiraEm,
         cliente: {
           nome: usuario.nome,
-          email: usuario.email,
+          email: emailCliente,
           telefone:
             usuario.telefone,
         },

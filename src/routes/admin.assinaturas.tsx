@@ -60,7 +60,7 @@ type PlanoAssinatura = {
 type Cliente = {
   id: string;
   nome: string;
-  email: string;
+  email: string | null;
   telefone: string | null;
 };
 
@@ -178,7 +178,7 @@ function formatarContatoCliente(cliente: Cliente): string {
     return cliente.telefone;
   }
 
-  return cliente.email;
+  return cliente.email ?? "Sem contato cadastrado";
 }
 
 function ClienteAutocomplete({
@@ -1073,7 +1073,7 @@ function AdminAssinaturasPage() {
                         </p>
 
                         <p>
-                          Cliente: {assinatura.cliente.email}
+                          Cliente: {assinatura.cliente.email ?? "sem e-mail"}
                         </p>
                       </div>
 

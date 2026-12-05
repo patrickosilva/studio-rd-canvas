@@ -32,9 +32,24 @@ function PrivacidadePage() {
           <li>nome;</li>
           <li>e-mail;</li>
           <li>telefone;</li>
+          <li>
+            CPF, armazenado criptografado e exibido de forma mascarada,
+            coletado para identificação do cliente e para procedimentos
+            fiscais, como a emissão de nota fiscal;
+          </li>
+          <li>como o cliente conheceu a barbearia, quando informado;</li>
+          <li>
+            registro de quem realizou o cadastro, quando ele for feito pela
+            equipe da barbearia (administrador ou barbeiro);
+          </li>
+          <li>compras de produtos realizadas na barbearia;</li>
           <li>credenciais protegidas por hash quando houver senha;</li>
           <li>identificador de provedor externo quando o usuário conectar o Google;</li>
           <li>agendamentos, histórico de serviços e informações operacionais relacionadas;</li>
+          <li>
+            no agendamento online sem conta: somente nome completo, CPF e
+            telefone, sem e-mail e sem senha;
+          </li>
           <li>informações de pagamento registradas no sistema, sem armazenamento de dados completos de cartão;</li>
           <li>assinaturas, benefícios, vouchers, descontos e fidelidade quando essas funções forem utilizadas;</li>
           <li>registros técnicos estritamente necessários à segurança, autenticação e prevenção de abuso.</li>
@@ -49,6 +64,16 @@ function PrivacidadePage() {
           <li>autenticar o usuário e proteger sessões;</li>
           <li>permitir agendamentos e atendimento pela barbearia;</li>
           <li>administrar assinaturas, benefícios e histórico;</li>
+          <li>
+            identificar o cliente com segurança, evitar cadastros duplicados
+            e realizar procedimentos fiscais, como a emissão de nota fiscal
+            (finalidade do CPF);
+          </li>
+          <li>
+            gerar indicadores internos de gestão, como valor do cliente ao
+            longo do tempo e custo de aquisição, usando apenas dados já
+            registrados no sistema;
+          </li>
           <li>enviar comunicações transacionais relacionadas ao serviço;</li>
           <li>cumprir obrigações legais e regulatórias aplicáveis;</li>
           <li>prevenir fraude, abuso e acessos não autorizados.</li>
@@ -60,7 +85,23 @@ function PrivacidadePage() {
         <p>
           O Studio RD procura limitar a coleta ao necessário para cada
           finalidade. Não utilizamos senha em texto aberto e não
-          armazenamos a senha da Conta Google.
+          armazenamos a senha da Conta Google. O CPF não é usado como
+          senha nem como forma de login; o valor completo fica restrito à
+          administração e cada consulta ao CPF completo é registrada.
+          Quando a equipe cadastra um cliente, ela não define nem tem
+          acesso à senha: o próprio cliente ativa o acesso comprovando a
+          posse do e-mail.
+        </p>
+        <p>
+          No agendamento online sem conta, nome, CPF e telefone servem
+          apenas para identificar a reserva, falar com o cliente sobre o
+          atendimento e para procedimentos fiscais. Esses dados não criam
+          login, não dão acesso a histórico, assinaturas ou outros
+          agendamentos e não são exibidos de volta no site. Se os dados
+          informados não conferirem com um cadastro existente, o cadastro
+          não é alterado e a equipe confere a identidade no atendimento. O
+          link de gestão entregue ao final do agendamento dá acesso apenas
+          àquele agendamento e expira no horário marcado.
         </p>
       </section>
 

@@ -28,7 +28,7 @@ type AgendamentoOperacional = {
   cliente: {
     id: string;
     nome: string;
-    email: string;
+    email: string | null;
     telefone: string | null;
   };
   servico: {

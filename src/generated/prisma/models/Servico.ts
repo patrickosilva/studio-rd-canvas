@@ -29,11 +29,13 @@ export type AggregateServico = {
 export type ServicoAvgAggregateOutputType = {
   duracaoMinutos: number | null
   precoCentavos: number | null
+  custoVariavelCentavos: number | null
 }
 
 export type ServicoSumAggregateOutputType = {
   duracaoMinutos: number | null
   precoCentavos: number | null
+  custoVariavelCentavos: number | null
 }
 
 export type ServicoMinAggregateOutputType = {
@@ -42,6 +44,7 @@ export type ServicoMinAggregateOutputType = {
   descricao: string | null
   duracaoMinutos: number | null
   precoCentavos: number | null
+  custoVariavelCentavos: number | null
   ativo: boolean | null
   criadoEm: Date | null
   atualizadoEm: Date | null
@@ -53,6 +56,7 @@ export type ServicoMaxAggregateOutputType = {
   descricao: string | null
   duracaoMinutos: number | null
   precoCentavos: number | null
+  custoVariavelCentavos: number | null
   ativo: boolean | null
   criadoEm: Date | null
   atualizadoEm: Date | null
@@ -64,6 +68,7 @@ export type ServicoCountAggregateOutputType = {
   descricao: number
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos: number
   ativo: number
   criadoEm: number
   atualizadoEm: number
@@ -74,11 +79,13 @@ export type ServicoCountAggregateOutputType = {
 export type ServicoAvgAggregateInputType = {
   duracaoMinutos?: true
   precoCentavos?: true
+  custoVariavelCentavos?: true
 }
 
 export type ServicoSumAggregateInputType = {
   duracaoMinutos?: true
   precoCentavos?: true
+  custoVariavelCentavos?: true
 }
 
 export type ServicoMinAggregateInputType = {
@@ -87,6 +94,7 @@ export type ServicoMinAggregateInputType = {
   descricao?: true
   duracaoMinutos?: true
   precoCentavos?: true
+  custoVariavelCentavos?: true
   ativo?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -98,6 +106,7 @@ export type ServicoMaxAggregateInputType = {
   descricao?: true
   duracaoMinutos?: true
   precoCentavos?: true
+  custoVariavelCentavos?: true
   ativo?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -109,6 +118,7 @@ export type ServicoCountAggregateInputType = {
   descricao?: true
   duracaoMinutos?: true
   precoCentavos?: true
+  custoVariavelCentavos?: true
   ativo?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -207,6 +217,7 @@ export type ServicoGroupByOutputType = {
   descricao: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos: number | null
   ativo: boolean
   criadoEm: Date
   atualizadoEm: Date
@@ -241,11 +252,13 @@ export type ServicoWhereInput = {
   descricao?: Prisma.StringNullableFilter<"Servico"> | string | null
   duracaoMinutos?: Prisma.IntFilter<"Servico"> | number
   precoCentavos?: Prisma.IntFilter<"Servico"> | number
+  custoVariavelCentavos?: Prisma.IntNullableFilter<"Servico"> | number | null
   ativo?: Prisma.BoolFilter<"Servico"> | boolean
   criadoEm?: Prisma.DateTimeFilter<"Servico"> | Date | string
   atualizadoEm?: Prisma.DateTimeFilter<"Servico"> | Date | string
   agendamentos?: Prisma.AgendamentoListRelationFilter
   cupons?: Prisma.CupomServicoListRelationFilter
+  regrasComissao?: Prisma.RegraComissaoListRelationFilter
 }
 
 export type ServicoOrderByWithRelationInput = {
@@ -254,11 +267,13 @@ export type ServicoOrderByWithRelationInput = {
   descricao?: Prisma.SortOrderInput | Prisma.SortOrder
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrderInput | Prisma.SortOrder
   ativo?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
   agendamentos?: Prisma.AgendamentoOrderByRelationAggregateInput
   cupons?: Prisma.CupomServicoOrderByRelationAggregateInput
+  regrasComissao?: Prisma.RegraComissaoOrderByRelationAggregateInput
 }
 
 export type ServicoWhereUniqueInput = Prisma.AtLeast<{
@@ -270,11 +285,13 @@ export type ServicoWhereUniqueInput = Prisma.AtLeast<{
   descricao?: Prisma.StringNullableFilter<"Servico"> | string | null
   duracaoMinutos?: Prisma.IntFilter<"Servico"> | number
   precoCentavos?: Prisma.IntFilter<"Servico"> | number
+  custoVariavelCentavos?: Prisma.IntNullableFilter<"Servico"> | number | null
   ativo?: Prisma.BoolFilter<"Servico"> | boolean
   criadoEm?: Prisma.DateTimeFilter<"Servico"> | Date | string
   atualizadoEm?: Prisma.DateTimeFilter<"Servico"> | Date | string
   agendamentos?: Prisma.AgendamentoListRelationFilter
   cupons?: Prisma.CupomServicoListRelationFilter
+  regrasComissao?: Prisma.RegraComissaoListRelationFilter
 }, "id" | "nome">
 
 export type ServicoOrderByWithAggregationInput = {
@@ -283,6 +300,7 @@ export type ServicoOrderByWithAggregationInput = {
   descricao?: Prisma.SortOrderInput | Prisma.SortOrder
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrderInput | Prisma.SortOrder
   ativo?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -302,6 +320,7 @@ export type ServicoScalarWhereWithAggregatesInput = {
   descricao?: Prisma.StringNullableWithAggregatesFilter<"Servico"> | string | null
   duracaoMinutos?: Prisma.IntWithAggregatesFilter<"Servico"> | number
   precoCentavos?: Prisma.IntWithAggregatesFilter<"Servico"> | number
+  custoVariavelCentavos?: Prisma.IntNullableWithAggregatesFilter<"Servico"> | number | null
   ativo?: Prisma.BoolWithAggregatesFilter<"Servico"> | boolean
   criadoEm?: Prisma.DateTimeWithAggregatesFilter<"Servico"> | Date | string
   atualizadoEm?: Prisma.DateTimeWithAggregatesFilter<"Servico"> | Date | string
@@ -313,11 +332,13 @@ export type ServicoCreateInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutServicoInput
   cupons?: Prisma.CupomServicoCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoUncheckedCreateInput = {
@@ -326,11 +347,13 @@ export type ServicoUncheckedCreateInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutServicoInput
   cupons?: Prisma.CupomServicoUncheckedCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoUpdateInput = {
@@ -339,11 +362,13 @@ export type ServicoUpdateInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutServicoNestedInput
   cupons?: Prisma.CupomServicoUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutServicoNestedInput
 }
 
 export type ServicoUncheckedUpdateInput = {
@@ -352,11 +377,13 @@ export type ServicoUncheckedUpdateInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutServicoNestedInput
   cupons?: Prisma.CupomServicoUncheckedUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutServicoNestedInput
 }
 
 export type ServicoCreateManyInput = {
@@ -365,6 +392,7 @@ export type ServicoCreateManyInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -376,6 +404,7 @@ export type ServicoUpdateManyMutationInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -387,6 +416,7 @@ export type ServicoUncheckedUpdateManyInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -398,6 +428,7 @@ export type ServicoCountOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -406,6 +437,7 @@ export type ServicoCountOrderByAggregateInput = {
 export type ServicoAvgOrderByAggregateInput = {
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrder
 }
 
 export type ServicoMaxOrderByAggregateInput = {
@@ -414,6 +446,7 @@ export type ServicoMaxOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -425,6 +458,7 @@ export type ServicoMinOrderByAggregateInput = {
   descricao?: Prisma.SortOrder
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -433,11 +467,25 @@ export type ServicoMinOrderByAggregateInput = {
 export type ServicoSumOrderByAggregateInput = {
   duracaoMinutos?: Prisma.SortOrder
   precoCentavos?: Prisma.SortOrder
+  custoVariavelCentavos?: Prisma.SortOrder
 }
 
 export type ServicoScalarRelationFilter = {
   is?: Prisma.ServicoWhereInput
   isNot?: Prisma.ServicoWhereInput
+}
+
+export type ServicoNullableScalarRelationFilter = {
+  is?: Prisma.ServicoWhereInput | null
+  isNot?: Prisma.ServicoWhereInput | null
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type ServicoCreateNestedOneWithoutAgendamentosInput = {
@@ -468,16 +516,34 @@ export type ServicoUpdateOneRequiredWithoutCuponsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ServicoUpdateToOneWithWhereWithoutCuponsInput, Prisma.ServicoUpdateWithoutCuponsInput>, Prisma.ServicoUncheckedUpdateWithoutCuponsInput>
 }
 
+export type ServicoCreateNestedOneWithoutRegrasComissaoInput = {
+  create?: Prisma.XOR<Prisma.ServicoCreateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedCreateWithoutRegrasComissaoInput>
+  connectOrCreate?: Prisma.ServicoCreateOrConnectWithoutRegrasComissaoInput
+  connect?: Prisma.ServicoWhereUniqueInput
+}
+
+export type ServicoUpdateOneWithoutRegrasComissaoNestedInput = {
+  create?: Prisma.XOR<Prisma.ServicoCreateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedCreateWithoutRegrasComissaoInput>
+  connectOrCreate?: Prisma.ServicoCreateOrConnectWithoutRegrasComissaoInput
+  upsert?: Prisma.ServicoUpsertWithoutRegrasComissaoInput
+  disconnect?: Prisma.ServicoWhereInput | boolean
+  delete?: Prisma.ServicoWhereInput | boolean
+  connect?: Prisma.ServicoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ServicoUpdateToOneWithWhereWithoutRegrasComissaoInput, Prisma.ServicoUpdateWithoutRegrasComissaoInput>, Prisma.ServicoUncheckedUpdateWithoutRegrasComissaoInput>
+}
+
 export type ServicoCreateWithoutAgendamentosInput = {
   id?: string
   nome: string
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   cupons?: Prisma.CupomServicoCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoUncheckedCreateWithoutAgendamentosInput = {
@@ -486,10 +552,12 @@ export type ServicoUncheckedCreateWithoutAgendamentosInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   cupons?: Prisma.CupomServicoUncheckedCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoCreateOrConnectWithoutAgendamentosInput = {
@@ -514,10 +582,12 @@ export type ServicoUpdateWithoutAgendamentosInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cupons?: Prisma.CupomServicoUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutServicoNestedInput
 }
 
 export type ServicoUncheckedUpdateWithoutAgendamentosInput = {
@@ -526,10 +596,12 @@ export type ServicoUncheckedUpdateWithoutAgendamentosInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cupons?: Prisma.CupomServicoUncheckedUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutServicoNestedInput
 }
 
 export type ServicoCreateWithoutCuponsInput = {
@@ -538,10 +610,12 @@ export type ServicoCreateWithoutCuponsInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoUncheckedCreateWithoutCuponsInput = {
@@ -550,10 +624,12 @@ export type ServicoUncheckedCreateWithoutCuponsInput = {
   descricao?: string | null
   duracaoMinutos: number
   precoCentavos: number
+  custoVariavelCentavos?: number | null
   ativo?: boolean
   criadoEm?: Date | string
   atualizadoEm?: Date | string
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutServicoInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutServicoInput
 }
 
 export type ServicoCreateOrConnectWithoutCuponsInput = {
@@ -578,10 +654,12 @@ export type ServicoUpdateWithoutCuponsInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutServicoNestedInput
 }
 
 export type ServicoUncheckedUpdateWithoutCuponsInput = {
@@ -590,10 +668,84 @@ export type ServicoUncheckedUpdateWithoutCuponsInput = {
   descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
   precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutServicoNestedInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutServicoNestedInput
+}
+
+export type ServicoCreateWithoutRegrasComissaoInput = {
+  id?: string
+  nome: string
+  descricao?: string | null
+  duracaoMinutos: number
+  precoCentavos: number
+  custoVariavelCentavos?: number | null
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutServicoInput
+  cupons?: Prisma.CupomServicoCreateNestedManyWithoutServicoInput
+}
+
+export type ServicoUncheckedCreateWithoutRegrasComissaoInput = {
+  id?: string
+  nome: string
+  descricao?: string | null
+  duracaoMinutos: number
+  precoCentavos: number
+  custoVariavelCentavos?: number | null
+  ativo?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutServicoInput
+  cupons?: Prisma.CupomServicoUncheckedCreateNestedManyWithoutServicoInput
+}
+
+export type ServicoCreateOrConnectWithoutRegrasComissaoInput = {
+  where: Prisma.ServicoWhereUniqueInput
+  create: Prisma.XOR<Prisma.ServicoCreateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedCreateWithoutRegrasComissaoInput>
+}
+
+export type ServicoUpsertWithoutRegrasComissaoInput = {
+  update: Prisma.XOR<Prisma.ServicoUpdateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedUpdateWithoutRegrasComissaoInput>
+  create: Prisma.XOR<Prisma.ServicoCreateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedCreateWithoutRegrasComissaoInput>
+  where?: Prisma.ServicoWhereInput
+}
+
+export type ServicoUpdateToOneWithWhereWithoutRegrasComissaoInput = {
+  where?: Prisma.ServicoWhereInput
+  data: Prisma.XOR<Prisma.ServicoUpdateWithoutRegrasComissaoInput, Prisma.ServicoUncheckedUpdateWithoutRegrasComissaoInput>
+}
+
+export type ServicoUpdateWithoutRegrasComissaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
+  precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutServicoNestedInput
+  cupons?: Prisma.CupomServicoUpdateManyWithoutServicoNestedInput
+}
+
+export type ServicoUncheckedUpdateWithoutRegrasComissaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duracaoMinutos?: Prisma.IntFieldUpdateOperationsInput | number
+  precoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  custoVariavelCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutServicoNestedInput
+  cupons?: Prisma.CupomServicoUncheckedUpdateManyWithoutServicoNestedInput
 }
 
 
@@ -604,11 +756,13 @@ export type ServicoUncheckedUpdateWithoutCuponsInput = {
 export type ServicoCountOutputType = {
   agendamentos: number
   cupons: number
+  regrasComissao: number
 }
 
 export type ServicoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   agendamentos?: boolean | ServicoCountOutputTypeCountAgendamentosArgs
   cupons?: boolean | ServicoCountOutputTypeCountCuponsArgs
+  regrasComissao?: boolean | ServicoCountOutputTypeCountRegrasComissaoArgs
 }
 
 /**
@@ -635,6 +789,13 @@ export type ServicoCountOutputTypeCountCuponsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.CupomServicoWhereInput
 }
 
+/**
+ * ServicoCountOutputType without action
+ */
+export type ServicoCountOutputTypeCountRegrasComissaoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RegraComissaoWhereInput
+}
+
 
 export type ServicoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -642,11 +803,13 @@ export type ServicoSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   descricao?: boolean
   duracaoMinutos?: boolean
   precoCentavos?: boolean
+  custoVariavelCentavos?: boolean
   ativo?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
   agendamentos?: boolean | Prisma.Servico$agendamentosArgs<ExtArgs>
   cupons?: boolean | Prisma.Servico$cuponsArgs<ExtArgs>
+  regrasComissao?: boolean | Prisma.Servico$regrasComissaoArgs<ExtArgs>
   _count?: boolean | Prisma.ServicoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["servico"]>
 
@@ -656,6 +819,7 @@ export type ServicoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   descricao?: boolean
   duracaoMinutos?: boolean
   precoCentavos?: boolean
+  custoVariavelCentavos?: boolean
   ativo?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
@@ -667,6 +831,7 @@ export type ServicoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   descricao?: boolean
   duracaoMinutos?: boolean
   precoCentavos?: boolean
+  custoVariavelCentavos?: boolean
   ativo?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
@@ -678,15 +843,17 @@ export type ServicoSelectScalar = {
   descricao?: boolean
   duracaoMinutos?: boolean
   precoCentavos?: boolean
+  custoVariavelCentavos?: boolean
   ativo?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
 }
 
-export type ServicoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "descricao" | "duracaoMinutos" | "precoCentavos" | "ativo" | "criadoEm" | "atualizadoEm", ExtArgs["result"]["servico"]>
+export type ServicoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "descricao" | "duracaoMinutos" | "precoCentavos" | "custoVariavelCentavos" | "ativo" | "criadoEm" | "atualizadoEm", ExtArgs["result"]["servico"]>
 export type ServicoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   agendamentos?: boolean | Prisma.Servico$agendamentosArgs<ExtArgs>
   cupons?: boolean | Prisma.Servico$cuponsArgs<ExtArgs>
+  regrasComissao?: boolean | Prisma.Servico$regrasComissaoArgs<ExtArgs>
   _count?: boolean | Prisma.ServicoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ServicoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -697,6 +864,7 @@ export type $ServicoPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   objects: {
     agendamentos: Prisma.$AgendamentoPayload<ExtArgs>[]
     cupons: Prisma.$CupomServicoPayload<ExtArgs>[]
+    regrasComissao: Prisma.$RegraComissaoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -704,6 +872,7 @@ export type $ServicoPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     descricao: string | null
     duracaoMinutos: number
     precoCentavos: number
+    custoVariavelCentavos: number | null
     ativo: boolean
     criadoEm: Date
     atualizadoEm: Date
@@ -1103,6 +1272,7 @@ export interface Prisma__ServicoClient<T, Null = never, ExtArgs extends runtime.
   readonly [Symbol.toStringTag]: "PrismaPromise"
   agendamentos<T extends Prisma.Servico$agendamentosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Servico$agendamentosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgendamentoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   cupons<T extends Prisma.Servico$cuponsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Servico$cuponsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CupomServicoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  regrasComissao<T extends Prisma.Servico$regrasComissaoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Servico$regrasComissaoArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RegraComissaoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1137,6 +1307,7 @@ export interface ServicoFieldRefs {
   readonly descricao: Prisma.FieldRef<"Servico", 'String'>
   readonly duracaoMinutos: Prisma.FieldRef<"Servico", 'Int'>
   readonly precoCentavos: Prisma.FieldRef<"Servico", 'Int'>
+  readonly custoVariavelCentavos: Prisma.FieldRef<"Servico", 'Int'>
   readonly ativo: Prisma.FieldRef<"Servico", 'Boolean'>
   readonly criadoEm: Prisma.FieldRef<"Servico", 'DateTime'>
   readonly atualizadoEm: Prisma.FieldRef<"Servico", 'DateTime'>
@@ -1578,6 +1749,30 @@ export type Servico$cuponsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.CupomServicoScalarFieldEnum | Prisma.CupomServicoScalarFieldEnum[]
+}
+
+/**
+ * Servico.regrasComissao
+ */
+export type Servico$regrasComissaoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RegraComissao
+   */
+  select?: Prisma.RegraComissaoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RegraComissao
+   */
+  omit?: Prisma.RegraComissaoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RegraComissaoInclude<ExtArgs> | null
+  where?: Prisma.RegraComissaoWhereInput
+  orderBy?: Prisma.RegraComissaoOrderByWithRelationInput | Prisma.RegraComissaoOrderByWithRelationInput[]
+  cursor?: Prisma.RegraComissaoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RegraComissaoScalarFieldEnum | Prisma.RegraComissaoScalarFieldEnum[]
 }
 
 /**

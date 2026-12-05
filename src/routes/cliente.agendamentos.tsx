@@ -6,6 +6,7 @@ import {
 } from "react";
 import {
   createFileRoute,
+  Link,
   redirect,
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,14 +21,31 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
+import {
+  CardProfissional,
+  GradeProfissionais,
+  colunasParaQuantidade,
+} from "@/components/agendamento/CardProfissional";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  listarProfissionaisAtivos,
+  useInvalidarOcupacaoAgenda,
+  useOcupacaoAgenda,
+} from "@/hooks/use-ocupacao-agenda";
+import {
+  FUNCIONAMENTO_POR_DIA,
+  calcularHorariosDisponiveis,
+  diaSemanaDaData,
+  periodoDoHorario,
+  proximosDiasDeFuncionamento,
+} from "@/lib/agenda-regras";
+import {
+  listarProfissionaisAgendamentoOnline,
   listarServicosAtivos,
 } from "@/lib/api/catalogo.functions";
 import { listarMinhaAssinaturaAtiva } from "@/lib/api/assinatura.functions";
+import { obterMinhaConta } from "@/lib/api/conta.functions";
 import { validarMeuCupomParaAgendamento } from "@/lib/api/cupons.functions";
 import {
   clienteCancelarAgendamento,
@@ -126,38 +144,7 @@ type IndisponibilidadeAgenda = {
   motivo: string | null;
 };
 
-const INTERVALO_INICIO_MINUTOS = 10;
-
-const funcionamentoPorDia: Record<
-  number,
-  {
-    abre: string;
-    fecha: string;
-  }
-> = {
-  // 0 = domingo
-  // 1 = segunda
-  2: {
-    abre: "09:30",
-    fecha: "19:30",
-  },
-  3: {
-    abre: "09:30",
-    fecha: "19:30",
-  },
-  4: {
-    abre: "09:00",
-    fecha: "19:30",
-  },
-  5: {
-    abre: "08:00",
-    fecha: "21:00",
-  },
-  6: {
-    abre: "08:30",
-    fecha: "19:00",
-  },
-};
+const funcionamentoPorDia = FUNCIONAMENTO_POR_DIA;
 
 function formatarMoeda(precoCentavos: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -166,117 +153,23 @@ function formatarMoeda(precoCentavos: number): string {
   }).format(precoCentavos / 100);
 }
 
-function formatarDataInput(data: Date): string {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-
-  return `${ano}-${mes}-${dia}`;
-}
-
-function criarDataLocal(dataInput: string): Date {
-  const [ano, mes, dia] = dataInput
-    .split("-")
-    .map(Number);
-
-  return new Date(ano, mes - 1, dia);
-}
-
 function obterNomeDia(dataInput: string): string {
-  const data = criarDataLocal(dataInput);
+  const [ano, mes, dia] = dataInput.split("-").map(Number);
 
   return new Intl.DateTimeFormat("pt-BR", {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
-  }).format(data);
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(ano, mes - 1, dia)));
 }
 
-function obterProximosDiasFuncionamento(
-  quantidadeDias = 21,
-): string[] {
-  const dias: string[] = [];
-  const hoje = new Date();
-
-  hoje.setHours(0, 0, 0, 0);
-
-  for (let indice = 0; indice < quantidadeDias; indice += 1) {
-    const data = new Date(hoje);
-
-    data.setDate(hoje.getDate() + indice);
-
-    const diaSemana = data.getDay();
-
-    if (funcionamentoPorDia[diaSemana]) {
-      dias.push(formatarDataInput(data));
-    }
-  }
-
-  return dias;
-}
-
-function converterHoraParaMinutos(hora: string): number {
-  const [horas, minutos] = hora.split(":").map(Number);
-
-  return horas * 60 + minutos;
-}
-
-function formatarMinutosComoHora(totalMinutos: number): string {
-  const horas = Math.floor(totalMinutos / 60);
-  const minutos = totalMinutos % 60;
-
-  return `${String(horas).padStart(2, "0")}:${String(minutos).padStart(2, "0")}`;
-}
-
-function gerarHorariosDisponiveis(
-  dataInput: string,
-  duracaoMinutos: number,
-): string[] {
-  const data = criarDataLocal(dataInput);
-  const regra = funcionamentoPorDia[data.getDay()];
-
-  if (!regra) {
-    return [];
-  }
-
-  const abertura = converterHoraParaMinutos(regra.abre);
-  const fechamento = converterHoraParaMinutos(regra.fecha);
-  const horarios: string[] = [];
-
-  for (
-    let horario = abertura;
-    horario + duracaoMinutos <= fechamento;
-    horario += INTERVALO_INICIO_MINUTOS
-  ) {
-    horarios.push(formatarMinutosComoHora(horario));
-  }
-
-  return horarios;
-}
-
+// O backend interpreta "AAAA-MM-DDTHH:MM" no fuso da barbearia.
 function criarInicioIsoLocal(
   dataInput: string,
   horario: string,
 ): string {
   return `${dataInput}T${horario}`;
-}
-
-function existeConflitoComIndisponibilidade(
-  inicioHorario: Date,
-  fimHorario: Date,
-  indisponibilidades: IndisponibilidadeAgenda[],
-): boolean {
-  return indisponibilidades.some((indisponibilidade) => {
-    const inicioIndisponivel = new Date(
-      indisponibilidade.inicio,
-    );
-    const fimIndisponivel = new Date(indisponibilidade.fim);
-
-    return (
-      inicioIndisponivel < fimHorario &&
-      fimIndisponivel > inicioHorario
-    );
-  });
 }
 
 function formatarDataHora(valor: string | Date): string {
@@ -287,22 +180,6 @@ function formatarDataHora(valor: string | Date): string {
     timeStyle: "short",
     timeZone: "America/Sao_Paulo",
   }).format(data);
-}
-
-function obterPeriodoHorario(
-  horario: string,
-): "Manhã" | "Tarde" | "Noite" {
-  const hora = Number(horario.split(":")[0]);
-
-  if (hora < 12) {
-    return "Manhã";
-  }
-
-  if (hora < 18) {
-    return "Tarde";
-  }
-
-  return "Noite";
 }
 
 function traduzirStatus(status: string): string {
@@ -327,8 +204,13 @@ type AssinaturaResumo = {
 
 function AgendamentosPage() {
   const carregarAssinatura = useServerFn(listarMinhaAssinaturaAtiva);
+  const carregarConta = useServerFn(obterMinhaConta);
+  // null = ainda não verificado; o servidor também bloqueia sem CPF.
+  const [cadastroSemCpf, setCadastroSemCpf] = useState<boolean | null>(null);
   const carregarServicos = useServerFn(listarServicosAtivos);
-  const carregarProfissionais = useServerFn(listarProfissionaisAtivos);
+  const carregarProfissionais = useServerFn(
+    listarProfissionaisAgendamentoOnline,
+  );
 
   const carregarMeusAgendamentos = useServerFn(
     listarMeusAgendamentos,
@@ -356,9 +238,6 @@ function AgendamentosPage() {
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>(
     [],
   );
-  const [indisponibilidades, setIndisponibilidades] = useState<
-    IndisponibilidadeAgenda[]
-  >([]);
 
   const [servicoId, setServicoId] = useState("");
   const [profissionalId, setProfissionalId] = useState("");
@@ -380,7 +259,7 @@ function AgendamentosPage() {
   const [erro, setErro] = useState("");
 
   const proximosDias = useMemo(
-    () => obterProximosDiasFuncionamento(),
+    () => proximosDiasDeFuncionamento(),
     [],
   );
 
@@ -391,47 +270,42 @@ function AgendamentosPage() {
     [servicos, servicoId],
   );
 
-  const horariosDisponiveis = useMemo(() => {
-    if (!dataSelecionada || !servicoSelecionado) {
+  const invalidarOcupacao = useInvalidarOcupacaoAgenda();
+
+  // Ocupação somente do profissional selecionado, em cache próprio por
+  // profissional + dia (nunca mistura agendas).
+  const ocupacao = useOcupacaoAgenda<IndisponibilidadeAgenda>({
+    escopo: "autenticada",
+    profissionalId,
+    data: dataSelecionada,
+    buscar: async (profissional, data) => {
+      const resultado = await buscarIndisponibilidades({
+        data: { profissionalId: profissional, data },
+      });
+
+      if (!resultado.sucesso) {
+        throw new Error(resultado.mensagem);
+      }
+
+      return resultado.intervalos;
+    },
+  });
+
+  const horariosFiltrados = useMemo(() => {
+    if (!servicoSelecionado || !dataSelecionada || !ocupacao.pronto) {
       return [];
     }
 
-    return gerarHorariosDisponiveis(
-      dataSelecionada,
-      servicoSelecionado.duracaoMinutos,
-    );
-  }, [dataSelecionada, servicoSelecionado]);
-
-  const horariosFiltrados = useMemo(() => {
-    return horariosDisponiveis.filter((horario) => {
-      if (!servicoSelecionado || !dataSelecionada) {
-        return false;
-      }
-
-      const inicioHorario = new Date(
-        `${dataSelecionada}T${horario}`,
-      );
-
-      if (inicioHorario.getTime() <= new Date().getTime()) {
-        return false;
-      }
-
-      const fimHorario = new Date(
-        inicioHorario.getTime() +
-          servicoSelecionado.duracaoMinutos * 60 * 1000,
-      );
-
-      return !existeConflitoComIndisponibilidade(
-        inicioHorario,
-        fimHorario,
-        indisponibilidades,
-      );
+    return calcularHorariosDisponiveis({
+      dataInput: dataSelecionada,
+      duracaoMinutos: servicoSelecionado.duracaoMinutos,
+      indisponibilidades: ocupacao.intervalos,
     });
   }, [
-    horariosDisponiveis,
     servicoSelecionado,
     dataSelecionada,
-    indisponibilidades,
+    ocupacao.pronto,
+    ocupacao.intervalos,
   ]);
 
   const horariosPorPeriodo = useMemo(() => {
@@ -441,7 +315,7 @@ function AgendamentosPage() {
       .map((periodo) => ({
         periodo,
         horarios: horariosFiltrados.filter(
-          (horario) => obterPeriodoHorario(horario) === periodo,
+          (horario) => periodoDoHorario(horario) === periodo,
         ),
       }))
       .filter((grupo) => grupo.horarios.length > 0);
@@ -483,6 +357,14 @@ function AgendamentosPage() {
       setServicos(servicosResposta);
       setProfissionais(profissionaisResposta);
       setAgendamentos(agendamentosResposta);
+
+      carregarConta()
+        .then((conta) => {
+          if (conta.autenticado) {
+            setCadastroSemCpf(!conta.usuario.cpfMascarado);
+          }
+        })
+        .catch(() => setCadastroSemCpf(null));
       setAssinatura(assinaturaResposta);
       if (!assinaturaResposta || assinaturaResposta.saldoCortes <= 0) {
         setUsarAssinatura(false);
@@ -505,55 +387,21 @@ function AgendamentosPage() {
     }
   }
 
-  async function carregarIndisponibilidades(
-    profissionalIdSelecionado: string,
-    dataSelecionadaValor: string,
-  ) {
-    if (!profissionalIdSelecionado || !dataSelecionadaValor) {
-      setIndisponibilidades([]);
-      return;
-    }
-
-    try {
-      const resultado = await buscarIndisponibilidades({
-        data: {
-          profissionalId: profissionalIdSelecionado,
-          data: dataSelecionadaValor,
-        },
-      });
-
-      if (!resultado.sucesso) {
-        setIndisponibilidades([]);
-        return;
-      }
-
-      setIndisponibilidades(resultado.intervalos);
-    } catch (error) {
-      console.error(error);
-
-      setIndisponibilidades([]);
-    }
-  }
-
   useEffect(() => {
     void carregarDados();
   }, []);
 
-  useEffect(() => {
-    void carregarIndisponibilidades(
-      profissionalId,
-      dataSelecionada,
-    );
-  }, [profissionalId, dataSelecionada]);
-
+  // Mantém a seleção apenas enquanto continuar válida para o profissional,
+  // dia e serviço atuais (só decide depois que a ocupação certa chegou).
   useEffect(() => {
     if (
       horarioSelecionado &&
+      ocupacao.pronto &&
       !horariosFiltrados.includes(horarioSelecionado)
     ) {
       setHorarioSelecionado("");
     }
-  }, [horariosFiltrados, horarioSelecionado]);
+  }, [horariosFiltrados, horarioSelecionado, ocupacao.pronto]);
 
   async function handleAplicarCupom() {
     setErroCupom("");
@@ -642,7 +490,13 @@ function AgendamentosPage() {
       });
 
       if (!resultado.sucesso) {
+        if ("exigeCpf" in resultado && resultado.exigeCpf) {
+          setCadastroSemCpf(true);
+        }
+
         setErro(resultado.mensagem);
+        // O horário pode ter sido ocupado durante o preenchimento.
+        await invalidarOcupacao();
         return;
       }
 
@@ -652,12 +506,9 @@ function AgendamentosPage() {
       setCupomCodigo("");
       setCupomAplicado(null);
       setErroCupom("");
+      setHorarioSelecionado("");
 
-      await carregarDados();
-      await carregarIndisponibilidades(
-        profissionalId,
-        dataSelecionada,
-      );
+      await Promise.all([carregarDados(), invalidarOcupacao()]);
     } catch (error) {
       console.error(error);
 
@@ -691,11 +542,7 @@ function AgendamentosPage() {
       setMensagem(resultado.mensagem);
       fecharModalCancelamento();
 
-      await carregarDados();
-      await carregarIndisponibilidades(
-        profissionalId,
-        dataSelecionada,
-      );
+      await Promise.all([carregarDados(), invalidarOcupacao()]);
     } catch (error) {
       console.error(error);
 
@@ -722,6 +569,25 @@ function AgendamentosPage() {
         title="Agendamentos"
         subtitle="Solicite um horário e acompanhe o status dos seus pedidos."
       />
+
+      {cadastroSemCpf && (
+        <div
+          role="status"
+          className="mb-6 flex flex-col gap-3 rounded-xl border border-gold/40 bg-gold-soft px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="min-w-0">
+            Complete seu cadastro: informe o CPF para fazer novos agendamentos. Seus agendamentos
+            atuais e o histórico continuam disponíveis.
+          </span>
+          <Link
+            to="/cliente/perfil"
+            hash="cpf"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-gold px-4 text-xs text-gold transition hover:bg-gold-soft/80"
+          >
+            Informar CPF
+          </Link>
+        </div>
+      )}
 
       {erro && (
         <div
@@ -846,58 +712,22 @@ function AgendamentosPage() {
                   recalculados usando somente a agenda desse profissional.
                 </p>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {profissionais.map((profissional) => {
-                    const ativo = profissional.id === profissionalId;
-
-                    return (
-                      <button
+                <div className="mt-4">
+                  <GradeProfissionais
+                    colunasMaximas={colunasParaQuantidade(profissionais.length)}
+                  >
+                    {profissionais.map((profissional) => (
+                      <CardProfissional
                         key={profissional.id}
-                        type="button"
-                        onClick={() => {
+                        profissional={profissional}
+                        ativo={profissional.id === profissionalId}
+                        onSelecionar={() => {
                           setProfissionalId(profissional.id);
                           setHorarioSelecionado("");
                         }}
-                        className={`group flex min-w-0 flex-col items-center border px-3 py-4 text-center transition ${
-                          ativo
-                            ? "border-gold bg-gold-soft/40"
-                            : "border-border bg-background/30 hover:border-gold/50"
-                        }`}
-                      >
-                        <div
-                          className={`grid h-20 w-20 place-items-center overflow-hidden rounded-full border-2 ${
-                            ativo
-                              ? "border-gold"
-                              : "border-border"
-                          }`}
-                        >
-                          {profissional.fotoUrl ? (
-                            <img
-                              src={profissional.fotoUrl}
-                              alt={`Foto de ${profissional.nome}`}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <UserRound className="h-8 w-8 text-muted-foreground" />
-                          )}
-                        </div>
-
-                        <span
-                          className={`mt-3 truncate text-sm font-medium ${
-                            ativo ? "text-gold" : "text-foreground"
-                          }`}
-                        >
-                          {profissional.nome}
-                        </span>
-
-                        {profissional.descricao && (
-                          <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-                            {profissional.descricao}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                      />
+                    ))}
+                  </GradeProfissionais>
                 </div>
               </div>
 
@@ -913,7 +743,7 @@ function AgendamentosPage() {
                     {proximosDias.map((dia) => {
                       const ativo = dia === dataSelecionada;
                       const regra =
-                        funcionamentoPorDia[criarDataLocal(dia).getDay()];
+                        funcionamentoPorDia[diaSemanaDaData(dia)];
 
                       return (
                         <button
@@ -953,6 +783,27 @@ function AgendamentosPage() {
                 !dataSelecionada ? (
                   <div className="mt-3 border-l-2 border-gold/50 px-4 py-3 text-sm text-muted-foreground">
                     Escolha o profissional e o dia para ver os horários disponíveis.
+                  </div>
+                ) : ocupacao.carregando ? (
+                  <div
+                    role="status"
+                    className="mt-3 border border-border bg-background/30 p-4 text-sm text-muted-foreground"
+                  >
+                    Carregando a agenda deste profissional...
+                  </div>
+                ) : ocupacao.erro ? (
+                  <div
+                    role="alert"
+                    className="mt-3 flex flex-col gap-3 border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span>Não foi possível carregar os horários agora.</span>
+                    <button
+                      type="button"
+                      onClick={() => void ocupacao.recarregar()}
+                      className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-destructive/40 px-4 text-xs"
+                    >
+                      Tentar novamente
+                    </button>
                   </div>
                 ) : horariosFiltrados.length === 0 ? (
                   <div className="mt-3 border border-border bg-background/30 p-4 text-sm text-muted-foreground">
@@ -1104,7 +955,7 @@ function AgendamentosPage() {
 
               <Button
                 type="submit"
-                disabled={enviando || !formularioCompleto}
+                disabled={enviando || !formularioCompleto || !ocupacao.pronto}
                 className="w-full"
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />

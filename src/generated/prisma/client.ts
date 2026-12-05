@@ -171,3 +171,73 @@ export type CupomServico = Prisma.CupomServicoModel
  * 
  */
 export type UsoCupom = Prisma.UsoCupomModel
+/**
+ * Model Produto
+ * 
+ */
+export type Produto = Prisma.ProdutoModel
+/**
+ * Model VendaProduto
+ * 
+ */
+export type VendaProduto = Prisma.VendaProdutoModel
+/**
+ * Model ItemVendaProduto
+ * 
+ */
+export type ItemVendaProduto = Prisma.ItemVendaProdutoModel
+/**
+ * Model RegraComissao
+ * 
+ */
+export type RegraComissao = Prisma.RegraComissaoModel
+/**
+ * Model BeneficiarioFinanceiro
+ * 
+ */
+export type BeneficiarioFinanceiro = Prisma.BeneficiarioFinanceiroModel
+/**
+ * Model RegraDistribuicao
+ * 
+ */
+export type RegraDistribuicao = Prisma.RegraDistribuicaoModel
+/**
+ * Model ParcelaRegraDistribuicao
+ * 
+ */
+export type ParcelaRegraDistribuicao = Prisma.ParcelaRegraDistribuicaoModel
+/**
+ * Model ApuracaoFinanceira
+ * 
+ */
+export type ApuracaoFinanceira = Prisma.ApuracaoFinanceiraModel
+/**
+ * Model LancamentoDistribuicao
+ * 
+ */
+export type LancamentoDistribuicao = Prisma.LancamentoDistribuicaoModel
+/**
+ * Model PagamentoRepasse
+ * 
+ */
+export type PagamentoRepasse = Prisma.PagamentoRepasseModel
+/**
+ * Model RegistroAuditoria
+ * 
+ */
+export type RegistroAuditoria = Prisma.RegistroAuditoriaModel
+/**
+ * Model OrigemAquisicao
+ * 
+ */
+export type OrigemAquisicao = Prisma.OrigemAquisicaoModel
+/**
+ * Model CategoriaDespesa
+ * 
+ */
+export type CategoriaDespesa = Prisma.CategoriaDespesaModel
+/**
+ * Model DespesaFinanceira
+ * 
+ */
+export type DespesaFinanceira = Prisma.DespesaFinanceiraModel

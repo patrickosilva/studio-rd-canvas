@@ -40,7 +40,10 @@ enum StatusAgendamento {
 model Usuario {
   id        String       @id @default(cuid())
   nome      String
-  email     String       @unique
+  // Opcional desde o agendamento sem conta: um cliente pode existir apenas
+  // como registro comercial (nome, CPF, telefone), sem conta de acesso.
+  // Sem e-mail e sem senha não há como autenticar (login exige e-mail).
+  email     String?      @unique
   telefone  String?
   senhaHash String?
   papel     PapelUsuario @default(CLIENTE)
@@ -62,20 +65,65 @@ model Usuario {
   solicitacoesAssinatura SolicitacaoAssinatura[]
   pedidosAssinatura      PedidoAssinatura[]
 
+  // CPF (dado pessoal, finalidade fiscal). Nunca armazenado em texto puro:
+  // - cpfHash: HMAC-SHA256 do CPF normalizado, usado para unicidade e busca exata;
+  // - cpfCriptografado: AES-256-GCM, lido somente quando o valor completo é necessário;
+  // - cpfFinal: 4 últimos dígitos, para exibição mascarada.
+  // Clientes antigos ficam com os três campos nulos (cadastro incompleto).
+  cpfHash          String?   @unique
+  cpfCriptografado String?   @db.Text
+  cpfFinal         String?   @db.VarChar(4)
+  cpfAtualizadoEm  DateTime?
+
+  // Como o cliente conheceu a barbearia (nulo = origem desconhecida).
+  origemAquisicaoId String?
+  origemAquisicao   OrigemAquisicao? @relation(fields: [origemAquisicaoId], references: [id], onDelete: SetNull)
+
+  // Rastreabilidade do cadastro. Nulo em registros anteriores a esta versão.
+  canalCadastro          CanalCadastroCliente?
+  cadastradoPorUsuarioId String?
+  cadastradoPor          Usuario?              @relation("UsuariosCadastrados", fields: [cadastradoPorUsuarioId], references: [id], onDelete: SetNull)
+  usuariosCadastrados    Usuario[]             @relation("UsuariosCadastrados")
+
+  vendasProduto        VendaProduto[]
+  apuracoesFinanceiras ApuracaoFinanceira[]
+  despesasAtribuidas   DespesaFinanceira[]
+
   @@index([telefone])
+  @@index([papel, criadoEm])
+  @@index([origemAquisicaoId])
+}
+
+enum CanalCadastroCliente {
+  AUTOCADASTRO
+  GOOGLE
+  ADMINISTRADOR
+  FUNCIONARIO
+  // Registro comercial criado pelo agendamento online sem conta (visitante).
+  AGENDAMENTO_ONLINE
+}
+
+// Por onde o agendamento foi criado. Nulo em registros anteriores a esta versão.
+enum OrigemAgendamento {
+  CLIENTE_CONTA
+  VISITANTE
+  EQUIPE
 }
 
 model Servico {
-  id             String         @id @default(cuid())
-  nome           String         @unique
-  descricao      String?
-  duracaoMinutos Int
-  precoCentavos  Int
-  ativo          Boolean        @default(true)
-  criadoEm       DateTime       @default(now())
-  atualizadoEm   DateTime       @updatedAt
-  agendamentos   Agendamento[]
-  cupons         CupomServico[]
+  id                    String          @id @default(cuid())
+  nome                  String          @unique
+  descricao             String?
+  duracaoMinutos        Int
+  precoCentavos         Int
+  // Custo variável direto por atendimento (insumos etc.). Opcional: nulo = não informado.
+  custoVariavelCentavos Int?
+  ativo                 Boolean         @default(true)
+  criadoEm              DateTime        @default(now())
+  atualizadoEm          DateTime        @updatedAt
+  agendamentos          Agendamento[]
+  cupons                CupomServico[]
+  regrasComissao        RegraComissao[]
 
   @@index([ativo])
 }
@@ -88,6 +136,11 @@ model Profissional {
   descricao    String?
   fotoUrl      String?  @db.Text
   ativo        Boolean  @default(true)
+  // Aparece no agendamento online (clientes e visitantes). Independe do
+  // perfil de acesso e da capacidade operacional: um profissional ativo com
+  // este campo desligado continua atendendo, aparecendo nas agendas internas
+  // e recebendo agendamentos criados pela equipe.
+  agendamentoPublico Boolean @default(true)
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
@@ -95,7 +148,14 @@ model Profissional {
   agendamentos Agendamento[]
   bloqueios    BloqueioAgenda[]
 
+  regrasComissao    RegraComissao[]
+  itensVendidos     ItemVendaProduto[]
+  apuracoes         ApuracaoFinanceira[]
+  lancamentos       LancamentoDistribuicao[]
+  pagamentosRepasse PagamentoRepasse[]
+
   @@index([ativo])
+  @@index([ativo, agendamentoPublico])
 }
 
 enum ProvedorOAuth {
@@ -199,31 +259,51 @@ model Agendamento {
 
   status StatusAgendamento @default(SOLICITADO)
 
-  pretendeUsarAssinatura Boolean @default(false)
-  observacaoCliente   String?
-  observacaoInterna   String?
-  motivoRecusa        String?
-  motivoCancelamento  String?
-  canceladoEm         DateTime?
-  formaPagamento      FormaPagamento?
-  valorPagoCentavos   Int?
-  pagoEm              DateTime?
-  observacaoPagamento String?
+  pretendeUsarAssinatura Boolean         @default(false)
+  observacaoCliente      String?
+  observacaoInterna      String?
+  motivoRecusa           String?
+  motivoCancelamento     String?
+  canceladoEm            DateTime?
+  formaPagamento         FormaPagamento?
+  valorPagoCentavos      Int?
+  pagoEm                 DateTime?
+  observacaoPagamento    String?
 
   reminderSentAt DateTime?
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  cliente      Usuario      @relation("AgendamentosCliente", fields: [clienteId], references: [id], onDelete: Cascade)
-  profissional Profissional @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
-  servico      Servico      @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  cliente      Usuario              @relation("AgendamentosCliente", fields: [clienteId], references: [id], onDelete: Cascade)
+  profissional Profissional         @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  servico      Servico              @relation(fields: [servicoId], references: [id], onDelete: Restrict)
   usoCupom     UsoCupom?
+  apuracoes    ApuracaoFinanceira[]
 
   precoOriginalCentavos Int?
   descontoCupomCentavos Int?
   valorFinalCentavos    Int?
   cupomCodigo           String?
+
+  origem OrigemAgendamento?
+
+  // Agendamento sem conta cujos dados não confirmam com segurança o registro
+  // comercial existente (ex.: CPF conhecido com telefone diferente). O
+  // cadastro existente NÃO é alterado; a equipe confere a identidade no
+  // atendimento. Os dados informados ficam somente neste agendamento.
+  identificacaoPendente        Boolean @default(false)
+  motivoPendenciaIdentificacao String?
+  contatoNomeInformado         String?
+  contatoTelefoneInformado     String?
+
+  // Evita reservas duplicadas por clique repetido ou reenvio.
+  chaveIdempotencia String? @unique
+
+  // Link de gestão do agendamento sem conta: somente o hash SHA-256 do token
+  // aleatório é gravado. Dá acesso apenas a este agendamento.
+  tokenGestaoHash     String?   @unique
+  tokenGestaoExpiraEm DateTime?
 
   @@index([clienteId])
   @@index([clienteId, inicio])
@@ -235,6 +315,7 @@ model Agendamento {
   @@index([profissionalId, inicio])
   @@index([status, reminderSentAt, inicio])
   @@index([cupomCodigo])
+  @@index([identificacaoPendente, inicio])
 }
 
 model BloqueioAgenda {
@@ -266,13 +347,14 @@ enum StatusSolicitacaoAssinatura {
   CANCELADA
   UTILIZADA
 }
+
 model PlanoAssinatura {
   id             String  @id @default(cuid())
   nome           String  @unique
   descricao      String?
   precoCentavos  Int
   cortesPorCiclo Int
-  duracaoMeses  Int     @default(1)
+  duracaoMeses   Int     @default(1)
   duracaoDias    Int     @default(30)
   ativo          Boolean @default(true)
 
@@ -282,8 +364,8 @@ model PlanoAssinatura {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  assinaturas AssinaturaCliente[]
-  solicitacoes SolicitacaoAssinatura[]
+  assinaturas      AssinaturaCliente[]
+  solicitacoes     SolicitacaoAssinatura[]
   pedidosPagamento PedidoAssinatura[]
 
   @@index([ativo])
@@ -297,29 +379,30 @@ enum StatusPedidoAssinatura {
   CANCELADO
   ESTORNADO
 }
+
 model ConfiguracaoAssinatura {
-  id                   String   @id @default(cuid())
-  chave                String   @unique @default("STUDIO_RD")
-  aprovacaoAutomatica  Boolean  @default(false)
-  criadoEm             DateTime @default(now())
-  atualizadoEm         DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  chave               String   @unique @default("STUDIO_RD")
+  aprovacaoAutomatica Boolean  @default(false)
+  criadoEm            DateTime @default(now())
+  atualizadoEm        DateTime @updatedAt
 }
 
 model SolicitacaoAssinatura {
-  id                    String                      @id @default(cuid())
-  clienteId             String
-  planoId               String?
-  status                StatusSolicitacaoAssinatura @default(PENDENTE)
-  solicitadoEm          DateTime                    @default(now())
-  decididoEm            DateTime?
-  decididoPorUsuarioId  String?
-  observacaoDecisao     String?
-  utilizadoEm           DateTime?
-  criadoEm              DateTime                    @default(now())
-  atualizadoEm          DateTime                    @updatedAt
+  id                   String                      @id @default(cuid())
+  clienteId            String
+  planoId              String?
+  status               StatusSolicitacaoAssinatura @default(PENDENTE)
+  solicitadoEm         DateTime                    @default(now())
+  decididoEm           DateTime?
+  decididoPorUsuarioId String?
+  observacaoDecisao    String?
+  utilizadoEm          DateTime?
+  criadoEm             DateTime                    @default(now())
+  atualizadoEm         DateTime                    @updatedAt
 
-  cliente Usuario         @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  plano   PlanoAssinatura? @relation(fields: [planoId], references: [id], onDelete: Restrict)
+  cliente          Usuario            @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  plano            PlanoAssinatura?   @relation(fields: [planoId], references: [id], onDelete: Restrict)
   pedidosPagamento PedidoAssinatura[]
 
   @@index([clienteId, status])
@@ -327,37 +410,38 @@ model SolicitacaoAssinatura {
   @@index([status, solicitadoEm])
   @@index([clienteId, planoId, status])
 }
+
 model PedidoAssinatura {
-  id                     String                 @id @default(cuid())
-  clienteId              String
-  planoId                String
-  solicitacaoId          String
-  assinaturaId           String?                @unique
-  status                 StatusPedidoAssinatura @default(CRIADO)
+  id            String                 @id @default(cuid())
+  clienteId     String
+  planoId       String
+  solicitacaoId String
+  assinaturaId  String?                @unique
+  status        StatusPedidoAssinatura @default(CRIADO)
 
-  precoOriginalCentavos  Int
-  descontoCentavos       Int                    @default(0)
-  valorFinalCentavos     Int
+  precoOriginalCentavos Int
+  descontoCentavos      Int @default(0)
+  valorFinalCentavos    Int
 
-  orderNsu               String                 @unique
-  checkoutUrl            String?                @db.Text
-  expiraEm               DateTime?
+  orderNsu    String    @unique
+  checkoutUrl String?   @db.Text
+  expiraEm    DateTime?
 
-  transactionNsu         String?                @unique
-  invoiceSlug            String?
-  receiptUrl             String?                @db.Text
-  captureMethod          String?
-  paidAmountCentavos     Int?
-  installments           Int?
-  pagoEm                 DateTime?
+  transactionNsu     String?   @unique
+  invoiceSlug        String?
+  receiptUrl         String?   @db.Text
+  captureMethod      String?
+  paidAmountCentavos Int?
+  installments       Int?
+  pagoEm             DateTime?
 
-  criadoEm               DateTime               @default(now())
-  atualizadoEm           DateTime               @updatedAt
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
 
-  cliente     Usuario                @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  plano       PlanoAssinatura        @relation(fields: [planoId], references: [id], onDelete: Restrict)
-  solicitacao SolicitacaoAssinatura  @relation(fields: [solicitacaoId], references: [id], onDelete: Restrict)
-  assinatura  AssinaturaCliente?     @relation(fields: [assinaturaId], references: [id], onDelete: SetNull)
+  cliente     Usuario               @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  plano       PlanoAssinatura       @relation(fields: [planoId], references: [id], onDelete: Restrict)
+  solicitacao SolicitacaoAssinatura @relation(fields: [solicitacaoId], references: [id], onDelete: Restrict)
+  assinatura  AssinaturaCliente?    @relation(fields: [assinaturaId], references: [id], onDelete: SetNull)
 
   @@index([clienteId, status])
   @@index([planoId, status])
@@ -365,6 +449,7 @@ model PedidoAssinatura {
   @@index([status, criadoEm])
   @@index([expiraEm])
 }
+
 model AssinaturaCliente {
   id String @id @default(cuid())
 
@@ -399,8 +484,8 @@ model AssinaturaCliente {
   cliente Usuario         @relation("AssinaturasCliente", fields: [clienteId], references: [id], onDelete: Cascade)
   plano   PlanoAssinatura @relation(fields: [planoId], references: [id], onDelete: Restrict)
 
-  usos       UsoAssinatura[]
-  pagamentos PagamentoAssinatura[]
+  usos         UsoAssinatura[]
+  pagamentos   PagamentoAssinatura[]
   pedidoOrigem PedidoAssinatura?
 
   @@index([clienteId])
@@ -547,20 +632,20 @@ model Notificacao {
   @@index([usuarioId, lida])
 }
 
-
 model ConviteFuncionario {
-  id                    String   @id @default(cuid())
-  email                 String
-  tokenHash             String   @unique
-  expiraEm              DateTime
-  usadoEm               DateTime?
-  criadoPorUsuarioId    String
-  criadoEm              DateTime @default(now())
+  id                 String    @id @default(cuid())
+  email              String
+  tokenHash          String    @unique
+  expiraEm           DateTime
+  usadoEm            DateTime?
+  criadoPorUsuarioId String
+  criadoEm           DateTime  @default(now())
 
   @@index([email])
   @@index([expiraEm])
   @@index([usadoEm])
 }
+
 model TokenRedefinicaoSenha {
   id        String @id @default(cuid())
   usuarioId String
@@ -697,4 +782,442 @@ model UsoCupom {
   @@index([clienteId])
   @@index([cupomId, clienteId])
   @@index([criadoEm])
+}
+
+// ===========================================================================
+// Produtos e vendas
+// ===========================================================================
+
+model Produto {
+  id            String   @id @default(cuid())
+  nome          String   @unique
+  descricao     String?
+  precoCentavos Int
+  // Custo unitário de aquisição (CMV). Opcional: nulo = não informado.
+  custoCentavos Int?
+  ativo         Boolean  @default(true)
+  criadoEm      DateTime @default(now())
+  atualizadoEm  DateTime @updatedAt
+
+  itensVenda     ItemVendaProduto[]
+  regrasComissao RegraComissao[]
+
+  @@index([ativo])
+}
+
+enum StatusVendaProduto {
+  CONCLUIDA
+  CANCELADA
+  ESTORNADA
+}
+
+model VendaProduto {
+  id                     String             @id @default(cuid())
+  clienteId              String?
+  registradoPorUsuarioId String
+  status                 StatusVendaProduto @default(CONCLUIDA)
+  formaPagamento         FormaPagamento
+
+  subtotalCentavos Int
+  descontoCentavos Int @default(0)
+  totalCentavos    Int
+
+  vendidoEm  DateTime
+  observacao String?
+
+  // Evita registrar a mesma venda duas vezes (duplo clique, reenvio).
+  chaveIdempotencia String @unique
+
+  canceladoEm           DateTime?
+  canceladoPorUsuarioId String?
+  motivoCancelamento    String?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  cliente Usuario?           @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  itens   ItemVendaProduto[]
+
+  @@index([vendidoEm])
+  @@index([clienteId])
+  @@index([status, vendidoEm])
+}
+
+model ItemVendaProduto {
+  id             String @id @default(cuid())
+  vendaId        String
+  produtoId      String
+  profissionalId String
+
+  // Snapshot do item no momento da venda.
+  nomeProduto           String
+  quantidade            Int
+  precoUnitarioCentavos Int
+  subtotalCentavos      Int
+  descontoCentavos      Int    @default(0)
+  totalCentavos         Int
+  custoUnitarioCentavos Int?
+
+  venda        VendaProduto         @relation(fields: [vendaId], references: [id], onDelete: Restrict)
+  produto      Produto              @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  profissional Profissional         @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  apuracoes    ApuracaoFinanceira[]
+
+  @@index([vendaId])
+  @@index([produtoId])
+  @@index([profissionalId])
+}
+
+// ===========================================================================
+// Comissões e distribuição financeira
+// ===========================================================================
+
+enum TipoItemFinanceiro {
+  SERVICO
+  PRODUTO
+}
+
+// Regra de comissão versionada. Nunca é editada: uma alteração encerra a
+// versão vigente (vigenteAte) e cria outra. "chaveAtiva" garante no banco
+// uma única versão vigente por profissional + tipo + item.
+model RegraComissao {
+  id             String             @id @default(cuid())
+  profissionalId String
+  tipoItem       TipoItemFinanceiro
+  // Nulos = regra padrão do tipo. Preenchido = regra específica do item.
+  servicoId      String?
+  produtoId      String?
+  // Basis points: 4000 = 40,00%.
+  percentualBps  Int
+
+  vigenteDesde DateTime  @default(now())
+  vigenteAte   DateTime?
+  chaveAtiva   String?   @unique
+
+  criadoPorUsuarioId    String
+  encerradoPorUsuarioId String?
+  criadoEm              DateTime @default(now())
+
+  profissional Profissional @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  servico      Servico?     @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  produto      Produto?     @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+
+  @@index([profissionalId, tipoItem, vigenteDesde])
+  @@index([servicoId])
+  @@index([produtoId])
+}
+
+enum TipoBeneficiario {
+  BARBEARIA
+  PROPRIETARIO
+  ADMINISTRADOR
+  SOCIO
+  OUTRO
+}
+
+// Beneficiário financeiro. Independe de perfil de acesso: uma conta DONO não
+// recebe participação automaticamente; somente se houver beneficiário e regra.
+model BeneficiarioFinanceiro {
+  id        String           @id @default(cuid())
+  nome      String
+  tipo      TipoBeneficiario
+  usuarioId String?
+  ativo     Boolean          @default(true)
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  parcelas           ParcelaRegraDistribuicao[]
+  regrasComoRestante RegraDistribuicao[]
+  lancamentos        LancamentoDistribuicao[]
+  pagamentosRepasse  PagamentoRepasse[]
+
+  @@index([ativo])
+}
+
+// Regra de distribuição versionada por tipo de item. As parcelas são
+// percentuais da base de cálculo; o valor que sobra após a comissão do
+// profissional e das parcelas vai para o beneficiário do restante.
+model RegraDistribuicao {
+  id                     String             @id @default(cuid())
+  tipoItem               TipoItemFinanceiro
+  versao                 Int
+  beneficiarioRestanteId String
+
+  vigenteDesde DateTime  @default(now())
+  vigenteAte   DateTime?
+  chaveAtiva   String?   @unique
+
+  observacao            String?
+  criadoPorUsuarioId    String
+  encerradoPorUsuarioId String?
+  criadoEm              DateTime @default(now())
+
+  beneficiarioRestante BeneficiarioFinanceiro     @relation(fields: [beneficiarioRestanteId], references: [id], onDelete: Restrict)
+  parcelas             ParcelaRegraDistribuicao[]
+
+  @@unique([tipoItem, versao])
+  @@index([tipoItem, vigenteDesde])
+}
+
+model ParcelaRegraDistribuicao {
+  id             String @id @default(cuid())
+  regraId        String
+  beneficiarioId String
+  percentualBps  Int
+
+  regra        RegraDistribuicao      @relation(fields: [regraId], references: [id], onDelete: Cascade)
+  beneficiario BeneficiarioFinanceiro @relation(fields: [beneficiarioId], references: [id], onDelete: Restrict)
+
+  @@unique([regraId, beneficiarioId])
+}
+
+enum OrigemApuracao {
+  ATENDIMENTO
+  VENDA_PRODUTO
+}
+
+enum StatusApuracao {
+  APURADA
+  PENDENTE_CONFIGURACAO
+  ESTORNADA
+  SUBSTITUIDA
+}
+
+// Snapshot imutável do cálculo financeiro de um item (um atendimento ou um
+// item de venda). Mudanças posteriores de regra não alteram este registro.
+// Ajustes no atendimento geram nova versão e marcam a anterior como SUBSTITUIDA.
+model ApuracaoFinanceira {
+  id             String             @id @default(cuid())
+  origem         OrigemApuracao
+  agendamentoId  String?
+  itemVendaId    String?
+  tipoItem       TipoItemFinanceiro
+  servicoId      String?
+  produtoId      String?
+  profissionalId String
+  clienteId      String?
+
+  descricaoItem String
+  quantidade    Int    @default(1)
+
+  valorOriginalCentavos Int
+  descontoCentavos      Int
+  valorEfetivoCentavos  Int
+  baseCalculoCentavos   Int
+  baseCalculo           String
+  custoDiretoCentavos   Int?
+  formaPagamento        FormaPagamento?
+
+  // Data usada nos relatórios (data do atendimento / data da venda).
+  dataCompetencia DateTime
+  // Momento em que a transação se efetivou pela primeira vez. As regras
+  // aplicadas são as vigentes neste instante, inclusive em recálculos.
+  efetivadoEm     DateTime
+  calculadoEm     DateTime       @default(now())
+  status          StatusApuracao
+  motivoPendencia String?
+
+  regraComissaoId       String?
+  percentualComissaoBps Int?
+  regraDistribuicaoId   String?
+  snapshotRegras        Json?
+
+  versao           Int     @default(1)
+  chaveAtiva       String? @unique
+  substituidaPorId String?
+
+  estornadoEm   DateTime?
+  motivoEstorno String?
+
+  criadoPorUsuarioId String?
+
+  agendamento  Agendamento?             @relation(fields: [agendamentoId], references: [id], onDelete: Restrict)
+  itemVenda    ItemVendaProduto?        @relation(fields: [itemVendaId], references: [id], onDelete: Restrict)
+  profissional Profissional             @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  cliente      Usuario?                 @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  lancamentos  LancamentoDistribuicao[]
+
+  @@index([dataCompetencia])
+  @@index([status, dataCompetencia])
+  @@index([profissionalId, dataCompetencia])
+  @@index([clienteId])
+  @@index([agendamentoId])
+  @@index([itemVendaId])
+}
+
+enum PapelLancamento {
+  COMISSAO_PROFISSIONAL
+  PARTICIPACAO
+  RESTANTE
+}
+
+enum StatusLancamento {
+  // Valor apurado e devido ao beneficiário, ainda não pago.
+  PENDENTE
+  // Valor apurado e pago.
+  PAGO
+  // Valor que permanece na barbearia (não há repasse a pagar).
+  RETIDO
+  // Lançamento revertido (cancelamento, estorno ou ajuste da transação).
+  ESTORNADO
+}
+
+model LancamentoDistribuicao {
+  id               String           @id @default(cuid())
+  apuracaoId       String
+  papel            PapelLancamento
+  profissionalId   String?
+  beneficiarioId   String?
+  nomeBeneficiario String
+  percentualBps    Int
+  valorCentavos    Int
+  status           StatusLancamento
+  dataCompetencia  DateTime
+
+  pagamentoId           String?
+  pagoEm                DateTime?
+  estornadoEm           DateTime?
+  motivoEstorno         String?
+  // Lançamento PAGO e depois estornado: o valor é abatido (compensado) no
+  // próximo repasse ao mesmo beneficiário.
+  compensadoEm          DateTime?
+  compensadoPagamentoId String?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  apuracao              ApuracaoFinanceira      @relation(fields: [apuracaoId], references: [id], onDelete: Restrict)
+  profissional          Profissional?           @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  beneficiario          BeneficiarioFinanceiro? @relation(fields: [beneficiarioId], references: [id], onDelete: Restrict)
+  pagamento             PagamentoRepasse?       @relation("LancamentosPagos", fields: [pagamentoId], references: [id], onDelete: Restrict)
+  compensadoNoPagamento PagamentoRepasse?       @relation("LancamentosCompensados", fields: [compensadoPagamentoId], references: [id], onDelete: Restrict)
+
+  @@index([apuracaoId])
+  @@index([status, dataCompetencia])
+  @@index([profissionalId, status])
+  @@index([beneficiarioId, status])
+  @@index([pagamentoId])
+  @@index([compensadoPagamentoId])
+}
+
+model PagamentoRepasse {
+  id                       String          @id @default(cuid())
+  profissionalId           String?
+  beneficiarioId           String?
+  // Valor efetivamente pago = lançamentos pendentes − valores a compensar.
+  valorCentavos            Int
+  valorLancamentosCentavos Int             @default(0)
+  valorCompensadoCentavos  Int             @default(0)
+  pagoEm                   DateTime
+  formaPagamento           FormaPagamento?
+  observacao               String?
+  registradoPorUsuarioId   String
+  chaveIdempotencia        String          @unique
+  criadoEm                 DateTime        @default(now())
+
+  profissional Profissional?            @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  beneficiario BeneficiarioFinanceiro?  @relation(fields: [beneficiarioId], references: [id], onDelete: Restrict)
+  lancamentos  LancamentoDistribuicao[] @relation("LancamentosPagos")
+  compensacoes LancamentoDistribuicao[] @relation("LancamentosCompensados")
+
+  @@index([pagoEm])
+  @@index([profissionalId])
+  @@index([beneficiarioId])
+}
+
+// Trilha de auditoria de alterações sensíveis (regras financeiras, cadastros,
+// pagamentos). Nunca armazena CPF completo.
+model RegistroAuditoria {
+  id         String   @id @default(cuid())
+  entidade   String
+  entidadeId String?
+  acao       String
+  usuarioId  String?
+  antes      Json?
+  depois     Json?
+  observacao String?
+  criadoEm   DateTime @default(now())
+
+  @@index([entidade, entidadeId])
+  @@index([criadoEm])
+}
+
+// ===========================================================================
+// Aquisição de clientes, custos e despesas
+// ===========================================================================
+
+model OrigemAquisicao {
+  id           String   @id @default(cuid())
+  nome         String   @unique
+  ativo        Boolean  @default(true)
+  ordem        Int      @default(0)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  clientes Usuario[]
+  despesas DespesaFinanceira[]
+}
+
+enum TipoCategoriaDespesa {
+  // Entra no CAC.
+  AQUISICAO_CLIENTES
+  // Custos variáveis diretos (entram na margem de contribuição quando atribuídos a um cliente).
+  CUSTO_VARIAVEL
+  TAXA_TRANSACAO
+  TRIBUTO
+  // Despesas fixas/operacionais (entram somente no resultado).
+  DESPESA_OPERACIONAL
+  OUTRO
+}
+
+model CategoriaDespesa {
+  id           String               @id @default(cuid())
+  nome         String               @unique
+  tipo         TipoCategoriaDespesa
+  ativo        Boolean              @default(true)
+  criadoEm     DateTime             @default(now())
+  atualizadoEm DateTime             @updatedAt
+
+  despesas DespesaFinanceira[]
+}
+
+enum StatusDespesa {
+  ATIVA
+  CANCELADA
+}
+
+model DespesaFinanceira {
+  id                String        @id @default(cuid())
+  descricao         String
+  valorCentavos     Int
+  // Data do pagamento/lançamento.
+  pagoEm            DateTime
+  // Mês/dia de referência usado nos indicadores (CAC, resultado).
+  competenciaEm     DateTime
+  categoriaId       String
+  origemAquisicaoId String?
+  campanha          String?
+  // Preenchido somente para custo diretamente atribuível a um cliente.
+  clienteId         String?
+  observacao        String?
+  status            StatusDespesa @default(ATIVA)
+
+  registradoPorUsuarioId String
+  canceladoEm            DateTime?
+  canceladoPorUsuarioId  String?
+  motivoCancelamento     String?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  categoria       CategoriaDespesa @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  origemAquisicao OrigemAquisicao? @relation(fields: [origemAquisicaoId], references: [id], onDelete: SetNull)
+  cliente         Usuario?         @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+
+  @@index([competenciaEm])
+  @@index([status, competenciaEm])
+  @@index([categoriaId])
+  @@index([origemAquisicaoId])
+  @@index([clienteId])
 }

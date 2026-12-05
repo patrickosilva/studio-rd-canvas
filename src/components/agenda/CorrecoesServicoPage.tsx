@@ -794,7 +794,7 @@ export function CorrecoesServicoPage() {
                     </div>
 
                     <div>
-                      <h3 className="text-base font-medium">
+                      <h3 className="text-base font-medium [overflow-wrap:anywhere]">
                         {atendimento.cliente.nome}
                       </h3>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -803,24 +803,29 @@ export function CorrecoesServicoPage() {
                       </p>
                     </div>
 
-                    <div className="grid gap-2 text-sm sm:grid-cols-3">
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                    {/*
+                      grid-cols-1 = minmax(0, 1fr): sem colunas explícitas a
+                      trilha implícita "auto" crescia até a largura de nomes
+                      longos e gerava rolagem horizontal no mobile.
+                    */}
+                    <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+                      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
                         <Scissors className="h-4 w-4 shrink-0 text-gold" />
-                        <span className="truncate">
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           {atendimento.servico.nome}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
                         <UserRound className="h-4 w-4 shrink-0 text-gold" />
-                        <span className="truncate">
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           {atendimento.profissional.nome}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
                         <WalletCards className="h-4 w-4 shrink-0 text-gold" />
-                        <span>
+                        <span className="min-w-0">
                           {traduzirFormaPagamento(
                             atendimento.formaPagamento,
                           )}{" "}

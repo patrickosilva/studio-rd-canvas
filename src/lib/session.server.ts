@@ -290,6 +290,11 @@ async function garantirPerfilProfissionalDoDono(
           descricao:
             "Administrador e profissional do Studio RD.",
           ativo: true,
+          // Perfil operacional da conta administrativa: agenda interna e
+          // agendamentos pela equipe funcionam, mas ele só aparece no
+          // agendamento online se o administrador habilitar. A sincronização
+          // abaixo nunca altera este campo.
+          agendamentoPublico: false,
         },
       });
     } catch (error) {

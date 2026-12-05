@@ -32,7 +32,7 @@ type Solicitacao = {
   cliente: {
     id: string;
     nome: string;
-    email: string;
+    email: string | null;
     telefone: string | null;
   };
 };

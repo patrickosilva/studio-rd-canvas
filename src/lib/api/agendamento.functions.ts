@@ -9,6 +9,8 @@ import {
   enviarNotificacaoAgendamento,
 } from "../notificacao-agendamento.server";
 
+import { FUNCIONAMENTO_POR_DIA } from "../agenda-regras";
+import { apurarAtendimentoConcluido } from "../apuracao-financeira.server";
 import { prisma } from "../prisma.server";
 import {
   avaliarCupomParaAgendamento,
@@ -407,34 +409,8 @@ function inicioEstaNoHorarioDeAlmoco(
 
 // Esse intervalo define apenas os possíveis horários de início.
 // A duração real do atendimento sempre vem de servico.duracaoMinutos.
-const funcionamentoPorDia: Record<
-  number,
-  {
-    abre: string;
-    fecha: string;
-  }
-> = {
-  2: {
-    abre: "09:30",
-    fecha: "19:30",
-  },
-  3: {
-    abre: "09:30",
-    fecha: "19:30",
-  },
-  4: {
-    abre: "09:00",
-    fecha: "19:30",
-  },
-  5: {
-    abre: "08:00",
-    fecha: "21:00",
-  },
-  6: {
-    abre: "08:30",
-    fecha: "19:00",
-  },
-};
+// Fonte única compartilhada com o agendamento online (src/lib/agenda-regras.ts).
+const funcionamentoPorDia = FUNCIONAMENTO_POR_DIA;
 
 function converterData(valor: string): Date | null {
   const texto = valor.trim();
@@ -730,7 +706,7 @@ function descreverConflito(conflito: {
       minute: "2-digit",
     }).format(data);
 
-  return `Conflito com o atendimento de ${conflito.cliente.nome} (${conflito.servico.nome}) das ${formatarHora(conflito.inicio)} Ã s ${formatarHora(conflito.fim)}. Escolha outro horário ou ajuste a duração.`;
+  return `Conflito com o atendimento de ${conflito.cliente.nome} (${conflito.servico.nome}) das ${formatarHora(conflito.inicio)} às ${formatarHora(conflito.fim)}. Escolha outro horário ou ajuste a duração.`;
 }
 
 async function criarNotificacaoNovoAgendamento({
@@ -960,6 +936,26 @@ export const solicitarAgendamento = createServerFn({
   .handler(async ({ data }) => {
     const usuario = await exigirCliente();
 
+    // Atualização cadastral: novos agendamentos exigem CPF. Acesso à conta,
+    // histórico e agendamentos já existentes continuam liberados.
+    const cadastro = await prisma.usuario.findUnique({
+      where: {
+        id: usuario.id,
+      },
+      select: {
+        cpfHash: true,
+      },
+    });
+
+    if (!cadastro?.cpfHash) {
+      return {
+        sucesso: false,
+        exigeCpf: true,
+        mensagem:
+          "Para agendar, complete seu cadastro informando o CPF em Minha conta.",
+      };
+    }
+
     const inicio = converterData(data.inicio);
 
     if (!inicio) {
@@ -996,6 +992,10 @@ export const solicitarAgendamento = createServerFn({
         where: {
           id: data.profissionalId,
           ativo: true,
+          // Agendamento feito pelo próprio cliente: só profissionais
+          // habilitados no agendamento online (validação no servidor, não
+          // apenas na lista exibida).
+          agendamentoPublico: true,
         },
         select: {
           id: true,
@@ -1189,6 +1189,7 @@ export const solicitarAgendamento = createServerFn({
         inicio,
         fim,
         status: "SOLICITADO",
+        origem: "CLIENTE_CONTA",
         pretendeUsarAssinatura: data.pretendeUsarAssinatura,
         observacaoCliente:
           data.observacaoCliente?.trim() || null,
@@ -1316,6 +1317,8 @@ export const funcionarioListarDadosParaAgendarCliente =
             nome: true,
             email: true,
             telefone: true,
+            // Somente os 4 finais (exibição mascarada / cadastro incompleto).
+            cpfFinal: true,
           },
         }),
 
@@ -1395,6 +1398,7 @@ export const funcionarioCriarAgendamentoParaCliente =
               nome: true,
               email: true,
               telefone: true,
+              cpfHash: true,
             },
           }),
 
@@ -1427,6 +1431,15 @@ export const funcionarioCriarAgendamentoParaCliente =
         return {
           sucesso: false,
           mensagem: "Cliente não encontrado.",
+        };
+      }
+
+      if (!cliente.cpfHash) {
+        return {
+          sucesso: false,
+          exigeCpf: true,
+          mensagem:
+            "Este cliente ainda não tem CPF cadastrado. Complete o cadastro antes de criar o agendamento.",
         };
       }
 
@@ -1629,6 +1642,7 @@ export const funcionarioCriarAgendamentoParaCliente =
           inicio,
           fim,
           status: "CONFIRMADO",
+          origem: "EQUIPE",
           observacaoCliente:
             data.observacaoCliente?.trim() ||
             "Agendamento criado pela equipe.",
@@ -2033,6 +2047,13 @@ export const funcionarioListarSolicitacoes =
         valorFinalCentavos: true,
         cupomCodigo: true,
         observacaoCliente: true,
+        origem: true,
+        // Agendamento online sem conta com dados divergentes do cadastro:
+        // a equipe confere a identidade no atendimento.
+        identificacaoPendente: true,
+        motivoPendenciaIdentificacao: true,
+        contatoNomeInformado: true,
+        contatoTelefoneInformado: true,
         cliente: {
           select: {
             id: true,
@@ -2564,6 +2585,7 @@ export const operacionalCriarAtendimentoRetroativo =
                 inicio,
                 fim,
                 status: "CONCLUIDO",
+                origem: "EQUIPE",
                 formaPagamento: data.formaPagamento,
                 valorPagoCentavos: valorFinal,
                 pagoEm: fim,
@@ -2627,6 +2649,12 @@ export const operacionalCriarAtendimentoRetroativo =
                 },
               });
             }
+
+            // Comissões e distribuição: snapshot gravado na mesma transação.
+            await apurarAtendimentoConcluido(tx, {
+              agendamentoId: criado.id,
+              usuarioId: usuario.id,
+            });
 
             return criado;
           },
@@ -2992,7 +3020,7 @@ export const operacionalAtualizarAtendimentoConcluido =
               });
             }
 
-            return tx.agendamento.update({
+            const atualizado = await tx.agendamento.update({
               where: {
                 id: atual.id,
               },
@@ -3046,6 +3074,15 @@ export const operacionalAtualizarAtendimentoConcluido =
                 },
               },
             });
+
+            // Nova versão da apuração (a anterior fica preservada como substituída).
+            await apurarAtendimentoConcluido(tx, {
+              agendamentoId: atual.id,
+              usuarioId: usuario.id,
+              motivoAjuste: `Ajuste de atendimento por ${usuario.nome}: ${data.motivo.trim()}`,
+            });
+
+            return atualizado;
           },
         );
 
@@ -3247,7 +3284,8 @@ export const operacionalCorrigirServicoConcluido =
         .filter(Boolean)
         .join("\n");
 
-      const atualizado = await prisma.agendamento.update({
+      const atualizado = await prisma.$transaction(async (tx) => {
+       const corrigido = await tx.agendamento.update({
         where: {
           id: agendamento.id,
         },
@@ -3276,6 +3314,15 @@ export const operacionalCorrigirServicoConcluido =
         },
       });
 
+       await apurarAtendimentoConcluido(tx, {
+         agendamentoId: agendamento.id,
+         usuarioId: usuario.id,
+         motivoAjuste: `Correção de serviço por ${usuario.nome}: ${motivo}`,
+       });
+
+       return corrigido;
+      });
+
       return {
         sucesso: true,
         mensagem: `Atendimento corrigido para "${novoServico.nome}" com valor ${valorNovoTexto}. Horário e forma de pagamento foram preservados.`,
@@ -3289,7 +3336,7 @@ export const funcionarioConcluirAgendamento =
   })
     .validator(concluirAgendamentoSchema)
     .handler(async ({ data }) => {
-      await exigirOperacional();
+      const usuario = await exigirOperacional();
 
       const agendamento =
         await prisma.agendamento.findUnique({
@@ -3304,6 +3351,7 @@ export const funcionarioConcluirAgendamento =
             descontoCupomCentavos: true,
             valorFinalCentavos: true,
             cupomCodigo: true,
+            identificacaoPendente: true,
 
             usoAssinatura: {
               select: {
@@ -3358,6 +3406,20 @@ export const funcionarioConcluirAgendamento =
 
       const formaPagamento =
         data.formaPagamento as FormaPagamento;
+
+      // Agendamento online cujos dados não conferiram com o cadastro: o
+      // benefício da assinatura só pode ser usado após a equipe confirmar a
+      // identidade do titular.
+      if (
+        formaPagamento === "ASSINATURA" &&
+        agendamento.identificacaoPendente
+      ) {
+        return {
+          sucesso: false,
+          mensagem:
+            "Confirme a identidade do cliente antes de usar a assinatura neste atendimento.",
+        };
+      }
 
       if (formaPagamento === "ASSINATURA") {
         const agora = new Date();
@@ -3435,7 +3497,7 @@ export const funcionarioConcluirAgendamento =
               },
             });
 
-            return tx.agendamento.update({
+            const concluido = await tx.agendamento.update({
               where: {
                 id: agendamento.id,
               },
@@ -3465,6 +3527,13 @@ export const funcionarioConcluirAgendamento =
                 pagoEm: true,
               },
             });
+
+            await apurarAtendimentoConcluido(tx, {
+              agendamentoId: agendamento.id,
+              usuarioId: usuario.id,
+            });
+
+            return concluido;
           });
 
         return {
@@ -3481,10 +3550,13 @@ export const funcionarioConcluirAgendamento =
         agendamento.valorFinalCentavos ??
         agendamento.servico.precoCentavos;
 
-      const agendamentoAtualizado =
-        await prisma.agendamento.update({
+      const agendamentoAtualizado = await prisma.$transaction(async (tx) => {
+        // Atualização condicional: duas conclusões simultâneas não podem
+        // registrar o mesmo atendimento (nem gerar comissão) duas vezes.
+        const { count } = await tx.agendamento.updateMany({
           where: {
             id: agendamento.id,
+            status: "CONFIRMADO",
           },
           data: {
             status: "CONCLUIDO",
@@ -3494,6 +3566,21 @@ export const funcionarioConcluirAgendamento =
             observacaoPagamento:
               data.observacaoPagamento?.trim() || null,
           },
+        });
+
+        if (count !== 1) {
+          throw new Error("AGENDAMENTO_JA_CONCLUIDO");
+        }
+
+        await apurarAtendimentoConcluido(tx, {
+          agendamentoId: agendamento.id,
+          usuarioId: usuario.id,
+        });
+
+        return tx.agendamento.findUniqueOrThrow({
+          where: {
+            id: agendamento.id,
+          },
           select: {
             id: true,
             status: true,
@@ -3502,6 +3589,20 @@ export const funcionarioConcluirAgendamento =
             pagoEm: true,
           },
         });
+      }).catch((error: unknown) => {
+        if (error instanceof Error && error.message === "AGENDAMENTO_JA_CONCLUIDO") {
+          return null;
+        }
+
+        throw error;
+      });
+
+      if (!agendamentoAtualizado) {
+        return {
+          sucesso: false,
+          mensagem: "Este agendamento já foi concluído ou mudou de status.",
+        };
+      }
 
       return {
         sucesso: true,
@@ -4025,6 +4126,74 @@ export const operacionalRemarcarAgendamento =
           agendamentoAtualizado,
       };
     });
+/**
+ * A equipe confirma pessoalmente a identidade do cliente de um agendamento
+ * online com dados divergentes. Remove apenas a pendência (libera o uso de
+ * benefícios no atendimento); o cadastro do cliente NÃO é alterado aqui.
+ */
+export const operacionalConfirmarIdentificacaoAgendamento =
+  createServerFn({
+    method: "POST",
+  })
+    .validator(alterarStatusSchema)
+    .handler(async ({ data }) => {
+      const operador = await exigirOperacional();
+
+      const agendamento = await prisma.agendamento.findUnique({
+        where: { id: data.agendamentoId },
+        select: {
+          id: true,
+          identificacaoPendente: true,
+          motivoPendenciaIdentificacao: true,
+          profissional: { select: { usuarioId: true } },
+        },
+      });
+
+      if (!agendamento) {
+        return { sucesso: false, mensagem: "Agendamento não encontrado." };
+      }
+
+      if (
+        operador.papel === "FUNCIONARIO" &&
+        agendamento.profissional.usuarioId !== operador.id
+      ) {
+        return {
+          sucesso: false,
+          mensagem: "Você só pode alterar agendamentos da sua própria agenda.",
+        };
+      }
+
+      if (!agendamento.identificacaoPendente) {
+        return { sucesso: true, mensagem: "A identificação já estava confirmada." };
+      }
+
+      const { registrarAuditoria } = await import("../auditoria.server");
+
+      await prisma.$transaction(async (tx) => {
+        await tx.agendamento.update({
+          where: { id: agendamento.id },
+          data: { identificacaoPendente: false },
+        });
+
+        await registrarAuditoria(tx, {
+          entidade: "Agendamento",
+          entidadeId: agendamento.id,
+          acao: "IDENTIFICACAO_CONFIRMADA_PELA_EQUIPE",
+          usuarioId: operador.id,
+          antes: {
+            identificacaoPendente: true,
+            motivo: agendamento.motivoPendenciaIdentificacao,
+          },
+          depois: { identificacaoPendente: false },
+        });
+      });
+
+      return {
+        sucesso: true,
+        mensagem: "Identidade confirmada para este agendamento.",
+      };
+    });
+
 export const adminListarAgenda = createServerFn({
   method: "GET",
 }).handler(async () => {
@@ -4084,7 +4253,11 @@ export const listarIndisponibilidadesAgenda =
   })
     .validator(listarIndisponibilidadesAgendaSchema)
     .handler(async ({ data }) => {
-      await exigirUsuarioLogado();
+      const usuario = await exigirUsuarioLogado();
+      // Clientes veem apenas os intervalos ocupados; motivos de bloqueio e
+      // status são informação interna da equipe.
+      const equipe =
+        usuario.papel === "FUNCIONARIO" || usuario.papel === "DONO";
 
       const inicioDia = converterData(`${data.data}T00:00:00`);
       const fimDia = converterData(`${data.data}T23:59:59`);
@@ -4151,7 +4324,7 @@ export const listarIndisponibilidadesAgenda =
           tipo: "AGENDAMENTO" as const,
           inicio: agendamento.inicio,
           fim: agendamento.fim,
-          motivo: agendamento.status,
+          motivo: equipe ? agendamento.status : null,
         })),
 
         ...bloqueios.map((bloqueio) => ({
@@ -4159,9 +4332,9 @@ export const listarIndisponibilidadesAgenda =
           tipo: "BLOQUEIO" as const,
           inicio: bloqueio.inicio,
           fim: bloqueio.fim,
-          motivo:
-            bloqueio.motivo ||
-            "Horário bloqueado pela barbearia.",
+          motivo: equipe
+            ? bloqueio.motivo || "Horário bloqueado pela barbearia."
+            : null,
         })),
       ];
 

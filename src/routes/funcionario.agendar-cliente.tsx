@@ -8,6 +8,7 @@ import {
   MessageCircle,
   RefreshCw,
   Scissors,
+  UserPlus,
   UserRound,
 } from "lucide-react";
 import {
@@ -23,6 +24,16 @@ import {
   funcionarioListarDadosParaAgendarCliente,
   listarIndisponibilidadesAgenda,
 } from "@/lib/api/agendamento.functions";
+import {
+  CardProfissional,
+  GradeProfissionais,
+} from "@/components/agendamento/CardProfissional";
+import {
+  useInvalidarOcupacaoAgenda,
+  useOcupacaoAgenda,
+} from "@/hooks/use-ocupacao-agenda";
+import { CadastroClienteDialog } from "@/components/clientes/CadastroClienteDialog";
+import { CompletarCpfCliente } from "@/components/clientes/CompletarCpfCliente";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,8 +61,10 @@ export const Route = createFileRoute(
 type Cliente = {
   id: string;
   nome: string;
-  email: string;
+  email: string | null;
   telefone: string | null;
+  /** 4 últimos dígitos do CPF; null = cadastro incompleto. */
+  cpfFinal: string | null;
 };
 
 type Servico = {
@@ -124,7 +137,7 @@ function formatarContatoCliente(cliente: Cliente): string {
     return cliente.telefone;
   }
 
-  return cliente.email;
+  return cliente.email ?? "Sem contato cadastrado";
 }
 
 function normalizarTelefoneWhatsApp(
@@ -517,9 +530,27 @@ function FuncionarioAgendarClientePage() {
   const [profissionalId, setProfissionalId] = useState("");
   const [dataSelecionada, setDataSelecionada] = useState("");
   const [horarioSelecionado, setHorarioSelecionado] = useState("");
-  const [indisponibilidades, setIndisponibilidades] = useState<
-    IndisponibilidadeAgenda[]
-  >([]);
+
+  // Ocupação somente do profissional selecionado, com cache por
+  // profissional + dia: respostas de outro profissional nunca se misturam.
+  const invalidarOcupacao = useInvalidarOcupacaoAgenda();
+  const ocupacao = useOcupacaoAgenda<IndisponibilidadeAgenda>({
+    escopo: "autenticada",
+    profissionalId,
+    data: dataSelecionada,
+    buscar: async (profissional, data) => {
+      const resultado = await buscarIndisponibilidades({
+        data: { profissionalId: profissional, data },
+      });
+
+      if (!resultado.sucesso) {
+        throw new Error(resultado.mensagem);
+      }
+
+      return resultado.intervalos;
+    },
+  });
+  const indisponibilidades = ocupacao.intervalos;
   const [observacaoCliente, setObservacaoCliente] =
     useState("");
 
@@ -528,6 +559,8 @@ function FuncionarioAgendarClientePage() {
   const [modoPersonalizado, setModoPersonalizado] = useState(false);
   const [horarioPersonalizado, setHorarioPersonalizado] = useState("");
   const [duracaoPersonalizada, setDuracaoPersonalizada] = useState("");
+
+  const [cadastroClienteAberto, setCadastroClienteAberto] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -593,6 +626,12 @@ function FuncionarioAgendarClientePage() {
   }, [dataSelecionada, servicoSelecionado]);
 
   const horariosFiltrados = useMemo(() => {
+    // Sem a ocupação confirmada deste profissional, nenhum horário é
+    // oferecido (antes, erro ou carregamento exibiam tudo como livre).
+    if (!ocupacao.pronto) {
+      return [];
+    }
+
     return horariosDisponiveis.filter((horario) => {
       if (!servicoSelecionado || !dataSelecionada) {
         return false;
@@ -618,6 +657,7 @@ function FuncionarioAgendarClientePage() {
     servicoSelecionado,
     dataSelecionada,
     indisponibilidades,
+    ocupacao.pronto,
   ]);
 
   const horariosOrdenadosPorEncaixe = useMemo(() => {
@@ -706,35 +746,6 @@ function FuncionarioAgendarClientePage() {
   );
 
 
-  async function carregarIndisponibilidades(
-    profissionalIdSelecionado: string,
-    dataSelecionadaValor: string,
-  ) {
-    if (!profissionalIdSelecionado || !dataSelecionadaValor) {
-      setIndisponibilidades([]);
-      return;
-    }
-
-    try {
-      const resultado = await buscarIndisponibilidades({
-        data: {
-          profissionalId: profissionalIdSelecionado,
-          data: dataSelecionadaValor,
-        },
-      });
-
-      if (!resultado.sucesso) {
-        setIndisponibilidades([]);
-        return;
-      }
-
-      setIndisponibilidades(resultado.intervalos);
-    } catch (error) {
-      console.error(error);
-      setIndisponibilidades([]);
-    }
-  }
-
   useEffect(() => {
     void buscarDados();
   }, []);
@@ -746,15 +757,9 @@ function FuncionarioAgendarClientePage() {
   }, [dataSelecionada, proximosDias]);
 
   useEffect(() => {
-    void carregarIndisponibilidades(
-      profissionalId,
-      dataSelecionada,
-    );
-  }, [profissionalId, dataSelecionada]);
-
-  useEffect(() => {
     if (
       horarioSelecionado &&
+      ocupacao.pronto &&
       !horariosOrdenadosPorEncaixe.includes(horarioSelecionado)
     ) {
       setHorarioSelecionado("");
@@ -781,6 +786,11 @@ function FuncionarioAgendarClientePage() {
       !horarioEscolhido
     ) {
       setErro("Escolha cliente, serviço, profissional, dia e horário.");
+      return;
+    }
+
+    if (clienteSelecionado && !clienteSelecionado.cpfFinal) {
+      setErro("Complete o CPF do cliente antes de criar o agendamento.");
       return;
     }
 
@@ -820,6 +830,8 @@ function FuncionarioAgendarClientePage() {
 
       if (!resultado.sucesso) {
         setErro(resultado.mensagem);
+        // O horário pode ter sido ocupado enquanto o formulário era preenchido.
+        void invalidarOcupacao();
         return;
       }
 
@@ -840,7 +852,7 @@ function FuncionarioAgendarClientePage() {
       setServicoId("");
       setProfissionalId("");
       setHorarioSelecionado("");
-      setIndisponibilidades([]);
+      void invalidarOcupacao();
       setObservacaoCliente("");
       setHorarioPersonalizado("");
       setDuracaoPersonalizada("");
@@ -965,6 +977,68 @@ function FuncionarioAgendarClientePage() {
                         );
                       }}
                     />
+
+                    {clienteSelecionado && !clienteSelecionado.cpfFinal && (
+                      <div className="mt-3">
+                        <CompletarCpfCliente
+                          clienteId={clienteSelecionado.id}
+                          clienteNome={clienteSelecionado.nome}
+                          onConcluido={(cpfMascarado) => {
+                            const final = cpfMascarado.replace(/\D/g, "");
+                            setClientes((atuais) =>
+                              atuais.map((cliente) =>
+                                cliente.id === clienteSelecionado.id
+                                  ? { ...cliente, cpfFinal: final }
+                                  : cliente,
+                              ),
+                            );
+                            setErro("");
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setCadastroClienteAberto(true)}
+                      className="mt-3 h-11 w-full rounded-xl sm:w-auto"
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Novo cliente
+                    </Button>
+
+                    <CadastroClienteDialog
+                      aberto={cadastroClienteAberto}
+                      onAbertoChange={setCadastroClienteAberto}
+                      onCadastrado={(novo) => {
+                        const cliente: Cliente = {
+                          id: novo.id,
+                          nome: novo.nome,
+                          email: novo.email,
+                          telefone: novo.telefone,
+                          cpfFinal: novo.cpfMascarado?.replace(/\D/g, "") || null,
+                        };
+                        setClientes((atuais) =>
+                          [...atuais.filter((c) => c.id !== cliente.id), cliente].sort((a, b) =>
+                            a.nome.localeCompare(b.nome, "pt-BR"),
+                          ),
+                        );
+                        setClienteSelecionadoId(cliente.id);
+                        setClienteBusca(`${cliente.nome} — ${formatarContatoCliente(cliente)}`);
+                        setMensagem("");
+                        setErro("");
+                      }}
+                      onSelecionarExistente={(existente) => {
+                        const cliente = clientes.find((c) => c.id === existente.id);
+                        setClienteSelecionadoId(existente.id);
+                        setClienteBusca(
+                          cliente
+                            ? `${cliente.nome} — ${formatarContatoCliente(cliente)}`
+                            : existente.nome,
+                        );
+                      }}
+                    />
                   </EtapaFormulario>
 
                   <EtapaFormulario
@@ -1019,64 +1093,19 @@ function FuncionarioAgendarClientePage() {
                     titulo="Escolha o profissional"
                     descricao="A grade abaixo passa a usar somente a agenda do profissional escolhido."
                   >
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {profissionais.map((profissional) => {
-                        const ativo =
-                          profissional.id === profissionalId;
-
-                        return (
-                          <button
-                            key={profissional.id}
-                            type="button"
-                            onClick={() => {
-                              setProfissionalId(
-                                profissional.id,
-                              );
-                              setHorarioSelecionado("");
-                            }}
-                            className={`flex min-w-0 flex-col items-center border px-3 py-4 text-center transition ${
-                              ativo
-                                ? "border-gold bg-gold-soft/40"
-                                : "border-border bg-background/30 hover:border-gold/50"
-                            }`}
-                          >
-                            <div
-                              className={`grid h-20 w-20 place-items-center overflow-hidden rounded-full border-2 ${
-                                ativo
-                                  ? "border-gold"
-                                  : "border-border"
-                              }`}
-                            >
-                              {profissional.fotoUrl ? (
-                                <img
-                                  src={profissional.fotoUrl}
-                                  alt={`Foto de ${profissional.nome}`}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <UserRound className="h-8 w-8 text-muted-foreground" />
-                              )}
-                            </div>
-
-                            <span
-                              className={`mt-3 truncate text-sm font-medium ${
-                                ativo
-                                  ? "text-gold"
-                                  : "text-foreground"
-                              }`}
-                            >
-                              {profissional.nome}
-                            </span>
-
-                            {profissional.descricao && (
-                              <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-                                {profissional.descricao}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <GradeProfissionais colunasMaximas={3}>
+                      {profissionais.map((profissional) => (
+                        <CardProfissional
+                          key={profissional.id}
+                          profissional={profissional}
+                          ativo={profissional.id === profissionalId}
+                          onSelecionar={() => {
+                            setProfissionalId(profissional.id);
+                            setHorarioSelecionado("");
+                          }}
+                        />
+                      ))}
+                    </GradeProfissionais>
                   </EtapaFormulario>
 
                   <EtapaFormulario
@@ -1242,7 +1271,32 @@ function FuncionarioAgendarClientePage() {
                       <div>
                         <Label>Horário</Label>
 
-                        {horariosFiltrados.length === 0 ? (
+                        {!profissionalId ? (
+                          <div className="mt-3 rounded-xl border border-border bg-background/40 p-4 text-sm text-muted-foreground">
+                            Escolha o profissional para ver os horários da agenda dele.
+                          </div>
+                        ) : ocupacao.carregando ? (
+                          <div
+                            role="status"
+                            className="mt-3 rounded-xl border border-border bg-background/40 p-4 text-sm text-muted-foreground"
+                          >
+                            Carregando a agenda deste profissional...
+                          </div>
+                        ) : ocupacao.erro ? (
+                          <div
+                            role="alert"
+                            className="mt-3 flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <span>Não foi possível carregar a agenda deste profissional.</span>
+                            <button
+                              type="button"
+                              onClick={() => void ocupacao.recarregar()}
+                              className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-destructive/40 px-4 text-xs"
+                            >
+                              Tentar novamente
+                            </button>
+                          </div>
+                        ) : horariosFiltrados.length === 0 ? (
                           <div className="mt-3 rounded-xl border border-border bg-background/40 p-4 text-sm text-muted-foreground">
                             Nenhum horário disponível para este dia,
                             profissional e serviço.
@@ -1344,7 +1398,7 @@ function FuncionarioAgendarClientePage() {
                   titulo="Cliente"
                   texto={
                     clienteSelecionado
-                      ? `${clienteSelecionado.nome} — ${clienteSelecionado.email}`
+                      ? `${clienteSelecionado.nome} — ${clienteSelecionado.email ?? clienteSelecionado.telefone ?? "sem contato"}`
                       : "Nenhum cliente selecionado."
                   }
                 />
