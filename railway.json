@@ -1,0 +1,8 @@
+{
+  "build": {
+    "builder": "NIXPACKS",
+    "buildCommand": "npx prisma generate && npm run build",
+    "startCommand": "npm run db:deploy && npm run start",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

@@ -9,27 +9,56 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ClienteRouteImport } from './routes/cliente'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CadastroRouteImport } from './routes/cadastro'
+import { Route as ClienteRouteImport } from './routes/cliente'
+import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as EsqueciSenhaRouteImport } from './routes/esqueci-senha'
+import { Route as FuncionarioRouteImport } from './routes/funcionario'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as LogoutRouteImport } from './routes/logout'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as ClientePerfilRouteImport } from './routes/cliente.perfil'
-import { Route as ClienteHistoricoRouteImport } from './routes/cliente.historico'
-import { Route as ClienteFidelidadeRouteImport } from './routes/cliente.fidelidade'
-import { Route as ClienteBeneficiosRouteImport } from './routes/cliente.beneficios'
-import { Route as ClienteAgendamentosRouteImport } from './routes/cliente.agendamentos'
-import { Route as AdminRelatoriosRouteImport } from './routes/admin.relatorios'
-import { Route as AdminMarketingRouteImport } from './routes/admin.marketing'
-import { Route as AdminFinanceiroRouteImport } from './routes/admin.financeiro'
-import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
-import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
-import { Route as AdminAssinaturasRouteImport } from './routes/admin.assinaturas'
 import { Route as AdminAgendaRouteImport } from './routes/admin.agenda'
+import { Route as AdminAssinaturasRouteImport } from './routes/admin.assinaturas'
+import { Route as AdminBloqueiosRouteImport } from './routes/admin.bloqueios'
+import { Route as AdminClientesRouteImport } from './routes/admin.clientes'
+import { Route as AdminComercialRouteImport } from './routes/admin.comercial'
+import { Route as AdminConexoesRouteImport } from './routes/admin.conexoes'
+import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
+import { Route as AdminContaRouteImport } from './routes/admin.conta'
+import { Route as AdminCorrecoesRouteImport } from './routes/admin.correcoes'
+import { Route as AdminEquipeRouteImport } from './routes/admin.equipe'
+import { Route as AdminFinanceiroRouteImport } from './routes/admin.financeiro'
+import { Route as AdminMarketingRouteImport } from './routes/admin.marketing'
+import { Route as AdminMonitoramentoRouteImport } from './routes/admin.monitoramento'
+import { Route as AdminRelatoriosRouteImport } from './routes/admin.relatorios'
+import { Route as AdminTesteClienteRouteImport } from './routes/admin.teste-cliente'
+import { Route as AdminUsuariosRouteImport } from './routes/admin.usuarios'
+import { Route as CadastroFuncionarioTokenRouteImport } from './routes/cadastro-funcionario.$token'
+import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
+import { Route as ClienteAgendamentosRouteImport } from './routes/cliente.agendamentos'
+import { Route as ClienteAssinaturaRouteImport } from './routes/cliente.assinatura'
+import { Route as ClienteBeneficiosRouteImport } from './routes/cliente.beneficios'
+import { Route as ClienteCuponsRouteImport } from './routes/cliente.cupons'
+import { Route as ClienteFidelidadeRouteImport } from './routes/cliente.fidelidade'
+import { Route as ClienteHistoricoRouteImport } from './routes/cliente.historico'
+import { Route as ClientePerfilRouteImport } from './routes/cliente.perfil'
+import { Route as FuncionarioIndexRouteImport } from './routes/funcionario.index'
+import { Route as FuncionarioAgendarClienteRouteImport } from './routes/funcionario.agendar-cliente'
+import { Route as FuncionarioBloqueiosRouteImport } from './routes/funcionario.bloqueios'
+import { Route as FuncionarioContaRouteImport } from './routes/funcionario.conta'
+import { Route as FuncionarioCorrecoesRouteImport } from './routes/funcionario.correcoes'
+import { Route as FuncionarioSolicitacoesRouteImport } from './routes/funcionario.solicitacoes'
+import { Route as PagamentoAssinaturaRetornoRouteImport } from './routes/pagamento-assinatura.retorno'
+import { Route as ApiWebhooksInfinitepayRouteImport } from './routes/api.webhooks.infinitepay'
 
-const ClienteRoute = ClienteRouteImport.update({
-  id: '/cliente',
-  path: '/cliente',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -37,74 +66,59 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const CadastroRoute = CadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ClienteIndexRoute = ClienteIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ClienteRoute,
+const ClienteRoute = ClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EsqueciSenhaRoute = EsqueciSenhaRouteImport.update({
+  id: '/esqueci-senha',
+  path: '/esqueci-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FuncionarioRoute = FuncionarioRouteImport.update({
+  id: '/funcionario',
+  path: '/funcionario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogoutRoute = LogoutRouteImport.update({
+  id: '/logout',
+  path: '/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const ClientePerfilRoute = ClientePerfilRouteImport.update({
-  id: '/perfil',
-  path: '/perfil',
-  getParentRoute: () => ClienteRoute,
-} as any)
-const ClienteHistoricoRoute = ClienteHistoricoRouteImport.update({
-  id: '/historico',
-  path: '/historico',
-  getParentRoute: () => ClienteRoute,
-} as any)
-const ClienteFidelidadeRoute = ClienteFidelidadeRouteImport.update({
-  id: '/fidelidade',
-  path: '/fidelidade',
-  getParentRoute: () => ClienteRoute,
-} as any)
-const ClienteBeneficiosRoute = ClienteBeneficiosRouteImport.update({
-  id: '/beneficios',
-  path: '/beneficios',
-  getParentRoute: () => ClienteRoute,
-} as any)
-const ClienteAgendamentosRoute = ClienteAgendamentosRouteImport.update({
-  id: '/agendamentos',
-  path: '/agendamentos',
-  getParentRoute: () => ClienteRoute,
-} as any)
-const AdminRelatoriosRoute = AdminRelatoriosRouteImport.update({
-  id: '/relatorios',
-  path: '/relatorios',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminMarketingRoute = AdminMarketingRouteImport.update({
-  id: '/marketing',
-  path: '/marketing',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminFinanceiroRoute = AdminFinanceiroRouteImport.update({
-  id: '/financeiro',
-  path: '/financeiro',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
-  id: '/configuracoes',
-  path: '/configuracoes',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminClientesRoute = AdminClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminAssinaturasRoute = AdminAssinaturasRouteImport.update({
-  id: '/assinaturas',
-  path: '/assinaturas',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAgendaRoute = AdminAgendaRouteImport.update({
@@ -112,134 +126,481 @@ const AdminAgendaRoute = AdminAgendaRouteImport.update({
   path: '/agenda',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAssinaturasRoute = AdminAssinaturasRouteImport.update({
+  id: '/assinaturas',
+  path: '/assinaturas',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBloqueiosRoute = AdminBloqueiosRouteImport.update({
+  id: '/bloqueios',
+  path: '/bloqueios',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClientesRoute = AdminClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminComercialRoute = AdminComercialRouteImport.update({
+  id: '/comercial',
+  path: '/comercial',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConexoesRoute = AdminConexoesRouteImport.update({
+  id: '/conexoes',
+  path: '/conexoes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminContaRoute = AdminContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCorrecoesRoute = AdminCorrecoesRouteImport.update({
+  id: '/correcoes',
+  path: '/correcoes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEquipeRoute = AdminEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFinanceiroRoute = AdminFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMarketingRoute = AdminMarketingRouteImport.update({
+  id: '/marketing',
+  path: '/marketing',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMonitoramentoRoute = AdminMonitoramentoRouteImport.update({
+  id: '/monitoramento',
+  path: '/monitoramento',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRelatoriosRoute = AdminRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTesteClienteRoute = AdminTesteClienteRouteImport.update({
+  id: '/teste-cliente',
+  path: '/teste-cliente',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsuariosRoute = AdminUsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
+  getParentRoute: () => AdminRoute,
+} as any)
+const CadastroFuncionarioTokenRoute =
+  CadastroFuncionarioTokenRouteImport.update({
+    id: '/cadastro-funcionario/$token',
+    path: '/cadastro-funcionario/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ClienteIndexRoute = ClienteIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteAgendamentosRoute = ClienteAgendamentosRouteImport.update({
+  id: '/agendamentos',
+  path: '/agendamentos',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteAssinaturaRoute = ClienteAssinaturaRouteImport.update({
+  id: '/assinatura',
+  path: '/assinatura',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteBeneficiosRoute = ClienteBeneficiosRouteImport.update({
+  id: '/beneficios',
+  path: '/beneficios',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteCuponsRoute = ClienteCuponsRouteImport.update({
+  id: '/cupons',
+  path: '/cupons',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteFidelidadeRoute = ClienteFidelidadeRouteImport.update({
+  id: '/fidelidade',
+  path: '/fidelidade',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteHistoricoRoute = ClienteHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClientePerfilRoute = ClientePerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const FuncionarioIndexRoute = FuncionarioIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FuncionarioRoute,
+} as any)
+const FuncionarioAgendarClienteRoute =
+  FuncionarioAgendarClienteRouteImport.update({
+    id: '/agendar-cliente',
+    path: '/agendar-cliente',
+    getParentRoute: () => FuncionarioRoute,
+  } as any)
+const FuncionarioBloqueiosRoute = FuncionarioBloqueiosRouteImport.update({
+  id: '/bloqueios',
+  path: '/bloqueios',
+  getParentRoute: () => FuncionarioRoute,
+} as any)
+const FuncionarioContaRoute = FuncionarioContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => FuncionarioRoute,
+} as any)
+const FuncionarioCorrecoesRoute = FuncionarioCorrecoesRouteImport.update({
+  id: '/correcoes',
+  path: '/correcoes',
+  getParentRoute: () => FuncionarioRoute,
+} as any)
+const FuncionarioSolicitacoesRoute = FuncionarioSolicitacoesRouteImport.update({
+  id: '/solicitacoes',
+  path: '/solicitacoes',
+  getParentRoute: () => FuncionarioRoute,
+} as any)
+const PagamentoAssinaturaRetornoRoute =
+  PagamentoAssinaturaRetornoRouteImport.update({
+    id: '/pagamento-assinatura/retorno',
+    path: '/pagamento-assinatura/retorno',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiWebhooksInfinitepayRoute = ApiWebhooksInfinitepayRouteImport.update({
+  id: '/api/webhooks/infinitepay',
+  path: '/api/webhooks/infinitepay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/cadastro': typeof CadastroRoute
   '/cliente': typeof ClienteRouteWithChildren
+  '/cookies': typeof CookiesRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
+  '/funcionario': typeof FuncionarioRouteWithChildren
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/termos': typeof TermosRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/bloqueios': typeof AdminBloqueiosRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/comercial': typeof AdminComercialRoute
+  '/admin/conexoes': typeof AdminConexoesRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/conta': typeof AdminContaRoute
+  '/admin/correcoes': typeof AdminCorrecoesRoute
+  '/admin/equipe': typeof AdminEquipeRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/marketing': typeof AdminMarketingRoute
+  '/admin/monitoramento': typeof AdminMonitoramentoRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin/teste-cliente': typeof AdminTesteClienteRoute
+  '/admin/usuarios': typeof AdminUsuariosRoute
+  '/cadastro-funcionario/$token': typeof CadastroFuncionarioTokenRoute
   '/cliente/agendamentos': typeof ClienteAgendamentosRoute
+  '/cliente/assinatura': typeof ClienteAssinaturaRoute
   '/cliente/beneficios': typeof ClienteBeneficiosRoute
+  '/cliente/cupons': typeof ClienteCuponsRoute
   '/cliente/fidelidade': typeof ClienteFidelidadeRoute
   '/cliente/historico': typeof ClienteHistoricoRoute
   '/cliente/perfil': typeof ClientePerfilRoute
+  '/funcionario/agendar-cliente': typeof FuncionarioAgendarClienteRoute
+  '/funcionario/bloqueios': typeof FuncionarioBloqueiosRoute
+  '/funcionario/conta': typeof FuncionarioContaRoute
+  '/funcionario/correcoes': typeof FuncionarioCorrecoesRoute
+  '/funcionario/solicitacoes': typeof FuncionarioSolicitacoesRoute
+  '/pagamento-assinatura/retorno': typeof PagamentoAssinaturaRetornoRoute
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
+  '/funcionario/': typeof FuncionarioIndexRoute
+  '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cadastro': typeof CadastroRoute
+  '/cookies': typeof CookiesRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/termos': typeof TermosRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/bloqueios': typeof AdminBloqueiosRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/comercial': typeof AdminComercialRoute
+  '/admin/conexoes': typeof AdminConexoesRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/conta': typeof AdminContaRoute
+  '/admin/correcoes': typeof AdminCorrecoesRoute
+  '/admin/equipe': typeof AdminEquipeRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/marketing': typeof AdminMarketingRoute
+  '/admin/monitoramento': typeof AdminMonitoramentoRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin/teste-cliente': typeof AdminTesteClienteRoute
+  '/admin/usuarios': typeof AdminUsuariosRoute
+  '/cadastro-funcionario/$token': typeof CadastroFuncionarioTokenRoute
   '/cliente/agendamentos': typeof ClienteAgendamentosRoute
+  '/cliente/assinatura': typeof ClienteAssinaturaRoute
   '/cliente/beneficios': typeof ClienteBeneficiosRoute
+  '/cliente/cupons': typeof ClienteCuponsRoute
   '/cliente/fidelidade': typeof ClienteFidelidadeRoute
   '/cliente/historico': typeof ClienteHistoricoRoute
   '/cliente/perfil': typeof ClientePerfilRoute
+  '/funcionario/agendar-cliente': typeof FuncionarioAgendarClienteRoute
+  '/funcionario/bloqueios': typeof FuncionarioBloqueiosRoute
+  '/funcionario/conta': typeof FuncionarioContaRoute
+  '/funcionario/correcoes': typeof FuncionarioCorrecoesRoute
+  '/funcionario/solicitacoes': typeof FuncionarioSolicitacoesRoute
+  '/pagamento-assinatura/retorno': typeof PagamentoAssinaturaRetornoRoute
   '/admin': typeof AdminIndexRoute
   '/cliente': typeof ClienteIndexRoute
+  '/funcionario': typeof FuncionarioIndexRoute
+  '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/cadastro': typeof CadastroRoute
   '/cliente': typeof ClienteRouteWithChildren
+  '/cookies': typeof CookiesRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
+  '/funcionario': typeof FuncionarioRouteWithChildren
+  '/login': typeof LoginRoute
+  '/logout': typeof LogoutRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/termos': typeof TermosRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/bloqueios': typeof AdminBloqueiosRoute
   '/admin/clientes': typeof AdminClientesRoute
+  '/admin/comercial': typeof AdminComercialRoute
+  '/admin/conexoes': typeof AdminConexoesRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/conta': typeof AdminContaRoute
+  '/admin/correcoes': typeof AdminCorrecoesRoute
+  '/admin/equipe': typeof AdminEquipeRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/marketing': typeof AdminMarketingRoute
+  '/admin/monitoramento': typeof AdminMonitoramentoRoute
   '/admin/relatorios': typeof AdminRelatoriosRoute
+  '/admin/teste-cliente': typeof AdminTesteClienteRoute
+  '/admin/usuarios': typeof AdminUsuariosRoute
+  '/cadastro-funcionario/$token': typeof CadastroFuncionarioTokenRoute
   '/cliente/agendamentos': typeof ClienteAgendamentosRoute
+  '/cliente/assinatura': typeof ClienteAssinaturaRoute
   '/cliente/beneficios': typeof ClienteBeneficiosRoute
+  '/cliente/cupons': typeof ClienteCuponsRoute
   '/cliente/fidelidade': typeof ClienteFidelidadeRoute
   '/cliente/historico': typeof ClienteHistoricoRoute
   '/cliente/perfil': typeof ClientePerfilRoute
+  '/funcionario/agendar-cliente': typeof FuncionarioAgendarClienteRoute
+  '/funcionario/bloqueios': typeof FuncionarioBloqueiosRoute
+  '/funcionario/conta': typeof FuncionarioContaRoute
+  '/funcionario/correcoes': typeof FuncionarioCorrecoesRoute
+  '/funcionario/solicitacoes': typeof FuncionarioSolicitacoesRoute
+  '/pagamento-assinatura/retorno': typeof PagamentoAssinaturaRetornoRoute
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
+  '/funcionario/': typeof FuncionarioIndexRoute
+  '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
+    | '/cadastro'
     | '/cliente'
+    | '/cookies'
+    | '/esqueci-senha'
+    | '/funcionario'
+    | '/login'
+    | '/logout'
+    | '/privacidade'
+    | '/redefinir-senha'
+    | '/termos'
     | '/admin/agenda'
     | '/admin/assinaturas'
+    | '/admin/bloqueios'
     | '/admin/clientes'
+    | '/admin/comercial'
+    | '/admin/conexoes'
     | '/admin/configuracoes'
+    | '/admin/conta'
+    | '/admin/correcoes'
+    | '/admin/equipe'
     | '/admin/financeiro'
     | '/admin/marketing'
+    | '/admin/monitoramento'
     | '/admin/relatorios'
+    | '/admin/teste-cliente'
+    | '/admin/usuarios'
+    | '/cadastro-funcionario/$token'
     | '/cliente/agendamentos'
+    | '/cliente/assinatura'
     | '/cliente/beneficios'
+    | '/cliente/cupons'
     | '/cliente/fidelidade'
     | '/cliente/historico'
     | '/cliente/perfil'
+    | '/funcionario/agendar-cliente'
+    | '/funcionario/bloqueios'
+    | '/funcionario/conta'
+    | '/funcionario/correcoes'
+    | '/funcionario/solicitacoes'
+    | '/pagamento-assinatura/retorno'
     | '/admin/'
     | '/cliente/'
+    | '/funcionario/'
+    | '/api/webhooks/infinitepay'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/cadastro'
+    | '/cookies'
+    | '/esqueci-senha'
+    | '/login'
+    | '/logout'
+    | '/privacidade'
+    | '/redefinir-senha'
+    | '/termos'
     | '/admin/agenda'
     | '/admin/assinaturas'
+    | '/admin/bloqueios'
     | '/admin/clientes'
+    | '/admin/comercial'
+    | '/admin/conexoes'
     | '/admin/configuracoes'
+    | '/admin/conta'
+    | '/admin/correcoes'
+    | '/admin/equipe'
     | '/admin/financeiro'
     | '/admin/marketing'
+    | '/admin/monitoramento'
     | '/admin/relatorios'
+    | '/admin/teste-cliente'
+    | '/admin/usuarios'
+    | '/cadastro-funcionario/$token'
     | '/cliente/agendamentos'
+    | '/cliente/assinatura'
     | '/cliente/beneficios'
+    | '/cliente/cupons'
     | '/cliente/fidelidade'
     | '/cliente/historico'
     | '/cliente/perfil'
+    | '/funcionario/agendar-cliente'
+    | '/funcionario/bloqueios'
+    | '/funcionario/conta'
+    | '/funcionario/correcoes'
+    | '/funcionario/solicitacoes'
+    | '/pagamento-assinatura/retorno'
     | '/admin'
     | '/cliente'
+    | '/funcionario'
+    | '/api/webhooks/infinitepay'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/cadastro'
     | '/cliente'
+    | '/cookies'
+    | '/esqueci-senha'
+    | '/funcionario'
+    | '/login'
+    | '/logout'
+    | '/privacidade'
+    | '/redefinir-senha'
+    | '/termos'
     | '/admin/agenda'
     | '/admin/assinaturas'
+    | '/admin/bloqueios'
     | '/admin/clientes'
+    | '/admin/comercial'
+    | '/admin/conexoes'
     | '/admin/configuracoes'
+    | '/admin/conta'
+    | '/admin/correcoes'
+    | '/admin/equipe'
     | '/admin/financeiro'
     | '/admin/marketing'
+    | '/admin/monitoramento'
     | '/admin/relatorios'
+    | '/admin/teste-cliente'
+    | '/admin/usuarios'
+    | '/cadastro-funcionario/$token'
     | '/cliente/agendamentos'
+    | '/cliente/assinatura'
     | '/cliente/beneficios'
+    | '/cliente/cupons'
     | '/cliente/fidelidade'
     | '/cliente/historico'
     | '/cliente/perfil'
+    | '/funcionario/agendar-cliente'
+    | '/funcionario/bloqueios'
+    | '/funcionario/conta'
+    | '/funcionario/correcoes'
+    | '/funcionario/solicitacoes'
+    | '/pagamento-assinatura/retorno'
     | '/admin/'
     | '/cliente/'
+    | '/funcionario/'
+    | '/api/webhooks/infinitepay'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  CadastroRoute: typeof CadastroRoute
   ClienteRoute: typeof ClienteRouteWithChildren
+  CookiesRoute: typeof CookiesRoute
+  EsqueciSenhaRoute: typeof EsqueciSenhaRoute
+  FuncionarioRoute: typeof FuncionarioRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  LogoutRoute: typeof LogoutRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  TermosRoute: typeof TermosRoute
+  CadastroFuncionarioTokenRoute: typeof CadastroFuncionarioTokenRoute
+  PagamentoAssinaturaRetornoRoute: typeof PagamentoAssinaturaRetornoRoute
+  ApiWebhooksInfinitepayRoute: typeof ApiWebhooksInfinitepayRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/cliente': {
-      id: '/cliente'
-      path: '/cliente'
-      fullPath: '/cliente'
-      preLoaderRoute: typeof ClienteRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -249,102 +610,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/cadastro': {
+      id: '/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cliente/': {
-      id: '/cliente/'
-      path: '/'
-      fullPath: '/cliente/'
-      preLoaderRoute: typeof ClienteIndexRouteImport
-      parentRoute: typeof ClienteRoute
+    '/cliente': {
+      id: '/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof ClienteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/esqueci-senha': {
+      id: '/esqueci-senha'
+      path: '/esqueci-senha'
+      fullPath: '/esqueci-senha'
+      preLoaderRoute: typeof EsqueciSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/funcionario': {
+      id: '/funcionario'
+      path: '/funcionario'
+      fullPath: '/funcionario'
+      preLoaderRoute: typeof FuncionarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logout': {
+      id: '/logout'
+      path: '/logout'
+      fullPath: '/logout'
+      preLoaderRoute: typeof LogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/': {
       id: '/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/cliente/perfil': {
-      id: '/cliente/perfil'
-      path: '/perfil'
-      fullPath: '/cliente/perfil'
-      preLoaderRoute: typeof ClientePerfilRouteImport
-      parentRoute: typeof ClienteRoute
-    }
-    '/cliente/historico': {
-      id: '/cliente/historico'
-      path: '/historico'
-      fullPath: '/cliente/historico'
-      preLoaderRoute: typeof ClienteHistoricoRouteImport
-      parentRoute: typeof ClienteRoute
-    }
-    '/cliente/fidelidade': {
-      id: '/cliente/fidelidade'
-      path: '/fidelidade'
-      fullPath: '/cliente/fidelidade'
-      preLoaderRoute: typeof ClienteFidelidadeRouteImport
-      parentRoute: typeof ClienteRoute
-    }
-    '/cliente/beneficios': {
-      id: '/cliente/beneficios'
-      path: '/beneficios'
-      fullPath: '/cliente/beneficios'
-      preLoaderRoute: typeof ClienteBeneficiosRouteImport
-      parentRoute: typeof ClienteRoute
-    }
-    '/cliente/agendamentos': {
-      id: '/cliente/agendamentos'
-      path: '/agendamentos'
-      fullPath: '/cliente/agendamentos'
-      preLoaderRoute: typeof ClienteAgendamentosRouteImport
-      parentRoute: typeof ClienteRoute
-    }
-    '/admin/relatorios': {
-      id: '/admin/relatorios'
-      path: '/relatorios'
-      fullPath: '/admin/relatorios'
-      preLoaderRoute: typeof AdminRelatoriosRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/marketing': {
-      id: '/admin/marketing'
-      path: '/marketing'
-      fullPath: '/admin/marketing'
-      preLoaderRoute: typeof AdminMarketingRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/financeiro': {
-      id: '/admin/financeiro'
-      path: '/financeiro'
-      fullPath: '/admin/financeiro'
-      preLoaderRoute: typeof AdminFinanceiroRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/configuracoes': {
-      id: '/admin/configuracoes'
-      path: '/configuracoes'
-      fullPath: '/admin/configuracoes'
-      preLoaderRoute: typeof AdminConfiguracoesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/clientes': {
-      id: '/admin/clientes'
-      path: '/clientes'
-      fullPath: '/admin/clientes'
-      preLoaderRoute: typeof AdminClientesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/assinaturas': {
-      id: '/admin/assinaturas'
-      path: '/assinaturas'
-      fullPath: '/admin/assinaturas'
-      preLoaderRoute: typeof AdminAssinaturasRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/agenda': {
@@ -354,28 +694,270 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAgendaRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/assinaturas': {
+      id: '/admin/assinaturas'
+      path: '/assinaturas'
+      fullPath: '/admin/assinaturas'
+      preLoaderRoute: typeof AdminAssinaturasRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bloqueios': {
+      id: '/admin/bloqueios'
+      path: '/bloqueios'
+      fullPath: '/admin/bloqueios'
+      preLoaderRoute: typeof AdminBloqueiosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/clientes': {
+      id: '/admin/clientes'
+      path: '/clientes'
+      fullPath: '/admin/clientes'
+      preLoaderRoute: typeof AdminClientesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/comercial': {
+      id: '/admin/comercial'
+      path: '/comercial'
+      fullPath: '/admin/comercial'
+      preLoaderRoute: typeof AdminComercialRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/conexoes': {
+      id: '/admin/conexoes'
+      path: '/conexoes'
+      fullPath: '/admin/conexoes'
+      preLoaderRoute: typeof AdminConexoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/configuracoes': {
+      id: '/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AdminConfiguracoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/conta': {
+      id: '/admin/conta'
+      path: '/conta'
+      fullPath: '/admin/conta'
+      preLoaderRoute: typeof AdminContaRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/correcoes': {
+      id: '/admin/correcoes'
+      path: '/correcoes'
+      fullPath: '/admin/correcoes'
+      preLoaderRoute: typeof AdminCorrecoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/equipe': {
+      id: '/admin/equipe'
+      path: '/equipe'
+      fullPath: '/admin/equipe'
+      preLoaderRoute: typeof AdminEquipeRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/financeiro': {
+      id: '/admin/financeiro'
+      path: '/financeiro'
+      fullPath: '/admin/financeiro'
+      preLoaderRoute: typeof AdminFinanceiroRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/marketing': {
+      id: '/admin/marketing'
+      path: '/marketing'
+      fullPath: '/admin/marketing'
+      preLoaderRoute: typeof AdminMarketingRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/monitoramento': {
+      id: '/admin/monitoramento'
+      path: '/monitoramento'
+      fullPath: '/admin/monitoramento'
+      preLoaderRoute: typeof AdminMonitoramentoRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/relatorios': {
+      id: '/admin/relatorios'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios'
+      preLoaderRoute: typeof AdminRelatoriosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/teste-cliente': {
+      id: '/admin/teste-cliente'
+      path: '/teste-cliente'
+      fullPath: '/admin/teste-cliente'
+      preLoaderRoute: typeof AdminTesteClienteRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/usuarios': {
+      id: '/admin/usuarios'
+      path: '/usuarios'
+      fullPath: '/admin/usuarios'
+      preLoaderRoute: typeof AdminUsuariosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/cadastro-funcionario/$token': {
+      id: '/cadastro-funcionario/$token'
+      path: '/cadastro-funcionario/$token'
+      fullPath: '/cadastro-funcionario/$token'
+      preLoaderRoute: typeof CadastroFuncionarioTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente/': {
+      id: '/cliente/'
+      path: '/'
+      fullPath: '/cliente/'
+      preLoaderRoute: typeof ClienteIndexRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/agendamentos': {
+      id: '/cliente/agendamentos'
+      path: '/agendamentos'
+      fullPath: '/cliente/agendamentos'
+      preLoaderRoute: typeof ClienteAgendamentosRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/assinatura': {
+      id: '/cliente/assinatura'
+      path: '/assinatura'
+      fullPath: '/cliente/assinatura'
+      preLoaderRoute: typeof ClienteAssinaturaRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/beneficios': {
+      id: '/cliente/beneficios'
+      path: '/beneficios'
+      fullPath: '/cliente/beneficios'
+      preLoaderRoute: typeof ClienteBeneficiosRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/cupons': {
+      id: '/cliente/cupons'
+      path: '/cupons'
+      fullPath: '/cliente/cupons'
+      preLoaderRoute: typeof ClienteCuponsRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/fidelidade': {
+      id: '/cliente/fidelidade'
+      path: '/fidelidade'
+      fullPath: '/cliente/fidelidade'
+      preLoaderRoute: typeof ClienteFidelidadeRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/historico': {
+      id: '/cliente/historico'
+      path: '/historico'
+      fullPath: '/cliente/historico'
+      preLoaderRoute: typeof ClienteHistoricoRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/perfil': {
+      id: '/cliente/perfil'
+      path: '/perfil'
+      fullPath: '/cliente/perfil'
+      preLoaderRoute: typeof ClientePerfilRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/funcionario/': {
+      id: '/funcionario/'
+      path: '/'
+      fullPath: '/funcionario/'
+      preLoaderRoute: typeof FuncionarioIndexRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/funcionario/agendar-cliente': {
+      id: '/funcionario/agendar-cliente'
+      path: '/agendar-cliente'
+      fullPath: '/funcionario/agendar-cliente'
+      preLoaderRoute: typeof FuncionarioAgendarClienteRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/funcionario/bloqueios': {
+      id: '/funcionario/bloqueios'
+      path: '/bloqueios'
+      fullPath: '/funcionario/bloqueios'
+      preLoaderRoute: typeof FuncionarioBloqueiosRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/funcionario/conta': {
+      id: '/funcionario/conta'
+      path: '/conta'
+      fullPath: '/funcionario/conta'
+      preLoaderRoute: typeof FuncionarioContaRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/funcionario/correcoes': {
+      id: '/funcionario/correcoes'
+      path: '/correcoes'
+      fullPath: '/funcionario/correcoes'
+      preLoaderRoute: typeof FuncionarioCorrecoesRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/funcionario/solicitacoes': {
+      id: '/funcionario/solicitacoes'
+      path: '/solicitacoes'
+      fullPath: '/funcionario/solicitacoes'
+      preLoaderRoute: typeof FuncionarioSolicitacoesRouteImport
+      parentRoute: typeof FuncionarioRoute
+    }
+    '/pagamento-assinatura/retorno': {
+      id: '/pagamento-assinatura/retorno'
+      path: '/pagamento-assinatura/retorno'
+      fullPath: '/pagamento-assinatura/retorno'
+      preLoaderRoute: typeof PagamentoAssinaturaRetornoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/infinitepay': {
+      id: '/api/webhooks/infinitepay'
+      path: '/api/webhooks/infinitepay'
+      fullPath: '/api/webhooks/infinitepay'
+      preLoaderRoute: typeof ApiWebhooksInfinitepayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminAgendaRoute: typeof AdminAgendaRoute
   AdminAssinaturasRoute: typeof AdminAssinaturasRoute
+  AdminBloqueiosRoute: typeof AdminBloqueiosRoute
   AdminClientesRoute: typeof AdminClientesRoute
+  AdminComercialRoute: typeof AdminComercialRoute
+  AdminConexoesRoute: typeof AdminConexoesRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminContaRoute: typeof AdminContaRoute
+  AdminCorrecoesRoute: typeof AdminCorrecoesRoute
+  AdminEquipeRoute: typeof AdminEquipeRoute
   AdminFinanceiroRoute: typeof AdminFinanceiroRoute
   AdminMarketingRoute: typeof AdminMarketingRoute
+  AdminMonitoramentoRoute: typeof AdminMonitoramentoRoute
   AdminRelatoriosRoute: typeof AdminRelatoriosRoute
+  AdminTesteClienteRoute: typeof AdminTesteClienteRoute
+  AdminUsuariosRoute: typeof AdminUsuariosRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAgendaRoute: AdminAgendaRoute,
   AdminAssinaturasRoute: AdminAssinaturasRoute,
+  AdminBloqueiosRoute: AdminBloqueiosRoute,
   AdminClientesRoute: AdminClientesRoute,
+  AdminComercialRoute: AdminComercialRoute,
+  AdminConexoesRoute: AdminConexoesRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminContaRoute: AdminContaRoute,
+  AdminCorrecoesRoute: AdminCorrecoesRoute,
+  AdminEquipeRoute: AdminEquipeRoute,
   AdminFinanceiroRoute: AdminFinanceiroRoute,
   AdminMarketingRoute: AdminMarketingRoute,
+  AdminMonitoramentoRoute: AdminMonitoramentoRoute,
   AdminRelatoriosRoute: AdminRelatoriosRoute,
+  AdminTesteClienteRoute: AdminTesteClienteRoute,
+  AdminUsuariosRoute: AdminUsuariosRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -383,7 +965,9 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface ClienteRouteChildren {
   ClienteAgendamentosRoute: typeof ClienteAgendamentosRoute
+  ClienteAssinaturaRoute: typeof ClienteAssinaturaRoute
   ClienteBeneficiosRoute: typeof ClienteBeneficiosRoute
+  ClienteCuponsRoute: typeof ClienteCuponsRoute
   ClienteFidelidadeRoute: typeof ClienteFidelidadeRoute
   ClienteHistoricoRoute: typeof ClienteHistoricoRoute
   ClientePerfilRoute: typeof ClientePerfilRoute
@@ -392,7 +976,9 @@ interface ClienteRouteChildren {
 
 const ClienteRouteChildren: ClienteRouteChildren = {
   ClienteAgendamentosRoute: ClienteAgendamentosRoute,
+  ClienteAssinaturaRoute: ClienteAssinaturaRoute,
   ClienteBeneficiosRoute: ClienteBeneficiosRoute,
+  ClienteCuponsRoute: ClienteCuponsRoute,
   ClienteFidelidadeRoute: ClienteFidelidadeRoute,
   ClienteHistoricoRoute: ClienteHistoricoRoute,
   ClientePerfilRoute: ClientePerfilRoute,
@@ -402,11 +988,55 @@ const ClienteRouteChildren: ClienteRouteChildren = {
 const ClienteRouteWithChildren =
   ClienteRoute._addFileChildren(ClienteRouteChildren)
 
+interface FuncionarioRouteChildren {
+  FuncionarioAgendarClienteRoute: typeof FuncionarioAgendarClienteRoute
+  FuncionarioBloqueiosRoute: typeof FuncionarioBloqueiosRoute
+  FuncionarioContaRoute: typeof FuncionarioContaRoute
+  FuncionarioCorrecoesRoute: typeof FuncionarioCorrecoesRoute
+  FuncionarioSolicitacoesRoute: typeof FuncionarioSolicitacoesRoute
+  FuncionarioIndexRoute: typeof FuncionarioIndexRoute
+}
+
+const FuncionarioRouteChildren: FuncionarioRouteChildren = {
+  FuncionarioAgendarClienteRoute: FuncionarioAgendarClienteRoute,
+  FuncionarioBloqueiosRoute: FuncionarioBloqueiosRoute,
+  FuncionarioContaRoute: FuncionarioContaRoute,
+  FuncionarioCorrecoesRoute: FuncionarioCorrecoesRoute,
+  FuncionarioSolicitacoesRoute: FuncionarioSolicitacoesRoute,
+  FuncionarioIndexRoute: FuncionarioIndexRoute,
+}
+
+const FuncionarioRouteWithChildren = FuncionarioRoute._addFileChildren(
+  FuncionarioRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  CadastroRoute: CadastroRoute,
   ClienteRoute: ClienteRouteWithChildren,
+  CookiesRoute: CookiesRoute,
+  EsqueciSenhaRoute: EsqueciSenhaRoute,
+  FuncionarioRoute: FuncionarioRouteWithChildren,
+  LoginRoute: LoginRoute,
+  LogoutRoute: LogoutRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
+  TermosRoute: TermosRoute,
+  CadastroFuncionarioTokenRoute: CadastroFuncionarioTokenRoute,
+  PagamentoAssinaturaRetornoRoute: PagamentoAssinaturaRetornoRoute,
+  ApiWebhooksInfinitepayRoute: ApiWebhooksInfinitepayRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
