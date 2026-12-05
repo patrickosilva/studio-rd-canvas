@@ -49,7 +49,7 @@ function ClienteAssinaturaPage() {
   const buscarRecorrencias = useServerFn(clienteLinksPlanosRecorrentes);
   const [contratos, setContratos] = useState<Contrato[]>([]);
   const [planos, setPlanos] = useState<Plano[]>([]);
-  const [modalidade, setModalidade] = useState<"AVULSO" | "RECORRENTE">("AVULSO");
+  const [modalidades, setModalidades] = useState<Record<string, boolean>>({});
   const [linksRecorrencia, setLinksRecorrencia] = useState<Record<string, string>>({});
   const [estado, setEstado] = useState<Estado | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -92,25 +92,6 @@ function ClienteAssinaturaPage() {
     {erro && <p role="alert" className="mb-5 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{erro}</p>}
     {mensagem && <p className="mb-5 rounded-md border border-gold/30 bg-gold-soft p-4 text-sm">{mensagem}</p>}
     {carregando ? <p className="rounded-xl border border-border bg-surface p-8 text-sm text-muted-foreground">Carregando...</p> : <>
-      {estado?.podeVerCatalogo && <section aria-label="Escolha a modalidade do pacote" className="mb-7 rounded-2xl border border-gold/30 bg-surface p-6 lg:p-7">
-        <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-widest text-gold">Primeiro passo</p>
-          <h2 className="mt-2 text-xl font-display">Como prefere contratar seu RD Black?</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Escolha a modalidade antes de explorar os pacotes. Você pode mudar de opção a qualquer momento.</p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <button type="button" aria-pressed={modalidade === "AVULSO"} onClick={() => setModalidade("AVULSO")}
-            className={`rounded-xl border p-5 text-left transition-colors ${modalidade === "AVULSO" ? "border-gold bg-gold-soft ring-1 ring-gold/40" : "border-border bg-background/40 hover:border-gold/40"}`}>
-            <span className="flex items-center justify-between"><strong className="text-base">Plano avulso</strong><span className="text-gold">{modalidade === "AVULSO" ? "●" : "○"}</span></span>
-            <span className="mt-2 block text-sm leading-6 text-muted-foreground">Pague uma vez e use seus cortes até o saldo acabar ou a validade vencer.</span>
-          </button>
-          <button type="button" aria-pressed={modalidade === "RECORRENTE"} onClick={() => setModalidade("RECORRENTE")}
-            className={`rounded-xl border p-5 text-left transition-colors ${modalidade === "RECORRENTE" ? "border-gold bg-gold-soft ring-1 ring-gold/40" : "border-border bg-background/40 hover:border-gold/40"}`}>
-            <span className="flex items-center justify-between"><strong className="text-base">Plano recorrente</strong><span className="text-gold">{modalidade === "RECORRENTE" ? "●" : "○"}</span></span>
-            <span className="mt-2 block text-sm leading-6 text-muted-foreground">Contrate cobranças periódicas por cartão ou Pix, conforme as opções do provedor.</span>
-          </button>
-        </div>
-        {modalidade === "RECORRENTE" && <p className="mt-4 rounded-lg border border-border p-3 text-sm text-muted-foreground">Você não precisa ter conta InfinitePay. A contratação é feita no ambiente seguro de pagamento; cada ciclo exige confirmação antes de liberar cortes no Studio RD.</p>}
-      </section>}
       <section className="mb-8 rounded-2xl border border-gold/30 bg-surface p-6 lg:p-8">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold"><Crown className="h-5 w-5"/> Meu RD Black</p>
         <h2 className="mt-3 text-2xl font-display">{disponiveis.length ? `Você tem ${totalSaldo} corte(s) disponível(is)` : "Conheça os pacotes RD Black"}</h2>
@@ -161,16 +142,19 @@ function ClienteAssinaturaPage() {
             <h3 className="mt-4 text-xl font-display">{p.nome}</h3><p className="mt-2 text-2xl font-semibold">{moeda(p.precoCentavos)}</p>
             <p className="mt-4 text-sm">{p.cortesPorCiclo} corte(s) · {p.duracaoMeses} mês(es)</p>
             {p.descricao && <p className="mt-3 text-sm leading-6 text-muted-foreground">{p.descricao}</p>}
-            {modalidade === "AVULSO" ? <CheckoutAssinaturaButton planoId={p.id} /> : linksRecorrencia[p.id] ? (
+            {Boolean(linksRecorrencia[p.id]) && <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gold/20 bg-background/40 p-3">
+              <span className="text-sm"><strong className="block">Renovação recorrente</strong><span className="mt-1 block text-xs text-muted-foreground">Autorizar cobrança periódica deste plano</span></span>
+              <input type="checkbox" role="switch" aria-label={`Contratar ${p.nome} com recorrência`}
+                checked={Boolean(modalidades[p.id])}
+                onChange={e => setModalidades(prev => ({ ...prev, [p.id]: e.target.checked }))}
+                className="h-5 w-5 accent-amber-500" />
+            </label>}
+            {modalidades[p.id] && linksRecorrencia[p.id] ? (
               <a href={linksRecorrencia[p.id]} target="_blank" rel="noopener noreferrer"
                 className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
                 Contratar recorrência na InfinitePay
               </a>
-            ) : (
-              <div className="mt-4 rounded-md border border-border bg-background/40 px-4 py-3 text-center text-xs text-muted-foreground">
-                Recorrência ainda não configurada para este plano. Solicite à barbearia.
-              </div>
-            )}
+            ) : <CheckoutAssinaturaButton planoId={p.id} />}
             <p className="mt-2 text-center text-xs text-muted-foreground">{contratado ? "Comprar mais cortes deste pacote" : "Adicionar este pacote à minha conta"}</p>
           </article>;
         })}</div> : <p className="rounded-xl border border-border p-6 text-sm text-muted-foreground">Nenhum plano disponível.</p>}

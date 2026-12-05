@@ -1,3 +1,4 @@
+﻿import { GerenciarPlanosRecorrencia } from "@/components/assinaturas/GerenciarPlanosRecorrencia";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -423,6 +424,9 @@ function AdminAssinaturasPage() {
     );
   }, [planoSelecionado]);
 
+  const [criarPermiteRecorrencia, setCriarPermiteRecorrencia] = useState(false);
+  const [criarLinkRecorrencia, setCriarLinkRecorrencia] = useState("");
+
   async function handleCriarPlano(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -439,6 +443,8 @@ function AdminAssinaturasPage() {
           cortesPorCiclo: Number(cortesPorCiclo),
           duracaoMeses: Number(duracaoMeses),
           ativo: true,
+          permiteRecorrencia: criarPermiteRecorrencia,
+          linkRecorrencia: criarPermiteRecorrencia ? criarLinkRecorrencia : "",
         },
       });
 
@@ -787,6 +793,19 @@ function AdminAssinaturasPage() {
               </div>
             </div>
 
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gold/20 bg-background/30 p-4">
+              <span><strong className="block text-sm">Permitir recorrência</strong><span className="mt-1 block text-xs text-muted-foreground">Oferecer renovação periódica aos clientes.</span></span>
+              <input type="checkbox" role="switch" checked={criarPermiteRecorrencia}
+                onChange={(e) => setCriarPermiteRecorrencia(e.target.checked)}
+                className="h-5 w-5 accent-amber-500" />
+            </label>
+            {criarPermiteRecorrencia && <label className="block text-sm">Link recorrente da InfinitePay
+              <input type="url" required value={criarLinkRecorrencia}
+                onChange={(e) => setCriarLinkRecorrencia(e.target.value)}
+                placeholder="https://...infinitepay.io/..."
+                className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
+            </label>}
+
             <Button
               type="submit"
               disabled={salvandoPlano}
@@ -796,61 +815,23 @@ function AdminAssinaturasPage() {
             </Button>
           </form>
 
-          <div className="mt-6 space-y-3">
-            <h3 className="text-sm font-medium">
-              Planos cadastrados
-            </h3>
-
-            {planos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nenhum plano cadastrado.
-              </p>
-            ) : (
-              planos.map((plano) => (
-                <div
-                  key={plano.id}
-                  className="rounded-xl border border-border bg-background/40 p-4"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h4 className="font-medium">{plano.nome}</h4>
-
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {plano.cortesPorCiclo} cortes a cada{" "}
-                        {plano.duracaoMeses} meses
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-2">
-                      <span className="text-sm font-medium text-gold">
-                        {formatarDinheiro(plano.precoCentavos)}
-                      </span>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={removendoPlanoId === plano.id}
-                        onClick={() => void handleDesativarPlano(plano)}
-                        className="border-destructive/40 text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        {removendoPlanoId === plano.id
-                          ? "Excluindo..."
-                          : "Excluir"}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {plano.descricao && (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      {plano.descricao}
-                    </p>
-                  )}
-                </div>
-              ))
-            )}
+          <div className="mt-6">
+            <GerenciarPlanosRecorrencia />
           </div>
+          {planos.length > 0 && <details className="mt-5 rounded-xl border border-border p-3">
+            <summary className="cursor-pointer text-xs text-muted-foreground">Desativar plano do catálogo</summary>
+            <div className="mt-3 space-y-2">
+              {planos.map((plano) => <div key={plano.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2">
+                <span className="min-w-0 truncate text-sm">{plano.nome}</span>
+                <Button type="button" variant="outline" size="sm"
+                  disabled={removendoPlanoId === plano.id}
+                  onClick={() => void handleDesativarPlano(plano)}
+                  className="border-destructive/40 text-destructive">
+                  <Trash2 className="mr-2 h-4 w-4" /> Desativar
+                </Button>
+              </div>)}
+            </div>
+          </details>}
         </section>
 
         <section className="rounded-2xl border border-border bg-surface p-6">
@@ -1172,3 +1153,4 @@ function AdminAssinaturasPage() {
     </div>
   );
 }
+

@@ -45,6 +45,8 @@ const criarPlanoAssinaturaSchema = z.object({
     .min(1, "A duração precisa ter pelo menos 1 dia.")
     .max(365, "A duração não pode passar de 365 dias."),
 
+  permiteRecorrencia: z.boolean().default(false),
+  linkRecorrencia: z.string().trim().max(2048).optional().default(""),
   ativo: z.boolean().default(true),
 });
 
@@ -169,12 +171,29 @@ export const adminListarPlanosAssinatura = createServerFn({
   });
 });
 
+function validarLinkRecorrente(valor: string): boolean {
+  try {
+    const url = new URL(valor);
+    const dominio = url.hostname.toLowerCase();
+    return url.protocol === "https:" &&
+      (dominio === "infinitepay.io" || dominio.endsWith(".infinitepay.io"));
+  } catch { return false; }
+}
+
 export const adminCriarPlanoAssinatura = createServerFn({
   method: "POST",
 })
   .validator(criarPlanoAssinaturaSchema)
   .handler(async ({ data }) => {
     await exigirDono();
+
+    const linkRecorrencia = (data.linkRecorrencia || "").trim();
+    if (linkRecorrencia && !validarLinkRecorrente(linkRecorrencia)) {
+      return { sucesso: false, mensagem: "Informe um link HTTPS oficial da InfinitePay." };
+    }
+    if (data.permiteRecorrencia && !linkRecorrencia) {
+      return { sucesso: false, mensagem: "Cadastre o link InfinitePay antes de habilitar a recorrência." };
+    }
 
     const planoExistente =
       await prisma.planoAssinatura.findFirst({
@@ -211,6 +230,8 @@ export const adminCriarPlanoAssinatura = createServerFn({
             cortesPorCiclo: data.cortesPorCiclo,
             duracaoMeses: data.duracaoMeses,
             ativo: true,
+            permiteRecorrencia: data.permiteRecorrencia,
+            linkRecorrencia: data.permiteRecorrencia ? linkRecorrencia : null,
           },
           select: {
             id: true,
@@ -240,6 +261,8 @@ export const adminCriarPlanoAssinatura = createServerFn({
         cortesPorCiclo: data.cortesPorCiclo,
         duracaoMeses: data.duracaoMeses,
         ativo: data.ativo,
+        permiteRecorrencia: data.permiteRecorrencia,
+        linkRecorrencia: data.permiteRecorrencia ? linkRecorrencia : null,
       },
       select: {
         id: true,

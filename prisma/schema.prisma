@@ -129,20 +129,20 @@ model Servico {
 }
 
 model Profissional {
-  id           String   @id @default(cuid())
-  usuarioId    String?  @unique
-  nome         String
-  telefone     String?
-  descricao    String?
-  fotoUrl      String?  @db.Text
-  ativo        Boolean  @default(true)
+  id                 String   @id @default(cuid())
+  usuarioId          String?  @unique
+  nome               String
+  telefone           String?
+  descricao          String?
+  fotoUrl            String?  @db.Text
+  ativo              Boolean  @default(true)
   // Aparece no agendamento online (clientes e visitantes). Independe do
   // perfil de acesso e da capacidade operacional: um profissional ativo com
   // este campo desligado continua atendendo, aparecendo nas agendas internas
   // e recebendo agendamentos criados pela equipe.
-  agendamentoPublico Boolean @default(true)
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  agendamentoPublico Boolean  @default(true)
+  criadoEm           DateTime @default(now())
+  atualizadoEm       DateTime @updatedAt
 
   usuario      Usuario?         @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
   agendamentos Agendamento[]
@@ -349,17 +349,18 @@ enum StatusSolicitacaoAssinatura {
 }
 
 model PlanoAssinatura {
-  id             String  @id @default(cuid())
-  nome           String  @unique
-  descricao      String?
-  precoCentavos  Int
-  cortesPorCiclo Int
-  duracaoMeses   Int     @default(1)
-  duracaoDias    Int     @default(30)
-  ativo          Boolean @default(true)
-
+  id                 String  @id @default(cuid())
+  nome               String  @unique
+  descricao          String?
+  precoCentavos      Int
+  cortesPorCiclo     Int
+  duracaoMeses       Int     @default(1)
+  duracaoDias        Int     @default(30)
+  ativo              Boolean @default(true)
+  permiteRecorrencia Boolean @default(false)
+  linkRecorrencia    String?
   // ID equivalente no gateway, caso um plano remoto seja criado no futuro.
-  providerPlanId String?
+  providerPlanId     String?
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
