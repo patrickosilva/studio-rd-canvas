@@ -66,6 +66,8 @@ export function CampoCpf({
         inputMode="numeric"
         autoComplete="off"
         placeholder="000.000.000-00"
+        aria-label="CPF no formato 000.000.000-00"
+        spellCheck={false}
         maxLength={14}
         required={obrigatorio}
         value={valor}
@@ -76,6 +78,7 @@ export function CampoCpf({
         className={`${className} ${erro ? "border-destructive" : ""}`}
       />
 
+      <p className="mt-1 text-xs font-mono tracking-wider text-muted-foreground" aria-hidden="true">Formato: 000.000.000-00</p>
       <div id={`${id}-ajuda`} aria-live="polite">
         {erro ? (
           <p className="mt-1 text-xs text-destructive">{erro}</p>

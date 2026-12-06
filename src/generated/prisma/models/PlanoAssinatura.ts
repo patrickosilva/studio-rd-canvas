@@ -49,6 +49,8 @@ export type PlanoAssinaturaMinAggregateOutputType = {
   duracaoMeses: number | null
   duracaoDias: number | null
   ativo: boolean | null
+  permiteRecorrencia: boolean | null
+  linkRecorrencia: string | null
   providerPlanId: string | null
   criadoEm: Date | null
   atualizadoEm: Date | null
@@ -63,6 +65,8 @@ export type PlanoAssinaturaMaxAggregateOutputType = {
   duracaoMeses: number | null
   duracaoDias: number | null
   ativo: boolean | null
+  permiteRecorrencia: boolean | null
+  linkRecorrencia: string | null
   providerPlanId: string | null
   criadoEm: Date | null
   atualizadoEm: Date | null
@@ -77,6 +81,8 @@ export type PlanoAssinaturaCountAggregateOutputType = {
   duracaoMeses: number
   duracaoDias: number
   ativo: number
+  permiteRecorrencia: number
+  linkRecorrencia: number
   providerPlanId: number
   criadoEm: number
   atualizadoEm: number
@@ -107,6 +113,8 @@ export type PlanoAssinaturaMinAggregateInputType = {
   duracaoMeses?: true
   duracaoDias?: true
   ativo?: true
+  permiteRecorrencia?: true
+  linkRecorrencia?: true
   providerPlanId?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -121,6 +129,8 @@ export type PlanoAssinaturaMaxAggregateInputType = {
   duracaoMeses?: true
   duracaoDias?: true
   ativo?: true
+  permiteRecorrencia?: true
+  linkRecorrencia?: true
   providerPlanId?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -135,6 +145,8 @@ export type PlanoAssinaturaCountAggregateInputType = {
   duracaoMeses?: true
   duracaoDias?: true
   ativo?: true
+  permiteRecorrencia?: true
+  linkRecorrencia?: true
   providerPlanId?: true
   criadoEm?: true
   atualizadoEm?: true
@@ -236,6 +248,8 @@ export type PlanoAssinaturaGroupByOutputType = {
   duracaoMeses: number
   duracaoDias: number
   ativo: boolean
+  permiteRecorrencia: boolean
+  linkRecorrencia: string | null
   providerPlanId: string | null
   criadoEm: Date
   atualizadoEm: Date
@@ -273,6 +287,8 @@ export type PlanoAssinaturaWhereInput = {
   duracaoMeses?: Prisma.IntFilter<"PlanoAssinatura"> | number
   duracaoDias?: Prisma.IntFilter<"PlanoAssinatura"> | number
   ativo?: Prisma.BoolFilter<"PlanoAssinatura"> | boolean
+  permiteRecorrencia?: Prisma.BoolFilter<"PlanoAssinatura"> | boolean
+  linkRecorrencia?: Prisma.StringNullableFilter<"PlanoAssinatura"> | string | null
   providerPlanId?: Prisma.StringNullableFilter<"PlanoAssinatura"> | string | null
   criadoEm?: Prisma.DateTimeFilter<"PlanoAssinatura"> | Date | string
   atualizadoEm?: Prisma.DateTimeFilter<"PlanoAssinatura"> | Date | string
@@ -290,6 +306,8 @@ export type PlanoAssinaturaOrderByWithRelationInput = {
   duracaoMeses?: Prisma.SortOrder
   duracaoDias?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
+  permiteRecorrencia?: Prisma.SortOrder
+  linkRecorrencia?: Prisma.SortOrderInput | Prisma.SortOrder
   providerPlanId?: Prisma.SortOrderInput | Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -310,6 +328,8 @@ export type PlanoAssinaturaWhereUniqueInput = Prisma.AtLeast<{
   duracaoMeses?: Prisma.IntFilter<"PlanoAssinatura"> | number
   duracaoDias?: Prisma.IntFilter<"PlanoAssinatura"> | number
   ativo?: Prisma.BoolFilter<"PlanoAssinatura"> | boolean
+  permiteRecorrencia?: Prisma.BoolFilter<"PlanoAssinatura"> | boolean
+  linkRecorrencia?: Prisma.StringNullableFilter<"PlanoAssinatura"> | string | null
   providerPlanId?: Prisma.StringNullableFilter<"PlanoAssinatura"> | string | null
   criadoEm?: Prisma.DateTimeFilter<"PlanoAssinatura"> | Date | string
   atualizadoEm?: Prisma.DateTimeFilter<"PlanoAssinatura"> | Date | string
@@ -327,6 +347,8 @@ export type PlanoAssinaturaOrderByWithAggregationInput = {
   duracaoMeses?: Prisma.SortOrder
   duracaoDias?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
+  permiteRecorrencia?: Prisma.SortOrder
+  linkRecorrencia?: Prisma.SortOrderInput | Prisma.SortOrder
   providerPlanId?: Prisma.SortOrderInput | Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -349,6 +371,8 @@ export type PlanoAssinaturaScalarWhereWithAggregatesInput = {
   duracaoMeses?: Prisma.IntWithAggregatesFilter<"PlanoAssinatura"> | number
   duracaoDias?: Prisma.IntWithAggregatesFilter<"PlanoAssinatura"> | number
   ativo?: Prisma.BoolWithAggregatesFilter<"PlanoAssinatura"> | boolean
+  permiteRecorrencia?: Prisma.BoolWithAggregatesFilter<"PlanoAssinatura"> | boolean
+  linkRecorrencia?: Prisma.StringNullableWithAggregatesFilter<"PlanoAssinatura"> | string | null
   providerPlanId?: Prisma.StringNullableWithAggregatesFilter<"PlanoAssinatura"> | string | null
   criadoEm?: Prisma.DateTimeWithAggregatesFilter<"PlanoAssinatura"> | Date | string
   atualizadoEm?: Prisma.DateTimeWithAggregatesFilter<"PlanoAssinatura"> | Date | string
@@ -363,6 +387,8 @@ export type PlanoAssinaturaCreateInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -380,6 +406,8 @@ export type PlanoAssinaturaUncheckedCreateInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -397,6 +425,8 @@ export type PlanoAssinaturaUpdateInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -414,6 +444,8 @@ export type PlanoAssinaturaUncheckedUpdateInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -431,6 +463,8 @@ export type PlanoAssinaturaCreateManyInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -445,6 +479,8 @@ export type PlanoAssinaturaUpdateManyMutationInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -459,6 +495,8 @@ export type PlanoAssinaturaUncheckedUpdateManyInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -473,6 +511,8 @@ export type PlanoAssinaturaCountOrderByAggregateInput = {
   duracaoMeses?: Prisma.SortOrder
   duracaoDias?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
+  permiteRecorrencia?: Prisma.SortOrder
+  linkRecorrencia?: Prisma.SortOrder
   providerPlanId?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -494,6 +534,8 @@ export type PlanoAssinaturaMaxOrderByAggregateInput = {
   duracaoMeses?: Prisma.SortOrder
   duracaoDias?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
+  permiteRecorrencia?: Prisma.SortOrder
+  linkRecorrencia?: Prisma.SortOrder
   providerPlanId?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -508,6 +550,8 @@ export type PlanoAssinaturaMinOrderByAggregateInput = {
   duracaoMeses?: Prisma.SortOrder
   duracaoDias?: Prisma.SortOrder
   ativo?: Prisma.SortOrder
+  permiteRecorrencia?: Prisma.SortOrder
+  linkRecorrencia?: Prisma.SortOrder
   providerPlanId?: Prisma.SortOrder
   criadoEm?: Prisma.SortOrder
   atualizadoEm?: Prisma.SortOrder
@@ -583,6 +627,8 @@ export type PlanoAssinaturaCreateWithoutSolicitacoesInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -599,6 +645,8 @@ export type PlanoAssinaturaUncheckedCreateWithoutSolicitacoesInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -631,6 +679,8 @@ export type PlanoAssinaturaUpdateWithoutSolicitacoesInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -647,6 +697,8 @@ export type PlanoAssinaturaUncheckedUpdateWithoutSolicitacoesInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -663,6 +715,8 @@ export type PlanoAssinaturaCreateWithoutPedidosPagamentoInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -679,6 +733,8 @@ export type PlanoAssinaturaUncheckedCreateWithoutPedidosPagamentoInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -711,6 +767,8 @@ export type PlanoAssinaturaUpdateWithoutPedidosPagamentoInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -727,6 +785,8 @@ export type PlanoAssinaturaUncheckedUpdateWithoutPedidosPagamentoInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -743,6 +803,8 @@ export type PlanoAssinaturaCreateWithoutAssinaturasInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -759,6 +821,8 @@ export type PlanoAssinaturaUncheckedCreateWithoutAssinaturasInput = {
   duracaoMeses?: number
   duracaoDias?: number
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: string | null
   providerPlanId?: string | null
   criadoEm?: Date | string
   atualizadoEm?: Date | string
@@ -791,6 +855,8 @@ export type PlanoAssinaturaUpdateWithoutAssinaturasInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -807,6 +873,8 @@ export type PlanoAssinaturaUncheckedUpdateWithoutAssinaturasInput = {
   duracaoMeses?: Prisma.IntFieldUpdateOperationsInput | number
   duracaoDias?: Prisma.IntFieldUpdateOperationsInput | number
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  permiteRecorrencia?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  linkRecorrencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   providerPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -872,6 +940,8 @@ export type PlanoAssinaturaSelect<ExtArgs extends runtime.Types.Extensions.Inter
   duracaoMeses?: boolean
   duracaoDias?: boolean
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: boolean
   providerPlanId?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
@@ -890,6 +960,8 @@ export type PlanoAssinaturaSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   duracaoMeses?: boolean
   duracaoDias?: boolean
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: boolean
   providerPlanId?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
@@ -904,6 +976,8 @@ export type PlanoAssinaturaSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   duracaoMeses?: boolean
   duracaoDias?: boolean
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: boolean
   providerPlanId?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
@@ -918,12 +992,14 @@ export type PlanoAssinaturaSelectScalar = {
   duracaoMeses?: boolean
   duracaoDias?: boolean
   ativo?: boolean
+  permiteRecorrencia?: boolean
+  linkRecorrencia?: boolean
   providerPlanId?: boolean
   criadoEm?: boolean
   atualizadoEm?: boolean
 }
 
-export type PlanoAssinaturaOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "descricao" | "precoCentavos" | "cortesPorCiclo" | "duracaoMeses" | "duracaoDias" | "ativo" | "providerPlanId" | "criadoEm" | "atualizadoEm", ExtArgs["result"]["planoAssinatura"]>
+export type PlanoAssinaturaOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nome" | "descricao" | "precoCentavos" | "cortesPorCiclo" | "duracaoMeses" | "duracaoDias" | "ativo" | "permiteRecorrencia" | "linkRecorrencia" | "providerPlanId" | "criadoEm" | "atualizadoEm", ExtArgs["result"]["planoAssinatura"]>
 export type PlanoAssinaturaInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   assinaturas?: boolean | Prisma.PlanoAssinatura$assinaturasArgs<ExtArgs>
   solicitacoes?: boolean | Prisma.PlanoAssinatura$solicitacoesArgs<ExtArgs>
@@ -949,6 +1025,8 @@ export type $PlanoAssinaturaPayload<ExtArgs extends runtime.Types.Extensions.Int
     duracaoMeses: number
     duracaoDias: number
     ativo: boolean
+    permiteRecorrencia: boolean
+    linkRecorrencia: string | null
     providerPlanId: string | null
     criadoEm: Date
     atualizadoEm: Date
@@ -1386,6 +1464,8 @@ export interface PlanoAssinaturaFieldRefs {
   readonly duracaoMeses: Prisma.FieldRef<"PlanoAssinatura", 'Int'>
   readonly duracaoDias: Prisma.FieldRef<"PlanoAssinatura", 'Int'>
   readonly ativo: Prisma.FieldRef<"PlanoAssinatura", 'Boolean'>
+  readonly permiteRecorrencia: Prisma.FieldRef<"PlanoAssinatura", 'Boolean'>
+  readonly linkRecorrencia: Prisma.FieldRef<"PlanoAssinatura", 'String'>
   readonly providerPlanId: Prisma.FieldRef<"PlanoAssinatura", 'String'>
   readonly criadoEm: Prisma.FieldRef<"PlanoAssinatura", 'DateTime'>
   readonly atualizadoEm: Prisma.FieldRef<"PlanoAssinatura", 'DateTime'>

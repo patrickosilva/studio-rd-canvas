@@ -3598,6 +3598,8 @@ export const PlanoAssinaturaScalarFieldEnum = {
   duracaoMeses: 'duracaoMeses',
   duracaoDias: 'duracaoDias',
   ativo: 'ativo',
+  permiteRecorrencia: 'permiteRecorrencia',
+  linkRecorrencia: 'linkRecorrencia',
   providerPlanId: 'providerPlanId',
   criadoEm: 'criadoEm',
   atualizadoEm: 'atualizadoEm'
