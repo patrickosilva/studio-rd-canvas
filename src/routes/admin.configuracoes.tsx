@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Clock,
+  Pencil,
   Plus,
   Scissors,
   Trash2,
@@ -21,6 +22,7 @@ import {
   adminDefinirAgendamentoPublicoProfissional,
   adminDesativarProfissional,
   adminDesativarServico,
+  adminEditarServico,
   cadastrarServico,
   listarProfissionais,
   listarServicos,
@@ -177,6 +179,7 @@ function ConfiguracoesPage() {
   const carregarServicos = useServerFn(listarServicos);
   const carregarProfissionais = useServerFn(listarProfissionais);
   const criarServico = useServerFn(cadastrarServico);
+  const editarServico = useServerFn(adminEditarServico);
   const desativarServico = useServerFn(adminDesativarServico);
   const desativarProfissional = useServerFn(
     adminDesativarProfissional,
@@ -190,6 +193,8 @@ function ConfiguracoesPage() {
 
   const [carregando, setCarregando] = useState(true);
   const [salvandoServico, setSalvandoServico] = useState(false);
+  const [editandoServico, setEditandoServico] = useState<Servico | null>(null);
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
   const [removendoServicoId, setRemovendoServicoId] = useState("");
     const [removendoProfissionalId, setRemovendoProfissionalId] =
     useState("");
@@ -272,9 +277,37 @@ function ConfiguracoesPage() {
       setSalvandoServico(false);
     }
   }
+async function handleEditarServico(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editandoServico) return;
+    const form = new FormData(event.currentTarget);
+    setMensagemServico("");
+    setSalvandoEdicao(true);
+    try {
+      const resultado = await editarServico({ data: {
+        id: editandoServico.id,
+        nome: String(form.get("nome") ?? ""),
+        descricao: String(form.get("descricao") ?? ""),
+        duracaoMinutos: Number(form.get("duracaoMinutos") ?? 0),
+        precoCentavos: converterPrecoParaCentavos(String(form.get("preco") ?? "")),
+        ativo: true,
+      } });
+      setMensagemServico(resultado.mensagem);
+      if (resultado.sucesso) {
+        setEditandoServico(null);
+        await carregarDados();
+      }
+    } catch (error) {
+      console.error(error);
+      setMensagemServico("Falha ao editar serviço. Confira o servidor.");
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  }
+
 async function handleDesativarServico(servico: Servico) {
     const confirmar = window.confirm(
-      `Tem certeza que deseja excluir o serviço "${servico.nome}"? Ele ficará indisponível para novos agendamentos.`,
+      `Retirar este serviço das novas opções de agendamento "${servico.nome}"? Ele ficará indisponível para novos agendamentos.`,
     );
 
     if (!confirmar) {
@@ -303,7 +336,7 @@ async function handleDesativarServico(servico: Servico) {
     } catch (error) {
       console.error(error);
 
-      setMensagemServico("Não foi possível excluir o serviço.");
+      setMensagemServico("Não foi possível retirar o serviço.");
     } finally {
       setRemovendoServicoId("");
     }
@@ -496,6 +529,28 @@ async function handleDesativarServico(servico: Servico) {
             </Button>
           </form>
 
+
+          {editandoServico && (
+            <form onSubmit={handleEditarServico} className="mt-5 space-y-4 rounded-xl border border-gold/40 bg-background/50 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-display text-base">Editar serviço</h3>
+                <Button type="button" variant="outline" size="sm" onClick={() => setEditandoServico(null)}>Cancelar</Button>
+              </div>
+              <p className="text-xs text-muted-foreground">A edição vale para novos agendamentos. Os já realizados ou reservados mantêm as condições anteriores.</p>
+              <div className="space-y-2"><Label htmlFor="editarServicoNome">Nome</Label>
+                <Input id="editarServicoNome" name="nome" defaultValue={editandoServico.nome} required maxLength={80} /></div>
+              <div className="space-y-2"><Label htmlFor="editarServicoDescricao">Descrição</Label>
+                <Input id="editarServicoDescricao" name="descricao" defaultValue={editandoServico.descricao ?? ""} maxLength={500} /></div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor="editarServicoDuracao">Duração (minutos)</Label>
+                  <Input id="editarServicoDuracao" name="duracaoMinutos" type="number" min={10} max={480} defaultValue={editandoServico.duracaoMinutos} required /></div>
+                <div className="space-y-2"><Label htmlFor="editarServicoPreco">Preço (R$)</Label>
+                  <Input id="editarServicoPreco" name="preco" inputMode="decimal" defaultValue={(editandoServico.precoCentavos / 100).toFixed(2).replace(".", ",")} required /></div>
+              </div>
+              <Button type="submit" disabled={salvandoEdicao} className="w-full">{salvandoEdicao ? "Salvando..." : "Salvar nova versão"}</Button>
+            </form>
+          )}
+
           <div className="mt-8 border-t border-border pt-6">
             <h3 className="mb-4 text-sm font-medium">
               Serviços cadastrados
@@ -535,6 +590,12 @@ async function handleDesativarServico(servico: Servico) {
                         </span>
 
                         {servico.ativo && (
+                          <Button type="button" variant="outline" size="sm"
+                            onClick={() => { setMensagemServico(""); setEditandoServico(servico); }}>
+                            <Pencil className="mr-2 h-4 w-4" />Editar
+                          </Button>
+                        )}
+                        {servico.ativo && (
                           <Button
                             type="button"
                             variant="outline"
@@ -545,8 +606,8 @@ async function handleDesativarServico(servico: Servico) {
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
                             {removendoServicoId === servico.id
-                              ? "Excluindo..."
-                              : "Excluir"}
+                              ? "Retirando..."
+                              : "Retirar"}
                           </Button>
                         )}
                       </div>

@@ -157,35 +157,15 @@ export const cadastrarServico = createServerFn({
   .validator(servicoSchema)
   .handler(async ({ data }) => {
     await exigirDonoCatalogo();
-
     const prisma = await getPrisma();
-
-    const servicoExistente = await prisma.servico.findFirst({
-      where: {
-        nome: {
-          equals: data.nome,
-          mode: "insensitive",
-        },
-      },
-      select: {
-        id: true,
-        nome: true,
-        ativo: true,
-      },
+    const ativo = await prisma.servico.findFirst({
+      where: { ativo: true, nome: { equals: data.nome, mode: "insensitive" } },
+      select: { id: true },
     });
+    if (ativo) return { sucesso: false, mensagem: "Já existe um serviço ativo com este nome." };
 
-    if (servicoExistente?.ativo) {
-      return {
-        sucesso: false,
-        mensagem: "Já existe um serviço ativo com esse nome.",
-      };
-    }
-
-    if (servicoExistente && !servicoExistente.ativo) {
-      await prisma.servico.update({
-        where: {
-          id: servicoExistente.id,
-        },
+    try {
+      await prisma.servico.create({
         data: {
           nome: data.nome,
           descricao: data.descricao?.trim() || null,
@@ -194,27 +174,13 @@ export const cadastrarServico = createServerFn({
           ativo: true,
         },
       });
-
-      return {
-        sucesso: true,
-        mensagem: `Serviço "${data.nome}" foi reativado com sucesso.`,
-      };
+      return { sucesso: true, mensagem: "Serviço cadastrado com sucesso." };
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        return { sucesso: false, mensagem: "Já existe um serviço ativo com este nome." };
+      }
+      throw error;
     }
-
-    await prisma.servico.create({
-      data: {
-        nome: data.nome,
-        descricao: data.descricao?.trim() || null,
-        duracaoMinutos: data.duracaoMinutos,
-        precoCentavos: data.precoCentavos,
-        ativo: true,
-      },
-    });
-
-    return {
-      sucesso: true,
-      mensagem: "Serviço cadastrado com sucesso.",
-    };
   });
 
 export const listarProfissionais = createServerFn({
@@ -482,76 +448,93 @@ export const adminAtualizarFotoProfissional = createServerFn({
     };
   });
 
-export const adminDesativarServico = createServerFn({
-  method: "POST",
-})
+/**
+ * Edição por versionamento: cada agendamento anterior continua apontando ao
+ * serviço original, inclusive os agendamentos futuros já reservados.
+ * A nova versão fica ativa para novas reservas.
+ */
+export const adminEditarServico = createServerFn({ method: "POST" })
+  .validator(servicoSchema.extend({ id: z.string().trim().min(1) }))
+  .handler(async ({ data }) => {
+    const dono = await exigirDonoCatalogo();
+    const prisma = await getPrisma();
+    try {
+      return await prisma.$transaction(async (tx) => {
+        // Evita duas edições simultâneas do mesmo serviço.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`servico:${data.id}`}))`;
+        const anterior = await tx.servico.findUnique({
+          where: { id: data.id },
+          include: {
+            cupons: { select: { cupomId: true } },
+            regrasComissao: {
+              where: { chaveAtiva: { not: null } },
+              select: { profissionalId: true, tipoItem: true, percentualBps: true },
+            },
+          },
+        });
+        if (!anterior || !anterior.ativo) {
+          return { sucesso: false, mensagem: "Serviço indisponível. Atualize a página." };
+        }
+        const duplicado = await tx.servico.findFirst({
+          where: { id: { not: anterior.id }, ativo: true, nome: { equals: data.nome, mode: "insensitive" } },
+          select: { id: true },
+        });
+        if (duplicado) return { sucesso: false, mensagem: "Já existe outro serviço ativo com esse nome." };
+
+        // Atualizar o antigo somente quanto à disponibilidade, preservando nome,
+        // preço, descrição, duração e relações dos agendamentos anteriores.
+        await tx.servico.update({ where: { id: anterior.id }, data: { ativo: false } });
+        const novo = await tx.servico.create({
+          data: {
+            nome: data.nome,
+            descricao: data.descricao?.trim() || null,
+            duracaoMinutos: data.duracaoMinutos,
+            precoCentavos: data.precoCentavos,
+            custoVariavelCentavos: anterior.custoVariavelCentavos,
+            ativo: true,
+            cupons: anterior.cupons.length ? {
+              create: anterior.cupons.map((item) => ({ cupomId: item.cupomId })),
+            } : undefined,
+          },
+        });
+        // Replicar regras especiais para novos atendimentos SEM encerrar as
+        // antigas: reservas anteriores ainda podem ser concluídas.
+        for (const regra of anterior.regrasComissao) {
+          await tx.regraComissao.create({
+            data: {
+              profissionalId: regra.profissionalId,
+              tipoItem: regra.tipoItem,
+              servicoId: novo.id,
+              percentualBps: regra.percentualBps,
+              vigenteDesde: new Date(),
+              chaveAtiva: `${regra.profissionalId}:${regra.tipoItem}:${novo.id}`,
+              criadoPorUsuarioId: dono.id,
+            },
+          });
+        }
+        return { sucesso: true, mensagem: `Serviço "${novo.nome}" atualizado. Agendamentos existentes preservados.` };
+      }, { isolationLevel: "Serializable", timeout: 15000 });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        return { sucesso: false, mensagem: "Já existe um serviço ativo com este nome. Atualize a lista." };
+      }
+      throw error;
+    }
+  });
+
+export const adminDesativarServico = createServerFn({ method: "POST" })
   .validator(desativarItemCatalogoSchema)
   .handler(async ({ data }) => {
     await exigirDonoCatalogo();
-
     const prisma = await getPrisma();
-
     const servico = await prisma.servico.findUnique({
-      where: {
-        id: data.id,
-      },
-      select: {
-        id: true,
-        nome: true,
-        ativo: true,
-      },
+      where: { id: data.id }, select: { id: true, nome: true, ativo: true },
     });
-
-    if (!servico) {
-      return {
-        sucesso: false,
-        mensagem: "Serviço não encontrado.",
-      };
-    }
-
-    if (!servico.ativo) {
-      return {
-        sucesso: false,
-        mensagem: "Esse serviço já está desativado.",
-      };
-    }
-
-    const agendamentoFuturo = await prisma.agendamento.findFirst({
-      where: {
-        servicoId: servico.id,
-        status: {
-          in: ["SOLICITADO", "CONFIRMADO"],
-        },
-        inicio: {
-          gte: new Date(),
-        },
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    if (agendamentoFuturo) {
-      return {
-        sucesso: false,
-        mensagem:
-          "Não é possível excluir este serviço porque existem agendamentos futuros solicitados ou confirmados.",
-      };
-    }
-
-    await prisma.servico.update({
-      where: {
-        id: servico.id,
-      },
-      data: {
-        ativo: false,
-      },
-    });
-
-    return {
-      sucesso: true,
-      mensagem: `Serviço "${servico.nome}" desativado com sucesso.`,
-    };
+    if (!servico) return { sucesso: false, mensagem: "Serviço não encontrado." };
+    if (!servico.ativo) return { sucesso: false, mensagem: "Serviço já retirado do catálogo." };
+    // Soft delete: não excluir fisicamente ou cancelar reservas existentes.
+    await prisma.servico.update({ where: { id: servico.id }, data: { ativo: false } });
+    return { sucesso: true, mensagem: `Serviço "${servico.nome}" retirado das novas opções. Reservas anteriores permanecem válidas.` };
   });
 
 export const adminDesativarProfissional = createServerFn({

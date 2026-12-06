@@ -278,10 +278,10 @@ export type ServicoOrderByWithRelationInput = {
 
 export type ServicoWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  nome?: string
   AND?: Prisma.ServicoWhereInput | Prisma.ServicoWhereInput[]
   OR?: Prisma.ServicoWhereInput[]
   NOT?: Prisma.ServicoWhereInput | Prisma.ServicoWhereInput[]
+  nome?: Prisma.StringFilter<"Servico"> | string
   descricao?: Prisma.StringNullableFilter<"Servico"> | string | null
   duracaoMinutos?: Prisma.IntFilter<"Servico"> | number
   precoCentavos?: Prisma.IntFilter<"Servico"> | number
@@ -292,7 +292,7 @@ export type ServicoWhereUniqueInput = Prisma.AtLeast<{
   agendamentos?: Prisma.AgendamentoListRelationFilter
   cupons?: Prisma.CupomServicoListRelationFilter
   regrasComissao?: Prisma.RegraComissaoListRelationFilter
-}, "id" | "nome">
+}, "id">
 
 export type ServicoOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
