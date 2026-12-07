@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   CalendarCheck,
@@ -46,6 +46,12 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { AvisoIdentificacaoPendente } from "@/components/agenda/AvisoIdentificacaoPendente";
+import { SeletorAgendaProfissional } from "@/components/agenda/SeletorAgendaProfissional";
+import {
+  type AgendaProfissional,
+  VISAO_GERAL,
+  resolverAgendaSelecionada,
+} from "@/lib/agenda-selecao";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   useInvalidarOcupacaoAgenda,
@@ -59,6 +65,7 @@ import {
   funcionarioRecusarAgendamento,
   listarIndisponibilidadesAgenda,
   operacionalRemarcarAgendamento,
+  operacionalListarAgendasProfissionais,
   funcionarioListarDadosParaAgendarCliente,
 } from "@/lib/api/agendamento.functions";
 import {
@@ -66,9 +73,21 @@ import {
   calcularJanelaDaEscala,
   criarIntervalo,
   distribuirEmColunas,
+  minutosNoDiaSaoPaulo,
 } from "@/lib/agenda-linha-do-tempo";
 
 export const Route = createFileRoute("/funcionario/solicitacoes")({
+  // Agenda aberta pelo administrador (id do profissional ou "geral").
+  // Fica na URL para sobreviver à navegação e ao recarregamento.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { profissional?: string } => ({
+    profissional:
+      typeof search.profissional === "string" && search.profissional
+        ? search.profissional
+        : undefined,
+  }),
+
   component: SolicitacoesPage,
 
   head: () => ({
@@ -79,6 +98,8 @@ export const Route = createFileRoute("/funcionario/solicitacoes")({
     ],
   }),
 });
+
+const rootRoute = getRouteApi("__root__");
 
 type Solicitacao = {
   id: string;
@@ -314,12 +335,69 @@ function SolicitacoesPage() {
     listarIndisponibilidadesAgenda,
   );
 
-  const isMobile = useIsMobile();
-
-  const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>(
-    [],
+  const carregarAgendas = useServerFn(
+    operacionalListarAgendasProfissionais,
   );
-  const [carregando, setCarregando] = useState(true);
+
+  const isMobile = useIsMobile();
+  const { usuario } = rootRoute.useRouteContext();
+  const { profissional: agendaPedida } = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  // Agendas que o operador pode abrir: o administrador alterna entre os
+  // profissionais; o barbeiro recebe só a própria (sem seletor).
+  const [agendas, setAgendas] = useState<AgendaProfissional[]>([]);
+  const [podeAlternarAgenda, setPodeAlternarAgenda] = useState(false);
+  const [estadoAgendas, setEstadoAgendas] = useState<
+    "carregando" | "pronto" | "erro"
+  >("carregando");
+
+  const agendaSelecionada =
+    estadoAgendas === "pronto"
+      ? resolverAgendaSelecionada(agendas, agendaPedida, podeAlternarAgenda)
+      : null;
+
+  const agendaAtual =
+    agendas.find((agenda) => agenda.id === agendaSelecionada) ?? null;
+  const visaoGeral =
+    agendaSelecionada === VISAO_GERAL || estadoAgendas === "erro";
+
+  // Filtro enviado ao servidor. `null` enquanto as agendas carregam, para
+  // nunca exibir a visão consolidada antes da agenda escolhida.
+  const filtroAgenda: string | null =
+    estadoAgendas === "carregando"
+      ? null
+      : visaoGeral
+        ? VISAO_GERAL
+        : (agendaSelecionada ?? VISAO_GERAL);
+
+  function selecionarAgenda(valor: string) {
+    if (valor === agendaSelecionada) {
+      return;
+    }
+
+    void navigate({
+      search: { profissional: valor },
+      replace: true,
+    });
+  }
+
+  // Agendamentos carregados junto com a agenda (filtro) que os gerou: só
+  // são exibidos se corresponderem à agenda selecionada agora, então a
+  // troca de profissional nunca mostra, nem por um instante, a anterior.
+  const [dadosAgenda, setDadosAgenda] = useState<{
+    filtro: string;
+    itens: Solicitacao[];
+  } | null>(null);
+  const [carregandoConsulta, setCarregando] = useState(true);
+
+  const dadosDaAgendaAtual =
+    dadosAgenda !== null && dadosAgenda.filtro === filtroAgenda;
+  const solicitacoes = useMemo(
+    () => (dadosDaAgendaAtual && dadosAgenda ? dadosAgenda.itens : []),
+    [dadosDaAgendaAtual, dadosAgenda],
+  );
+  const carregando = carregandoConsulta || !dadosDaAgendaAtual;
   const [processandoId, setProcessandoId] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
@@ -400,9 +478,20 @@ function SolicitacoesPage() {
   // semana recarrega a semana atual, e não a capturada no clique.
   const semanaAtualRef = useRef("");
 
+  // Agenda exibida agora (mesma ideia da semana): uma ação concluída depois
+  // de trocar de profissional recarrega a agenda nova, não a anterior.
+  const filtroAtualRef = useRef<string | null>(null);
+
   // Busca só a semana exibida (seletor de dias + linha do tempo),
   // com concluídos; o histórico fica acessível navegando pelas semanas.
-  async function carregarAgendamentos(semana = semanaAtualRef.current) {
+  async function carregarAgendamentos(
+    semana = semanaAtualRef.current,
+    filtro = filtroAtualRef.current,
+  ) {
+    if (filtro === null) {
+      return;
+    }
+
     const consulta = ++ultimaConsultaRef.current;
 
     setCarregando(true);
@@ -413,11 +502,12 @@ function SolicitacoesPage() {
         data: {
           inicio: semana,
           fim: formatarDataInput(adicionarDias(criarDataLocal(semana), 7)),
+          profissionalId: filtro === VISAO_GERAL ? undefined : filtro,
         },
       });
 
       if (consulta === ultimaConsultaRef.current) {
-        setSolicitacoes(resposta);
+        setDadosAgenda({ filtro, itens: resposta });
       }
     } catch (error) {
       console.error(error);
@@ -452,6 +542,34 @@ function SolicitacoesPage() {
     void carregarServicos();
   }, []);
 
+  useEffect(() => {
+    let cancelado = false;
+
+    carregarAgendas()
+      .then((resposta) => {
+        if (cancelado) {
+          return;
+        }
+
+        setAgendas(resposta.agendas);
+        setPodeAlternarAgenda(resposta.podeAlternar);
+        setEstadoAgendas("pronto");
+      })
+      .catch((error) => {
+        console.error(error);
+
+        // Sem a lista, a agenda continua utilizável como antes (o servidor
+        // segue restringindo o barbeiro à própria agenda).
+        if (!cancelado) {
+          setEstadoAgendas("erro");
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
   const inicioSemana = useMemo(
     () => obterInicioDaSemana(dataSelecionada),
     [dataSelecionada],
@@ -460,9 +578,52 @@ function SolicitacoesPage() {
   const chaveSemana = formatarDataInput(inicioSemana);
 
   useEffect(() => {
+    const trocouAgenda = filtroAtualRef.current !== filtroAgenda;
+
     semanaAtualRef.current = chaveSemana;
-    void carregarAgendamentos(chaveSemana);
-  }, [chaveSemana]);
+    filtroAtualRef.current = filtroAgenda;
+
+    if (trocouAgenda) {
+      // Nada da agenda anterior fica na tela enquanto a nova carrega.
+      ultimaConsultaRef.current += 1;
+      setDadosAgenda(null);
+      setAgendamentoAbertoId(null);
+      setCarregando(true);
+    }
+
+    void carregarAgendamentos(chaveSemana, filtroAgenda);
+  }, [chaveSemana, filtroAgenda]);
+
+  // Bloqueios (do profissional e gerais da barbearia) do dia exibido.
+  // Só na agenda individual: na visão geral não há um único profissional.
+  const profissionalDaLinhaDoTempo = visaoGeral
+    ? null
+    : (agendaAtual?.id ?? null);
+
+  const ocupacaoDia = useOcupacaoAgenda<IndisponibilidadeAgenda>({
+    escopo: "autenticada",
+    profissionalId: profissionalDaLinhaDoTempo,
+    data: formatarDataInput(dataSelecionada),
+    buscar: async (profissionalId, data) => {
+      const resultado = await buscarIndisponibilidades({
+        data: { profissionalId, data },
+      });
+
+      if (!resultado.sucesso) {
+        throw new Error(resultado.mensagem);
+      }
+
+      return resultado.intervalos;
+    },
+  });
+
+  const bloqueiosDoDia = useMemo(
+    () =>
+      ocupacaoDia.intervalos.filter(
+        (intervalo) => intervalo.tipo === "BLOQUEIO",
+      ),
+    [ocupacaoDia.intervalos],
+  );
 
   const diasDaSemana = useMemo(
     () =>
@@ -1009,14 +1170,21 @@ function SolicitacoesPage() {
           </Badge>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Agenda
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
+                {visaoGeral && podeAlternarAgenda
+                  ? "Agenda · Visão geral"
+                  : agendaAtual
+                    ? `Agenda de ${agendaAtual.nome}`
+                    : "Agenda"}
               </h1>
 
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Navegue pelos dias, confirme pedidos e conclua
-                atendimentos direto pelo celular.
+                {visaoGeral && podeAlternarAgenda
+                  ? "Todos os profissionais na mesma linha do tempo. Para operar uma agenda, selecione o profissional."
+                  : agendaAtual?.agendaInterna
+                    ? "Agenda interna da conta administrativa. Não aparece no agendamento online dos clientes."
+                    : "Navegue pelos dias, confirme pedidos e conclua atendimentos direto pelo celular."}
               </p>
             </div>
 
@@ -1024,7 +1192,10 @@ function SolicitacoesPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => void carregarDados()}
+                onClick={() => {
+                  void carregarDados();
+                  void ocupacaoDia.recarregar();
+                }}
                 disabled={carregando}
                 className="h-11 w-full rounded-xl sm:w-auto"
               >
@@ -1092,6 +1263,34 @@ function SolicitacoesPage() {
             </Button>
           </div>
         )}
+
+        {podeAlternarAgenda && (
+          <SeletorAgendaProfissional
+            agendas={agendas}
+            selecionada={agendaSelecionada}
+            onSelecionar={selecionarAgenda}
+          />
+        )}
+
+        {estadoAgendas === "carregando" && usuario?.papel === "DONO" && (
+          <SeletorAgendaProfissional
+            agendas={[]}
+            selecionada={null}
+            onSelecionar={() => undefined}
+            carregando
+          />
+        )}
+
+        {estadoAgendas === "erro" && (
+          <div
+            role="status"
+            className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-muted-foreground"
+          >
+            Não foi possível carregar a lista de agendas. Exibindo a agenda
+            sem separação por profissional.
+          </div>
+        )}
+
         <SeletorDeDias
           dias={diasDaSemana}
           dataSelecionada={dataSelecionada}
@@ -1152,6 +1351,9 @@ function SolicitacoesPage() {
               funcionamento={
                 funcionamentoPorDia[dataSelecionada.getDay()] ?? null
               }
+              bloqueios={bloqueiosDoDia}
+              dia={formatarDataInput(dataSelecionada)}
+              mostrarProfissional={visaoGeral && podeAlternarAgenda}
               onAbrir={abrirDetalhes}
             />
           )}
@@ -1748,10 +1950,17 @@ function SeletorDeDias({
 function LinhaDoTempoDia({
   agendamentos,
   funcionamento,
+  bloqueios,
+  dia,
+  mostrarProfissional,
   onAbrir,
 }: {
   agendamentos: Solicitacao[];
   funcionamento: { abre: string; fecha: string } | null;
+  bloqueios: IndisponibilidadeAgenda[];
+  // Dia exibido (AAAA-MM-DD), para recortar bloqueios de vários dias.
+  dia: string;
+  mostrarProfissional: boolean;
   onAbrir: (agendamentoId: string) => void;
 }) {
   const intervalos = useMemo(
@@ -1804,6 +2013,30 @@ function LinhaDoTempoDia({
           { inicio: fechamentoMinutos, fim: janela.fimMinutos },
         ].filter((periodo) => periodo.fim > periodo.inicio);
 
+  // Bloqueios recortados ao dia e à escala exibida (um bloqueio de vários
+  // dias ocupa o dia inteiro, sem esticar a escala).
+  const faixasBloqueio = bloqueios
+    .map((bloqueio) => {
+      const inicio =
+        formatarDataInputSaoPaulo(bloqueio.inicio) < dia
+          ? 0
+          : minutosNoDiaSaoPaulo(bloqueio.inicio);
+      const fim =
+        formatarDataInputSaoPaulo(bloqueio.fim) > dia
+          ? 24 * 60
+          : minutosNoDiaSaoPaulo(bloqueio.fim);
+
+      return {
+        id: bloqueio.id,
+        motivo: bloqueio.motivo,
+        inicio: Math.max(inicio, janela.inicioMinutos),
+        fim: Math.min(fim, janela.fimMinutos),
+        inicioReal: inicio,
+        fimReal: fim,
+      };
+    })
+    .filter((faixa) => faixa.fim > faixa.inicio);
+
   return (
     <div className="px-3 py-5 sm:px-5">
       <div className="flex" style={{ height: alturaTotal }}>
@@ -1852,6 +2085,34 @@ function LinhaDoTempoDia({
             />
           ))}
 
+          {faixasBloqueio.map((faixa) => {
+            const descricao = `Bloqueio ${formatarMinutosComoHora(
+              Math.min(faixa.inicioReal, 24 * 60 - 1),
+            )} – ${
+              faixa.fimReal >= 24 * 60
+                ? "fim do dia"
+                : formatarMinutosComoHora(faixa.fimReal)
+            }${faixa.motivo ? ` · ${faixa.motivo}` : ""}`;
+
+            return (
+              <div
+                key={faixa.id}
+                role="note"
+                title={descricao}
+                aria-label={descricao}
+                className="absolute inset-x-0 overflow-hidden border-y border-destructive/30 bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--destructive)_14%,transparent)_0_6px,transparent_6px_12px)]"
+                style={{
+                  top: paraPixels(faixa.inicio),
+                  height: (faixa.fim - faixa.inicio) * PIXELS_POR_MINUTO,
+                }}
+              >
+                <span className="absolute left-2 top-1 max-w-[calc(100%-1rem)] text-[10px] font-medium uppercase leading-4 tracking-wide text-destructive/80 [overflow-wrap:anywhere]">
+                  {descricao}
+                </span>
+              </div>
+            );
+          })}
+
           {agendamentos.map((agendamento, indice) => {
             const intervalo = intervalos[indice];
             const posicao = colunas.get(agendamento.id) ?? {
@@ -1870,6 +2131,7 @@ function LinhaDoTempoDia({
                 }
                 coluna={posicao.coluna}
                 totalColunas={posicao.totalColunas}
+                mostrarProfissional={mostrarProfissional}
                 onClick={() => onAbrir(agendamento.id)}
               />
             );
@@ -1892,6 +2154,7 @@ function BlocoAgendamento({
   altura,
   coluna,
   totalColunas,
+  mostrarProfissional,
   onClick,
 }: {
   agendamento: Solicitacao;
@@ -1899,6 +2162,8 @@ function BlocoAgendamento({
   altura: number;
   coluna: number;
   totalColunas: number;
+  // Visão geral: identifica de quem é o atendimento.
+  mostrarProfissional: boolean;
   onClick: () => void;
 }) {
   const horario = `${formatarHora(agendamento.inicio)} – ${formatarHora(
@@ -1906,6 +2171,8 @@ function BlocoAgendamento({
   )}`;
   const resumo = `${horario} · ${agendamento.cliente.nome} · ${
     agendamento.servico.nome
+  }${
+    mostrarProfissional ? ` · ${agendamento.profissional.nome}` : ""
   } · ${traduzirStatus(agendamento.status)}`;
   const compacto = altura < 64;
 
@@ -1967,6 +2234,8 @@ function BlocoAgendamento({
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {agendamento.servico.nome}
+                  {mostrarProfissional &&
+                    ` · ${agendamento.profissional.nome}`}
                 </p>
               </div>
 

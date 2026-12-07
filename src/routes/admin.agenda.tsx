@@ -19,6 +19,12 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
+import { SeletorAgendaProfissional } from "@/components/agenda/SeletorAgendaProfissional";
+import {
+  type AgendaProfissional,
+  VISAO_GERAL,
+  resolverAgendaSelecionada,
+} from "@/lib/agenda-selecao";
 import {
   useInvalidarOcupacaoAgenda,
   useOcupacaoAgenda,
@@ -26,10 +32,22 @@ import {
 import {
   adminListarAgenda,
   listarIndisponibilidadesAgenda,
+  operacionalListarAgendasProfissionais,
   operacionalRemarcarAgendamento,
 } from "@/lib/api/agendamento.functions";
 
 export const Route = createFileRoute("/admin/agenda")({
+  // Agenda escolhida (id do profissional ou "geral"), compartilhada com a
+  // agenda operacional pelo mesmo parâmetro.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { profissional?: string } => ({
+    profissional:
+      typeof search.profissional === "string" && search.profissional
+        ? search.profissional
+        : undefined,
+  }),
+
   component: AdminAgendaPage,
 });
 
@@ -346,10 +364,56 @@ function AdminAgendaPage() {
   const remarcarAgendamento = useServerFn(
     operacionalRemarcarAgendamento,
   );
-
-  const [agendamentos, setAgendamentos] = useState<AgendamentoAdmin[]>(
-    [],
+  const carregarAgendas = useServerFn(
+    operacionalListarAgendasProfissionais,
   );
+
+  const { profissional: agendaPedida } = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  const [agendas, setAgendas] = useState<AgendaProfissional[]>([]);
+  const [estadoAgendas, setEstadoAgendas] = useState<
+    "carregando" | "pronto" | "erro"
+  >("carregando");
+
+  // Sem a lista de agendas (erro), a tela continua como visão geral.
+  const agendaSelecionada =
+    estadoAgendas === "pronto"
+      ? resolverAgendaSelecionada(agendas, agendaPedida, true)
+      : estadoAgendas === "erro"
+        ? VISAO_GERAL
+        : null;
+  const agendaAtual =
+    agendas.find((agenda) => agenda.id === agendaSelecionada) ?? null;
+
+  const [todosAgendamentos, setAgendamentos] = useState<
+    AgendamentoAdmin[]
+  >([]);
+
+  // A consulta administrativa traz todos os profissionais; aqui a tela
+  // mostra só a agenda escolhida (indicadores incluídos).
+  const agendamentos = useMemo(() => {
+    if (agendaSelecionada === null) {
+      return [];
+    }
+
+    if (agendaSelecionada === VISAO_GERAL) {
+      return todosAgendamentos;
+    }
+
+    return todosAgendamentos.filter(
+      (agendamento) => agendamento.profissional.id === agendaSelecionada,
+    );
+  }, [todosAgendamentos, agendaSelecionada]);
+
+  function selecionarAgenda(valor: string) {
+    if (valor === agendaSelecionada) {
+      return;
+    }
+
+    setLimiteAgendamentos(AGENDAMENTOS_INICIAIS);
+    void navigate({ search: { profissional: valor }, replace: true });
+  }
   const [limiteAgendamentos, setLimiteAgendamentos] = useState(
     AGENDAMENTOS_INICIAIS,
   );
@@ -408,7 +472,19 @@ function AdminAgendaPage() {
 
   useEffect(() => {
     void carregarDados();
+
+    carregarAgendas()
+      .then((resposta) => {
+        setAgendas(resposta.agendas);
+        setEstadoAgendas("pronto");
+      })
+      .catch((error) => {
+        console.error(error);
+        setEstadoAgendas("erro");
+      });
   }, []);
+
+  const carregandoTela = carregando || agendaSelecionada === null;
 
   const resumo = useMemo(() => {
     const solicitados = agendamentos.filter(
@@ -587,17 +663,41 @@ return {
   return (
     <div className="max-w-7xl p-8 lg:p-12">
       <PageHeader
-        title="Monitorar agenda"
-        subtitle="Acompanhe solicitações, confirmações, atendimentos concluídos e valores da operação."
+        title={
+          agendaSelecionada === VISAO_GERAL
+            ? "Monitorar agenda · Visão geral"
+            : agendaAtual
+              ? `Agenda de ${agendaAtual.nome}`
+              : "Monitorar agenda"
+        }
+        subtitle={
+          agendaSelecionada === VISAO_GERAL
+            ? "Todos os profissionais juntos: solicitações, confirmações, atendimentos concluídos e valores da operação."
+            : agendaAtual?.agendaInterna
+              ? "Agenda interna da conta administrativa (fora do agendamento online): solicitações, confirmações, concluídos e valores."
+              : "Solicitações, confirmações, atendimentos concluídos e valores deste profissional."
+        }
         actions={
           <Link
             to="/funcionario/solicitacoes"
+            search={
+              agendaSelecionada ? { profissional: agendaSelecionada } : {}
+            }
             className="inline-flex h-10 items-center rounded-full border border-border px-5 text-sm transition hover:bg-surface-elevated"
           >
             Ir para operação
           </Link>
         }
       />
+
+      <div className="mb-6">
+        <SeletorAgendaProfissional
+          agendas={agendas}
+          selecionada={agendaSelecionada}
+          onSelecionar={selecionarAgenda}
+          carregando={estadoAgendas === "carregando"}
+        />
+      </div>
 
       {erro && (
         <div
@@ -625,7 +725,7 @@ return {
           </div>
 
           <div className="mt-3 text-3xl font-display">
-            {carregando ? "..." : resumo.total}
+            {carregandoTela ? "..." : resumo.total}
           </div>
 
           <p className="mt-1 text-xs text-muted-foreground">
@@ -643,7 +743,7 @@ return {
           </div>
 
           <div className="mt-3 text-3xl font-display">
-            {carregando ? "..." : resumo.solicitados}
+            {carregandoTela ? "..." : resumo.solicitados}
           </div>
 
           <p className="mt-1 text-xs text-muted-foreground">
@@ -661,7 +761,7 @@ return {
           </div>
 
           <div className="mt-3 text-3xl font-display">
-            {carregando ? "..." : resumo.confirmados}
+            {carregandoTela ? "..." : resumo.confirmados}
           </div>
 
           <p className="mt-1 text-xs text-muted-foreground">
@@ -679,7 +779,7 @@ return {
           </div>
 
           <div className="mt-3 text-3xl font-display">
-            {carregando ? "..." : resumo.concluidos}
+            {carregandoTela ? "..." : resumo.concluidos}
           </div>
 
           <p className="mt-1 text-xs text-muted-foreground">
@@ -697,7 +797,7 @@ return {
           </div>
 
           <div className="mt-3 text-2xl font-display">
-            {carregando
+            {carregandoTela
               ? "..."
               : formatarMoeda(resumo.receitaPrevista)}
           </div>
@@ -708,7 +808,7 @@ return {
         </section>
       </div>
 
-      {carregando ? (
+      {carregandoTela ? (
         <section className="rounded-2xl border border-border bg-surface p-8">
           <p className="text-sm text-muted-foreground">
             Carregando agenda...
@@ -723,15 +823,16 @@ return {
           </h2>
 
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            Quando clientes solicitarem horários, eles aparecerão aqui para
-            acompanhamento administrativo.
+            {agendaAtual
+              ? `Quando houver agendamentos na agenda de ${agendaAtual.nome}, eles aparecerão aqui.`
+              : "Quando clientes solicitarem horários, eles aparecerão aqui para acompanhamento administrativo."}
           </p>
         </section>
       ) : (
         <section className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="border-b border-border px-6 py-4">
-            <h2 className="text-sm font-medium">
-              Agenda geral
+            <h2 className="text-sm font-medium [overflow-wrap:anywhere]">
+              {agendaAtual ? `Agenda de ${agendaAtual.nome}` : "Agenda geral"}
             </h2>
 
             <p className="mt-1 text-xs text-muted-foreground">

@@ -231,6 +231,10 @@ const listarSolicitacoesSchema = z
       .string()
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Data final inválida."),
+
+    // Agenda individual escolhida pelo administrador. Ignorado para
+    // FUNCIONARIO, que sempre recebe apenas a própria agenda.
+    profissionalId: z.string().trim().min(1).max(100).optional(),
   })
   .optional();
 
@@ -2017,10 +2021,12 @@ export const funcionarioListarSolicitacoes =
 
     return prisma.agendamento.findMany({
       where: {
+        // FUNCIONARIO: sempre a própria agenda, qualquer que seja o pedido.
+        // DONO: a agenda escolhida no seletor; sem escolha, a visão geral.
         profissionalId:
           operador.papel === "FUNCIONARIO"
             ? profissionalOperador?.id
-            : undefined,
+            : data?.profissionalId,
         status: {
           in: periodo
             ? ["SOLICITADO", "CONFIRMADO", "CONCLUIDO"]
@@ -4193,6 +4199,51 @@ export const operacionalConfirmarIdentificacaoAgendamento =
         mensagem: "Identidade confirmada para este agendamento.",
       };
     });
+
+/**
+ * Agendas que o operador pode abrir.
+ *
+ * - DONO: todos os profissionais ativos, inclusive a agenda interna da conta
+ *   administrativa (que continua fora do agendamento online, controlado por
+ *   `agendamentoPublico`). Novos profissionais aparecem automaticamente.
+ * - FUNCIONARIO: somente a própria agenda, sem seletor.
+ */
+export const operacionalListarAgendasProfissionais = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const operador = await exigirOperacional();
+  const podeAlternar = operador.papel === "DONO";
+
+  const profissionais = await prisma.profissional.findMany({
+    where: podeAlternar
+      ? { ativo: true }
+      : { usuarioId: operador.id },
+    orderBy: { nome: "asc" },
+    select: {
+      id: true,
+      nome: true,
+      fotoUrl: true,
+      agendamentoPublico: true,
+      usuario: { select: { papel: true } },
+    },
+  });
+
+  const agendas = profissionais.map((profissional) => ({
+    id: profissional.id,
+    nome: profissional.nome,
+    fotoUrl: profissional.fotoUrl,
+    agendamentoPublico: profissional.agendamentoPublico,
+    // Perfil operacional de uma conta administrativa (ex.: Studio RD).
+    agendaInterna: profissional.usuario?.papel === "DONO",
+  }));
+
+  // Barbeiros primeiro (ordem alfabética), agendas internas ao final.
+  agendas.sort(
+    (a, b) => Number(a.agendaInterna) - Number(b.agendaInterna),
+  );
+
+  return { podeAlternar, agendas };
+});
 
 export const adminListarAgenda = createServerFn({
   method: "GET",
