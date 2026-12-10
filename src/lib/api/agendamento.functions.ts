@@ -278,6 +278,8 @@ const concluirAgendamentoSchema = z.object({
     .max(500, "A observação é muito grande.")
     .optional()
     .or(z.literal("")),
+
+  observacaoAtendimento: z.string().trim().max(1000, "A observação do atendimento não pode passar de 1000 caracteres.").optional().or(z.literal("")),
 });
 
 
@@ -2053,6 +2055,12 @@ export const funcionarioListarSolicitacoes =
         valorFinalCentavos: true,
         cupomCodigo: true,
         observacaoCliente: true,
+        // Notas internas disponíveis somente para a equipe operacional.
+        observacaoInterna: true,
+        observacaoPagamento: true,
+        formaPagamento: true,
+        valorPagoCentavos: true,
+        pagoEm: true,
         origem: true,
         // Agendamento online sem conta com dados divergentes do cadastro:
         // a equipe confere a identidade no atendimento.
@@ -2096,6 +2104,50 @@ export const funcionarioListarSolicitacoes =
             nome: true,
           },
         },
+      },
+    });
+  });
+
+/**
+ * Consulta independente do painel: atendimentos concluídos recentes.
+ * O usuário FUNCIONARIO acessa exclusivamente os próprios atendimentos;
+ * o administrador pode consultar o consolidado. Nunca retorna dados do CPF.
+ */
+export const funcionarioListarConcluidosRecentes =
+  createServerFn({ method: "GET" }).handler(async () => {
+    const operador = await exigirOperacional();
+
+    const perfil = operador.papel === "FUNCIONARIO"
+      ? await prisma.profissional.findUnique({
+          where: { usuarioId: operador.id },
+          select: { id: true },
+        })
+      : null;
+
+    if (operador.papel === "FUNCIONARIO" && !perfil) return [];
+
+    return prisma.agendamento.findMany({
+      where: {
+        status: "CONCLUIDO",
+        ...(operador.papel === "FUNCIONARIO"
+          ? { profissionalId: perfil!.id }
+          : {}),
+      },
+      orderBy: [{ pagoEm: "desc" }, { inicio: "desc" }],
+      take: 40,
+      select: {
+        id: true,
+        inicio: true,
+        fim: true,
+        pagoEm: true,
+        formaPagamento: true,
+        valorPagoCentavos: true,
+        observacaoCliente: true,
+        observacaoInterna: true,
+        observacaoPagamento: true,
+        cliente: { select: { id: true, nome: true } },
+        profissional: { select: { id: true, nome: true } },
+        servico: { select: { nome: true, precoCentavos: true } },
       },
     });
   });
@@ -3358,6 +3410,7 @@ export const funcionarioConcluirAgendamento =
             valorFinalCentavos: true,
             cupomCodigo: true,
             identificacaoPendente: true,
+            observacaoInterna: true,
 
             usoAssinatura: {
               select: {
@@ -3412,6 +3465,16 @@ export const funcionarioConcluirAgendamento =
 
       const formaPagamento =
         data.formaPagamento as FormaPagamento;
+
+      // Nota exclusiva da equipe, registrada no atendimento e NÃO no pagamento.
+      // Preserva eventuais observações internas anteriores.
+      const observacaoAtendimento = data.observacaoAtendimento?.trim();
+      const observacaoInternaConclusao = observacaoAtendimento
+        ? [
+            agendamento.observacaoInterna?.trim(),
+            `[Conclusão por ${usuario.id} em ${new Date().toISOString()}] ${observacaoAtendimento}`,
+          ].filter(Boolean).join("\n")
+        : undefined;
 
       // Agendamento online cujos dados não conferiram com o cadastro: o
       // benefício da assinatura só pode ser usado após a equipe confirmar a
@@ -3509,6 +3572,9 @@ export const funcionarioConcluirAgendamento =
               },
               data: {
                 status: "CONCLUIDO",
+                ...(observacaoInternaConclusao !== undefined
+                  ? { observacaoInterna: observacaoInternaConclusao }
+                  : {}),
                 formaPagamento: "ASSINATURA",
                 valorPagoCentavos: 0,
                 pagoEm: new Date(),
@@ -3566,6 +3632,9 @@ export const funcionarioConcluirAgendamento =
           },
           data: {
             status: "CONCLUIDO",
+            ...(observacaoInternaConclusao !== undefined
+              ? { observacaoInterna: observacaoInternaConclusao }
+              : {}),
             formaPagamento,
             valorPagoCentavos,
             pagoEm: new Date(),

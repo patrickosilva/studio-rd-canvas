@@ -1,3 +1,4 @@
+import { formatarObservacaoBarbeiro } from "@/lib/observacao-barbeiro";
 import {
   useEffect,
   useMemo,
@@ -9,11 +10,16 @@ import {
   CalendarCheck,
   CheckCircle2,
   Clock,
+  History,
+  Search,
   Scissors,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
-import { funcionarioListarSolicitacoes } from "@/lib/api/agendamento.functions";
+import {
+  funcionarioListarConcluidosRecentes,
+  funcionarioListarSolicitacoes,
+} from "@/lib/api/agendamento.functions";
 
 export const Route = createFileRoute("/funcionario/")({
   component: FuncionarioDashboard,
@@ -41,6 +47,25 @@ type AgendamentoOperacional = {
     nome: string;
   };
 };
+
+type AtendimentoConcluido = {
+  id: string;
+  inicio: string | Date;
+  fim: string | Date;
+  pagoEm: string | Date | null;
+  formaPagamento: string | null;
+  valorPagoCentavos: number | null;
+  observacaoCliente: string | null;
+  observacaoInterna: string | null;
+  observacaoPagamento: string | null;
+  cliente: { id: string; nome: string };
+  profissional: { id: string; nome: string };
+  servico: { nome: string; precoCentavos: number };
+};
+
+function formatarMoeda(centavos: number): string {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
+}
 
 function ehMesmoDia(data: string | Date, referencia: Date): boolean {
   const dataComparada = new Date(data);
@@ -86,6 +111,11 @@ function FuncionarioDashboard() {
     funcionarioListarSolicitacoes,
   );
 
+  const carregarConcluidos = useServerFn(funcionarioListarConcluidosRecentes);
+  const [concluidos, setConcluidos] = useState<AtendimentoConcluido[]>([]);
+  const [erroHistorico, setErroHistorico] = useState("");
+  const [buscaHistorico, setBuscaHistorico] = useState("");
+  const [detalheAbertoId, setDetalheAbertoId] = useState<string | null>(null);
   const [agendamentos, setAgendamentos] = useState<
     AgendamentoOperacional[]
   >([]);
@@ -111,7 +141,22 @@ function FuncionarioDashboard() {
 
   useEffect(() => {
     void carregarDados();
+    void carregarConcluidos().then((itens) => {
+      setConcluidos(itens);
+      setErroHistorico("");
+    }).catch((error) => {
+      console.error(error);
+      setErroHistorico("Não foi possível carregar os atendimentos concluídos.");
+    });
   }, []);
+
+  const concluidosFiltrados = useMemo(() => {
+    const termo = buscaHistorico.trim().toLocaleLowerCase("pt-BR");
+    return termo
+      ? concluidos.filter((item) => [item.cliente.nome, item.servico.nome, item.profissional.nome]
+          .some((valor) => valor.toLocaleLowerCase("pt-BR").includes(termo)))
+      : concluidos;
+  }, [concluidos, buscaHistorico]);
 
   const resumo = useMemo(() => {
     const hoje = new Date();
@@ -294,6 +339,45 @@ function FuncionarioDashboard() {
                 >
                   Gerenciar
                 </Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8 overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="flex flex-col gap-3 border-b border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-medium"><History className="h-4 w-4 text-gold" /> Últimos atendimentos concluídos</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Até 40 conclusões recentes, somente para consulta. Histórico completo por período disponível na agenda.</p>
+          </div>
+          <label className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <input aria-label="Buscar atendimentos concluídos" value={buscaHistorico} onChange={(evento) => setBuscaHistorico(evento.target.value)} placeholder="Buscar cliente ou serviço" className="w-full min-w-0 bg-transparent text-sm outline-none sm:w-48" />
+          </label>
+        </div>
+        {erroHistorico ? <p role="alert" className="px-6 py-5 text-sm text-destructive">{erroHistorico}</p> :
+          concluidosFiltrados.length === 0 ? <p className="px-6 py-8 text-sm text-muted-foreground">Nenhum atendimento concluído encontrado.</p> : (
+          <div className="divide-y divide-border">
+            {concluidosFiltrados.map((item) => (
+              <article key={item.id} className="px-6 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-medium">{item.servico.nome} <span className="text-xs text-gold">· Concluído</span></h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{formatarDataHora(item.inicio)} · {item.profissional.nome} · Cliente: {item.cliente.nome}</p>
+                  </div>
+                  <button type="button" aria-expanded={detalheAbertoId === item.id} onClick={() => setDetalheAbertoId((atual) => atual === item.id ? null : item.id)} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-surface-elevated">
+                    {detalheAbertoId === item.id ? "Ocultar detalhes" : "Ver detalhes"}
+                  </button>
+                </div>
+                {detalheAbertoId === item.id && (
+                  <div className="mt-4 space-y-3 rounded-xl border border-gold/20 bg-background/40 p-4 text-sm">
+                    <p><span className="text-muted-foreground">Valor recebido:</span> {item.valorPagoCentavos == null ? "Não registrado" : formatarMoeda(item.valorPagoCentavos)} · <span className="text-muted-foreground">Pagamento:</span> {item.formaPagamento?.replaceAll("_", " ") ?? "Não informado"}</p>
+                    <div><p className="font-medium text-gold">Observação interna do barbeiro</p><p className="mt-1 whitespace-pre-wrap break-words">{formatarObservacaoBarbeiro(item.observacaoInterna) || "Sem observação registrada."}</p></div>
+                    {item.observacaoPagamento && <div><p className="font-medium text-muted-foreground">Observação de pagamento</p><p className="mt-1 whitespace-pre-wrap break-words">{item.observacaoPagamento}</p></div>}
+                    {item.observacaoCliente && <div><p className="font-medium text-muted-foreground">Observação do cliente</p><p className="mt-1 whitespace-pre-wrap break-words">{item.observacaoCliente}</p></div>}
+                  </div>
+                )}
               </article>
             ))}
           </div>

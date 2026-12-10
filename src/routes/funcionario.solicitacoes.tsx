@@ -1,3 +1,4 @@
+import { formatarObservacaoBarbeiro } from "@/lib/observacao-barbeiro";
 import {
   type FormEvent,
   useEffect,
@@ -112,6 +113,11 @@ type Solicitacao = {
   valorFinalCentavos: number | null;
   cupomCodigo: string | null;
   observacaoCliente: string | null;
+  observacaoInterna?: string | null;
+  observacaoPagamento?: string | null;
+  formaPagamento?: string | null;
+  valorPagoCentavos?: number | null;
+  pagoEm?: string | Date | null;
   origem?: string | null;
   identificacaoPendente?: boolean;
   motivoPendenciaIdentificacao?: string | null;
@@ -1072,7 +1078,7 @@ function SolicitacoesPage() {
     }
   }
 
-  async function handleConcluir(solicitacao: Solicitacao) {
+  async function handleConcluir(solicitacao: Solicitacao, observacaoAtendimento: string) {
     setMensagem("");
     setErro("");
     setProcessandoId(solicitacao.id);
@@ -1102,6 +1108,7 @@ function SolicitacoesPage() {
             formaPagamento === "ASSINATURA"
               ? undefined
               : converterPrecoParaCentavos(valorDigitado),
+          observacaoAtendimento,
           observacaoPagamento:
             formaPagamento === "ASSINATURA"
               ? "Pagamento realizado com saldo de assinatura RD Black."
@@ -1410,9 +1417,9 @@ function SolicitacoesPage() {
             abrirModalRemarcacao(agendamentoSelecionado);
           }
         }}
-        onConcluir={() => {
+        onConcluir={(observacaoAtendimento) => {
           if (agendamentoSelecionado) {
-            void handleConcluir(agendamentoSelecionado);
+            void handleConcluir(agendamentoSelecionado, observacaoAtendimento);
           }
         }}
         onAbrirCancelamento={() => {
@@ -2292,7 +2299,7 @@ function PainelDetalhes({
   onConfirmar: () => void;
   onAbrirRecusa: () => void;
   onAbrirRemarcacao: () => void;
-  onConcluir: () => void;
+  onConcluir: (observacaoAtendimento: string) => void;
   onAbrirCancelamento: () => void;
 }) {
   const aberto = agendamento !== null;
@@ -2337,6 +2344,7 @@ function PainelDetalhes({
 
               <div className="max-h-[70vh] overflow-y-auto px-4 pb-6">
                 <ConteudoDetalhes
+                  key={agendamento.id}
                   agendamento={agendamento}
                   processandoId={processandoId}
                   formaPagamentoAtual={formaPagamentoAtual}
@@ -2381,6 +2389,7 @@ function PainelDetalhes({
             </DialogHeader>
 
             <ConteudoDetalhes
+              key={agendamento.id}
               agendamento={agendamento}
               processandoId={processandoId}
               formaPagamentoAtual={formaPagamentoAtual}
@@ -2422,9 +2431,10 @@ function ConteudoDetalhes({
   onConfirmar: () => void;
   onAbrirRecusa: () => void;
   onAbrirRemarcacao: () => void;
-  onConcluir: () => void;
+  onConcluir: (observacaoAtendimento: string) => void;
   onAbrirCancelamento: () => void;
 }) {
+  const [observacaoAtendimento, setObservacaoAtendimento] = useState("");
   const processando = processandoId === agendamento.id;
   const whatsappUrl =
     agendamento.status === "CONFIRMADO"
@@ -2598,6 +2608,28 @@ function ConteudoDetalhes({
         </div>
       )}
 
+      {agendamento.status === "CONCLUIDO" && (
+        <section className="space-y-3 rounded-2xl border border-gold/30 bg-background/40 p-4">
+          <h3 className="text-sm font-semibold text-gold">Registro do atendimento concluído</h3>
+          <div className="grid gap-2 text-sm sm:grid-cols-2">
+            <p><span className="text-muted-foreground">Pagamento:</span> {agendamento.formaPagamento?.replaceAll("_", " ") ?? "Não informado"}</p>
+            <p><span className="text-muted-foreground">Recebido:</span> {agendamento.valorPagoCentavos == null ? "Não registrado" : formatarMoeda(agendamento.valorPagoCentavos)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Observação do barbeiro / equipe</p>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+              {formatarObservacaoBarbeiro(agendamento.observacaoInterna) || "Nenhuma observação interna registrada neste atendimento."}
+            </p>
+          </div>
+          {agendamento.observacaoPagamento && (
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Observação de pagamento</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm">{agendamento.observacaoPagamento}</p>
+            </div>
+          )}
+        </section>
+      )}
+
       {podeRemarcar && (
         <div className="rounded-2xl border border-border bg-background/40 p-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -2714,10 +2746,27 @@ function ConteudoDetalhes({
               )}
             </div>
 
+            <div className="space-y-2">
+              <label htmlFor={`observacao-atendimento-${agendamento.id}`} className="text-xs uppercase tracking-widest text-muted-foreground">
+                Observação do barbeiro (opcional)
+              </label>
+              <textarea
+                id={`observacao-atendimento-${agendamento.id}`}
+                value={observacaoAtendimento}
+                onChange={(event) => setObservacaoAtendimento(event.target.value)}
+                maxLength={1000}
+                disabled={processando}
+                rows={3}
+                placeholder="Ex.: cliente preferiu acabamento mais baixo; observar na próxima visita."
+                className="min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none transition focus:border-gold disabled:opacity-60"
+              />
+              <p className="text-xs text-muted-foreground">Nota interna, visível apenas para a equipe. {observacaoAtendimento.length}/1000</p>
+            </div>
+
             <Button
               type="button"
               disabled={processando}
-              onClick={onConcluir}
+              onClick={() => onConcluir(observacaoAtendimento)}
               className="h-11 w-full rounded-xl"
             >
               {processando ? (
