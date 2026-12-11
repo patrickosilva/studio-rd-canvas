@@ -329,6 +329,7 @@ export function CorrecoesServicoPage() {
   const [clienteBusca, setClienteBusca] = useState("");
   const [clienteBuscaAberta, setClienteBuscaAberta] =
     useState(false);
+  const [clienteEdicaoDesbloqueado, setClienteEdicaoDesbloqueado] = useState(false);
   const [profissionalId, setProfissionalId] = useState("");
   const [servicoId, setServicoId] = useState("");
   const [data, setData] = useState(formatarDataHojeInput());
@@ -369,8 +370,11 @@ export function CorrecoesServicoPage() {
   );
 
   const clienteSelecionado = useMemo(
-    () => dados.clientes.find((item) => item.id === clienteId) ?? null,
-    [dados.clientes, clienteId],
+    () => dados.clientes.find((item) => item.id === clienteId) ??
+      (modo === "editar" && atendimentoEditado?.cliente.id === clienteId
+        ? atendimentoEditado.cliente
+        : null),
+    [dados.clientes, clienteId, modo, atendimentoEditado],
   );
 
   const profissionalSelecionado = useMemo(
@@ -429,6 +433,7 @@ export function CorrecoesServicoPage() {
     setClienteId("");
     setClienteBusca("");
     setClienteBuscaAberta(false);
+    setClienteEdicaoDesbloqueado(false);
     setProfissionalId("");
     setServicoId("");
     setData(formatarDataHojeInput());
@@ -458,6 +463,7 @@ export function CorrecoesServicoPage() {
       }`,
     );
     setClienteBuscaAberta(false);
+    setClienteEdicaoDesbloqueado(false);
     setProfissionalId(atendimento.profissional.id);
     setServicoId(atendimento.servico.id);
     setData(formatarDataInput(atendimento.inicio));
@@ -906,8 +912,14 @@ export function CorrecoesServicoPage() {
                   <input
                     type="search"
                     value={clienteBusca}
-                    onFocus={() => setClienteBuscaAberta(true)}
+                    readOnly={modo === "editar" && !clienteEdicaoDesbloqueado}
+                    onFocus={() => {
+                      if (modo === "criar" || clienteEdicaoDesbloqueado) {
+                        setClienteBuscaAberta(true);
+                      }
+                    }}
                     onChange={(event) => {
+                      if (modo === "editar" && !clienteEdicaoDesbloqueado) return;
                       setClienteBusca(event.target.value);
                       setClienteId("");
                       setClienteBuscaAberta(true);
@@ -915,10 +927,11 @@ export function CorrecoesServicoPage() {
                     }}
                     placeholder="Digite nome, telefone ou e-mail..."
                     autoComplete="off"
-                    className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm outline-none transition focus:border-gold"
+                    className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm outline-none transition focus:border-gold read-only:cursor-default read-only:border-gold/30 read-only:bg-gold-soft/10"
                   />
 
-                  {clienteBuscaAberta &&
+                  {(modo === "criar" || clienteEdicaoDesbloqueado) &&
+                    clienteBuscaAberta &&
                     normalizarBusca(clienteBusca).length >= 2 && (
                       <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[80] max-h-64 overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-xl">
                         {clientesFiltrados.length === 0 ? (
@@ -970,7 +983,37 @@ export function CorrecoesServicoPage() {
                   </div>
                 )}
 
+                {modo === "editar" && atendimentoEditado && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background/40 px-3 py-3">
+                    <p className="min-w-0 text-xs leading-5 text-muted-foreground">
+                      {clienteEdicaoDesbloqueado
+                        ? "Selecione o novo cliente na busca. O histórico financeiro só será alterado quando você salvar o ajuste."
+                        : "Cliente vinculado a este atendimento. Para preservar a conferência, a troca deve ser solicitada explicitamente."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (clienteEdicaoDesbloqueado) {
+                          setClienteId(atendimentoEditado.cliente.id);
+                          setClienteBusca(`${atendimentoEditado.cliente.nome} · ${atendimentoEditado.cliente.telefone || atendimentoEditado.cliente.email || "Sem contato"}`);
+                          setClienteEdicaoDesbloqueado(false);
+                        } else {
+                          setClienteEdicaoDesbloqueado(true);
+                          setClienteId("");
+                          setClienteBusca("");
+                        }
+                        setClienteBuscaAberta(false);
+                        setErro("");
+                      }}
+                      className="shrink-0 rounded-lg border border-gold/35 px-3 py-2 text-xs font-medium text-gold transition hover:bg-gold-soft"
+                    >
+                      {clienteEdicaoDesbloqueado ? "Manter cliente original" : "Trocar cliente"}
+                    </button>
+                  </div>
+                )}
+
                 {!clienteId &&
+                  (modo === "criar" || clienteEdicaoDesbloqueado) &&
                   normalizarBusca(clienteBusca).length < 2 && (
                     <p className="text-xs text-muted-foreground">
                       Digite pelo menos 2 caracteres para pesquisar.
