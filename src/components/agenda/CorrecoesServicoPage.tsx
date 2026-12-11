@@ -113,8 +113,10 @@ const formasPagamento: Array<{
 
 const TIMEZONE = "America/Sao_Paulo";
 
-function normalizarBusca(valor: string): string {
-  return valor
+function normalizarBusca(
+  valor: string | null | undefined,
+): string {
+  return (valor ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR")
