@@ -128,6 +128,31 @@ export const TipoDescontoCupom = {
 export type TipoDescontoCupom = (typeof TipoDescontoCupom)[keyof typeof TipoDescontoCupom]
 
 
+export const OrigemItemAtendimento = {
+  AGENDADO: 'AGENDADO',
+  EXTRA: 'EXTRA'
+} as const
+
+export type OrigemItemAtendimento = (typeof OrigemItemAtendimento)[keyof typeof OrigemItemAtendimento]
+
+
+export const StatusItemAtendimento = {
+  ATIVO: 'ATIVO',
+  REMOVIDO: 'REMOVIDO'
+} as const
+
+export type StatusItemAtendimento = (typeof StatusItemAtendimento)[keyof typeof StatusItemAtendimento]
+
+
+export const TratamentoRemocaoItem = {
+  SEM_VALOR: 'SEM_VALOR',
+  DEVOLVIDO_AO_CLIENTE: 'DEVOLVIDO_AO_CLIENTE',
+  NAO_RECEBIDO: 'NAO_RECEBIDO'
+} as const
+
+export type TratamentoRemocaoItem = (typeof TratamentoRemocaoItem)[keyof typeof TratamentoRemocaoItem]
+
+
 export const StatusSolicitacaoAssinatura = {
   PENDENTE: 'PENDENTE',
   APROVADA: 'APROVADA',

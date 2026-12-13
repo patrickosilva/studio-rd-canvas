@@ -126,44 +126,94 @@ function AdminInteligenciaPage() {
 
 function Conteudo({ dados }: { dados: Dados }) {
   const p = dados.populacao;
+  const ip = dados.indicadoresPeriodo;
+  const m = ip.margem;
+  const rotuloMargem =
+    m.situacao === "COMPLETA" ? "Completa" : m.situacao === "PARCIAL" ? "Estimativa parcial" : "Indisponível";
+  const periodoTexto = `${formatarData(dados.periodo.dataInicial + "T12:00:00Z")} a ${formatarData(dados.periodo.dataFinal + "T12:00:00Z")}`;
 
   return (
     <div className="space-y-6">
+      <p className="text-xs text-muted-foreground">
+        Período: {periodoTexto} (horário de Brasília). Valores em reais; cada indicador mostra a base e o motivo quando
+        não pode ser calculado.
+      </p>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador destaque rotulo="LTV médio (margem)" icone={Sigma}
-          valor={formatarMoedaCentavos(dados.ltv.margemMedioNovosCentavos)}
-          descricao={`Clientes adquiridos no período (${p.novosClientes}), acumulado até hoje.`} />
+        <Indicador destaque rotulo="LTV (margem) dos novos" icone={Sigma}
+          valor={m.ltvMargemNovosCentavos === null ? "Indisponível" : formatarMoedaCentavos(m.ltvMargemNovosCentavos)}
+          descricao={m.situacao === "INDISPONIVEL"
+            ? (m.motivo ?? "")
+            : `${rotuloMargem}: margem no período ÷ ${ip.novosNaBase} novo(s). Cobertura ${percentual(m.coberturaPercentual)} da receita.`} />
         <Indicador destaque rotulo="CAC" icone={Megaphone}
-          valor={dados.cac.disponivel ? formatarMoedaCentavos(dados.cac.cacCentavos) : "Indisponível"}
-          descricao={dados.cac.disponivel ? `${formatarMoedaCentavos(dados.cac.investimentoCentavos)} ÷ ${dados.cac.novosClientes} novo(s)` : dados.cac.motivo} />
+          valor={ip.cac.disponivel ? formatarMoedaCentavos(ip.cac.cacCentavos) : "Indisponível"}
+          descricao={ip.cac.disponivel
+            ? `${formatarMoedaCentavos(ip.cac.investimentoCentavos)} investidos ÷ ${ip.cac.novosClientes} novo(s) na base. Aproximação observacional.`
+            : ip.cac.motivo} />
         <Indicador destaque rotulo="LTV / CAC" icone={TrendingUp}
-          valor={relacaoTexto(dados.relacaoLtvCac)}
-          descricao={dados.relacaoLtvCac.disponivel ? "LTV de margem dos novos ÷ CAC do mesmo período." : dados.relacaoLtvCac.motivo} />
+          valor={relacaoTexto(ip.relacaoLtvCac)}
+          descricao={ip.relacaoLtvCac.disponivel ? "LTV de margem dos novos ÷ CAC, mesma população e período." : ip.relacaoLtvCac.motivo} />
         <Indicador rotulo={`LTV ${dados.janelaComparavelDias} dias / CAC`} icone={Activity}
-          valor={relacaoTexto(dados.relacaoLtvCacJanela)}
-          descricao={`Comparável entre períodos: margem dos primeiros ${dados.janelaComparavelDias} dias (${p.novosMaturados} cliente(s) com essa maturidade).`} />
+          valor={relacaoTexto(ip.relacaoLtv90Cac)}
+          descricao={ip.relacaoLtv90Cac.disponivel
+            ? `Margem dos primeiros ${dados.janelaComparavelDias} dias de todos os ${ip.ltv90.total} novo(s).`
+            : ip.relacaoLtv90Cac.motivo} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador rotulo="LTV médio (receita)" icone={Crown} valor={formatarMoedaCentavos(dados.ltv.receitaMedioNovosCentavos)}
-          descricao={`Base geral (todos os clientes): ${formatarMoedaCentavos(dados.ltv.receitaMedioGeralCentavos)}`} />
-        <Indicador rotulo="Clientes novos" icone={UserPlus} valor={p.novosClientes} descricao="Primeira transação válida no período." />
-        <Indicador rotulo="Clientes recorrentes" icone={Repeat} valor={p.clientesRecorrentesPeriodo}
-          descricao={`De ${p.clientesAtivosPeriodo} cliente(s) ativos no período, já tinham comprado antes.`} />
-        <Indicador rotulo="Ticket médio / frequência" icone={Users}
-          valor={formatarMoedaCentavos(dados.ticketMedioPeriodoCentavos)}
-          descricao={dados.frequenciaMediaDias === null ? "Frequência: dados insuficientes." : `Intervalo médio entre visitas: ${dados.frequenciaMediaDias.toLocaleString("pt-BR")} dias.`} />
+        <Indicador rotulo="LTV (receita) dos novos" icone={Crown}
+          valor={formatarMoedaCentavos(ip.ltvReceita.novosNoPeriodoCentavos)}
+          descricao={`Somente no período. Acumulado até hoje: ${formatarMoedaCentavos(ip.ltvReceita.novosAcumuladoCentavos)}. Base histórica (todos): ${formatarMoedaCentavos(ip.ltvReceita.baseHistoricoCentavos)}.`} />
+        <Indicador rotulo="Novos na base" icone={UserPlus} valor={ip.novosNaBase}
+          descricao="Primeira transação registrada no período." />
+        <Indicador rotulo="Clientes antigos que retornaram" icone={Repeat} valor={ip.clientesAntigosRetornaram}
+          descricao={`De ${ip.clientesUnicos} cliente(s) único(s) no período; primeira transação antes dele.`} />
+        <Indicador rotulo="Ticket médio por visita" icone={Users}
+          valor={ip.ticketMedioVisitaCentavos === null ? "Indisponível" : formatarMoedaCentavos(ip.ticketMedioVisitaCentavos)}
+          descricao={`Receita de serviços ${formatarMoedaCentavos(ip.receitaServicosPeriodoCentavos)} ÷ ${ip.visitas} visita(s).`} />
       </div>
 
-      {(dados.cobertura.percentualComComissaoApurada ?? 100) < 100 || (dados.cobertura.percentualComCustoInformado ?? 100) < 100 ? (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Indicador rotulo="Visitas" icone={Activity} valor={ip.visitas}
+          descricao="Atendimentos concluídos (1 visita pode ter vários serviços)." />
+        <Indicador rotulo="Clientes com 2+ visitas" icone={Repeat} valor={ip.clientesComDuasOuMaisVisitas}
+          descricao="No período." />
+        <Indicador rotulo="Novos que retornaram" icone={UserPlus}
+          valor={ip.taxaRetornoNovos === null ? "Indisponível" : `${ip.novosQueRetornaram} (${(ip.taxaRetornoNovos * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)`}
+          descricao="Novos na base com 2 ou mais visitas dentro do período observado." />
+        <Indicador rotulo="Frequência" icone={Users}
+          valor={ip.frequenciaMediaDias === null ? "Indisponível" : `${ip.frequenciaMediaDias.toLocaleString("pt-BR")} dias`}
+          descricao="Intervalo médio entre visitas do mesmo cliente no período (dias de São Paulo)." />
+      </div>
+
+      {m.situacao === "PARCIAL" && (
         <Aviso tipo="atencao">
-          Margem de contribuição parcial: {percentual(dados.cobertura.percentualComComissaoApurada)} da receita histórica tem
-          comissão apurada e {percentual(dados.cobertura.percentualComCustoInformado)} tem custo direto informado. Transações
-          anteriores ao sistema de comissões e itens sem custo cadastrado entram sem esses descontos. Cadastre custos em{" "}
-          <Link to="/admin/comissoes" className="underline">Custos de serviços</Link> e{" "}
-          <Link to="/admin/produtos" className="underline">Produtos</Link>.
+          Margem parcial: {percentual(m.coberturaPercentual)} da receita dos novos clientes tem comissão apurada e custo
+          informado. O restante entra sem esses descontos, então a margem tende a estar superestimada. Cadastre custos em{" "}
+          <Link to="/admin/comissoes" search={{ aba: "custos" }} className="underline">Custos de serviços</Link> e{" "}
+          <Link to="/admin/produtos" className="underline">Produtos</Link>; custo zero também pode ser informado.
         </Aviso>
-      ) : null}
+      )}
+
+      {!ip.cac.disponivel && ip.cac.investimentoCentavos === null && (
+        <Aviso tipo="info">
+          CAC indisponível porque não há investimento em aquisição registrado no período (isso não significa custo zero).
+          Registre em <Link to="/admin/despesas" className="underline">Despesas e aquisição</Link>, na categoria de
+          aquisição de clientes, informando o canal quando souber.
+        </Aviso>
+      )}
+
+      {ip.receitaEstimadaPeriodoCentavos > 0 && (
+        <Aviso tipo="atencao">
+          {formatarMoedaCentavos(ip.receitaEstimadaPeriodoCentavos)} da receita do período vêm de atendimentos sem valor
+          recebido registrado e foram estimados pelo preço de tabela.
+        </Aviso>
+      )}
+
+      <Aviso tipo="info">
+        Limitação: “novos na base” considera a primeira transação registrada no sistema. Clientes atendidos antes da
+        implantação aparecem como novos na primeira transação registrada; nenhuma data de corte é aplicada.
+      </Aviso>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <GraficoMensal titulo="Clientes novos por mês" descricao="Coorte = mês da primeira transação válida." dados={dados.evolucao}
@@ -209,23 +259,24 @@ function Conteudo({ dados }: { dados: Dados }) {
       <div className="grid gap-6 xl:grid-cols-2">
         <Painel titulo="Desempenho por canal de aquisição" icone={Megaphone} semPadding
           descricao={dados.investimentoSemCanalCentavos > 0 ? `${formatarMoedaCentavos(dados.investimentoSemCanalCentavos)} investidos sem canal entram só no CAC geral.` : "CAC por canal usa apenas investimentos atribuídos ao canal."}>
-          {dados.canais.length === 0 ? (
+          {dados.canaisPeriodo.length === 0 ? (
             <EstadoVazio icone={Megaphone} titulo="Sem clientes novos ou investimentos no período" />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[620px] text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 text-left font-normal">Canal</th>
                     <th className="px-3 py-2 text-right font-normal">Novos</th>
                     <th className="px-3 py-2 text-right font-normal">Investido</th>
                     <th className="px-3 py-2 text-right font-normal">CAC</th>
+                    <th className="px-3 py-2 text-right font-normal">LTV receita</th>
                     <th className="px-3 py-2 text-right font-normal">LTV margem</th>
                     <th className="px-3 py-2 text-right font-normal">LTV/CAC</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {dados.canais.map((c) => (
+                  {dados.canaisPeriodo.map((c) => (
                     <tr key={c.id}>
                       <td className="max-w-[160px] px-4 py-2 [overflow-wrap:anywhere]">{c.nome}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{c.novosClientes}</td>
@@ -233,8 +284,14 @@ function Conteudo({ dados }: { dados: Dados }) {
                       <td className="px-3 py-2 text-right tabular-nums" title={c.cac.disponivel ? "Estimativa média do canal" : c.cac.motivo}>
                         {c.cac.disponivel ? formatarMoedaCentavos(c.cac.cacCentavos) : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatarMoedaCentavos(c.ltvMargemMedioCentavos)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{c.relacao.disponivel ? `${c.relacao.relacao.toLocaleString("pt-BR")}×` : "—"}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatarMoedaCentavos(c.ltvReceitaCentavos)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums" title={c.situacaoMargem === "PARCIAL" ? "Estimativa parcial" : undefined}>
+                        {c.ltvMargemCentavos === null ? "—" : formatarMoedaCentavos(c.ltvMargemCentavos)}
+                        {c.situacaoMargem === "PARCIAL" && <span className="block text-xs text-gold">parcial</span>}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums" title={c.relacao.disponivel ? undefined : c.relacao.motivo}>
+                        {c.relacao.disponivel ? `${c.relacao.relacao.toLocaleString("pt-BR")}×` : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -313,8 +370,12 @@ function Conteudo({ dados }: { dados: Dados }) {
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">
           <li>Período: {formatarData(dados.periodo.dataInicial + "T12:00:00Z")} a {formatarData(dados.periodo.dataFinal + "T12:00:00Z")} (horário de Brasília). População: {p.clientesComTransacao} cliente(s) com ao menos uma transação válida, de {p.clientesCadastrados} cadastrados.</li>
           <li>Transação válida: atendimento concluído, venda concluída (canceladas e estornadas ficam fora) ou pagamento de assinatura.</li>
-          <li>Cliente adquirido: primeira transação válida no período. Cadastro sem transação não conta.</li>
-          <li>LTV (receita): soma das receitas válidas. LTV (margem de contribuição): receita − comissões − custo dos produtos − custo variável dos serviços − custos diretos lançados para o cliente. Não é lucro líquido: despesas fixas não entram.</li>
+          <li>Novos na base: primeira transação registrada no período. Cadastro sem transação não conta.</li>
+          <li>Visita: atendimento concluído. Um atendimento com vários serviços (ex.: corte, sobrancelha e limpeza) é 1 visita. Ticket médio = receita de serviços ÷ visitas.</li>
+          <li>Receita: valor recebido registrado, como no Financeiro. Atendimentos sem valor registrado usam o preço de tabela e aparecem como receita estimada.</li>
+          <li>LTV (receita) dos novos: receita dos novos ÷ novos, somente no período ou acumulada até hoje; a base histórica considera todos os clientes.</li>
+          <li>LTV (margem): receita − comissões de profissionais − custo dos produtos − custo variável dos serviços (congelado na apuração) − custos diretos lançados para o cliente. Custos atuais não são aplicados ao passado. Não é lucro líquido: despesas fixas não entram. Completa = todas as transações com comissão e custo conhecidos (zero conta como conhecido); parcial = estimativa, tende a superestimar.</li>
+          <li>LTV/CAC: calculado apenas com margem completa e com CAC da mesma população e período. LTV 90 dias/CAC: apenas quando todos os novos já têm 90 dias de relacionamento.</li>
           <li>Distribuições ao proprietário, sócios e à barbearia não são descontadas como custo.</li>
           <li>CAC = investimento em aquisição no período (pela competência) ÷ clientes adquiridos no período. Sem despesas registradas, o CAC fica indisponível (diferente de zero).</li>
           <li>O CAC por canal é uma média do canal (estimativa), não um custo individual de cada cliente.</li>

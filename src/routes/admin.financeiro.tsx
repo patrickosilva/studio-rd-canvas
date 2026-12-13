@@ -32,6 +32,7 @@ import {
   adminListarProfissionaisFinanceiro,
 } from "@/lib/api/financeiro.functions";
 import { celulaMonetariaCsv, celulaTextoCsv, montarConteudoCsv } from "@/lib/financeiro-csv";
+import { descontoItens } from "@/lib/financeiro-profissional";
 import {
   type AgrupamentoFinanceiro,
   type GranularidadeFinanceira,
@@ -285,6 +286,12 @@ function FinanceiroPage() {
     // vendas. Atendimento coberto por assinatura não é desconto (a receita
     // entra no pagamento do plano).
     const descontosAtendimentos = agendamentosRecebidosNoPeriodo.reduce((total, agendamento) => {
+      // Visita com serviços registrados: desconto por serviço (o coberto pela
+      // assinatura não conta; extras pagos por assinante contam).
+      if (agendamento.itens.length > 0) {
+        return total + descontoItens(itensParaIndicadores(agendamento));
+      }
+
       if (agendamento.formaPagamento === "ASSINATURA") {
         return total;
       }
@@ -349,18 +356,20 @@ function FinanceiroPage() {
     >();
 
     for (const agendamento of agendamentosRecebidosNoPeriodo) {
-      const chave = agendamento.formaPagamento ?? "NAO_INFORMADO";
+      // Uma visita pode ter recebimentos em formas diferentes (assinatura no
+      // serviço agendado e PIX no extra): cada forma conta a visita uma vez.
+      for (const [chave, valor] of recebimentosPorForma(agendamento)) {
+        const registro = mapa.get(chave) ?? {
+          formaPagamento: chave,
+          quantidade: 0,
+          valor: 0,
+        };
 
-      const registro = mapa.get(chave) ?? {
-        formaPagamento: chave,
-        quantidade: 0,
-        valor: 0,
-      };
+        registro.quantidade += 1;
+        registro.valor += valor;
 
-      registro.quantidade += 1;
-      registro.valor += obterValorRealizado(agendamento);
-
-      mapa.set(chave, registro);
+        mapa.set(chave, registro);
+      }
     }
 
     for (const pagamento of pagamentosAssinaturaFiltrados) {
@@ -1322,6 +1331,35 @@ function rotuloTipoMovimento(tipo: MovimentoFinanceiro["tipo"]): string {
   }
 
   return tipo === "PRODUTO" ? "Produto" : "Atendimento";
+}
+
+function itensParaIndicadores(agendamento: AgendamentoFinanceiro) {
+  return agendamento.itens.map((item) => ({
+    servicoId: item.servicoId,
+    nome: item.nomeServico,
+    valorOriginalCentavos: item.precoUnitarioCentavos * item.quantidade,
+    valorFinalCentavos: item.valorFinalCentavos,
+    valorRecebidoCentavos: item.valorRecebidoCentavos,
+    cobertoAssinatura: item.cobertoAssinatura,
+  }));
+}
+
+/** Valor recebido por forma de pagamento (soma = valor recebido da visita). */
+function recebimentosPorForma(agendamento: AgendamentoFinanceiro): Map<string, number> {
+  const formaVisita = agendamento.formaPagamento ?? "NAO_INFORMADO";
+  const mapa = new Map<string, number>();
+
+  if (agendamento.itens.length === 0) {
+    mapa.set(formaVisita, obterValorRealizado(agendamento));
+    return mapa;
+  }
+
+  for (const item of agendamento.itens) {
+    const forma = item.formaPagamento ?? formaVisita;
+    mapa.set(forma, (mapa.get(forma) ?? 0) + (item.valorRecebidoCentavos ?? 0));
+  }
+
+  return mapa;
 }
 
 function obterValorRealizado(agendamento: AgendamentoFinanceiro): number {

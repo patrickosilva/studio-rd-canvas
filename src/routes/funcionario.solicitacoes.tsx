@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/drawer";
 import { AvisoIdentificacaoPendente } from "@/components/agenda/AvisoIdentificacaoPendente";
 import { SeletorAgendaProfissional } from "@/components/agenda/SeletorAgendaProfissional";
+import { ServicosAtendimento } from "@/components/agenda/ServicosAtendimento";
 import {
   type AgendaProfissional,
   VISAO_GERAL,
@@ -80,12 +81,22 @@ import {
 export const Route = createFileRoute("/funcionario/solicitacoes")({
   // Agenda aberta pelo administrador (id do profissional ou "geral").
   // Fica na URL para sobreviver à navegação e ao recarregamento.
+  // `data` + `agendamento`: atalho do painel inicial que abre o dia e os
+  // detalhes (inclusive serviços) do atendimento escolhido.
   validateSearch: (
     search: Record<string, unknown>,
-  ): { profissional?: string } => ({
+  ): { profissional?: string; data?: string; agendamento?: string } => ({
     profissional:
       typeof search.profissional === "string" && search.profissional
         ? search.profissional
+        : undefined,
+    data:
+      typeof search.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.data)
+        ? search.data
+        : undefined,
+    agendamento:
+      typeof search.agendamento === "string" && search.agendamento && search.agendamento.length <= 60
+        ? search.agendamento
         : undefined,
   }),
 
@@ -144,7 +155,34 @@ type Solicitacao = {
     id: string;
     nome: string;
   };
+  /** Serviços ativos materializados (vazio = somente o serviço agendado). */
+  itens?: Array<{
+    id: string;
+    origem: string;
+    nomeServico: string;
+    valorFinalCentavos: number;
+    cobertoAssinatura: boolean;
+  }>;
 };
+
+/** Total a cobrar (sem itens = valor do agendamento) e total dos extras. */
+function totaisDoAtendimento(agendamento: Solicitacao) {
+  const itens = agendamento.itens ?? [];
+
+  if (itens.length === 0) {
+    return {
+      previsto: agendamento.valorFinalCentavos ?? agendamento.servico.precoCentavos,
+      extras: 0,
+    };
+  }
+
+  return {
+    previsto: itens.reduce((s, i) => s + (i.cobertoAssinatura ? 0 : i.valorFinalCentavos), 0),
+    extras: itens
+      .filter((i) => i.origem === "EXTRA" && !i.cobertoAssinatura)
+      .reduce((s, i) => s + i.valorFinalCentavos, 0),
+  };
+}
 
 type ServicoDisponivel = {
   id: string;
@@ -347,7 +385,11 @@ function SolicitacoesPage() {
 
   const isMobile = useIsMobile();
   const { usuario } = rootRoute.useRouteContext();
-  const { profissional: agendaPedida } = Route.useSearch();
+  const {
+    profissional: agendaPedida,
+    data: dataPedida,
+    agendamento: agendamentoPedido,
+  } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   // Agendas que o operador pode abrir: o administrador alterna entre os
@@ -404,6 +446,15 @@ function SolicitacoesPage() {
     [dadosDaAgendaAtual, dadosAgenda],
   );
   const carregando = carregandoConsulta || !dadosDaAgendaAtual;
+
+  useEffect(() => {
+    const pendente = agendamentoPendenteRef.current;
+
+    if (pendente && solicitacoes.some((solicitacao) => solicitacao.id === pendente)) {
+      agendamentoPendenteRef.current = null;
+      setAgendamentoAbertoId(pendente);
+    }
+  }, [solicitacoes]);
   const [processandoId, setProcessandoId] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
@@ -413,12 +464,17 @@ function SolicitacoesPage() {
   } | null>(null);
 
   const [dataSelecionada, setDataSelecionada] = useState<Date>(
-    () => obterInicioDoDia(new Date()),
+    () => obterInicioDoDia(dataPedida ? criarDataLocal(dataPedida) : new Date()),
   );
 
   const [agendamentoAbertoId, setAgendamentoAbertoId] = useState<
     string | null
   >(null);
+
+  // Atalho do painel inicial: abre os detalhes quando a agenda que contém o
+  // atendimento terminar de carregar (a troca inicial de agenda limpa a
+  // seleção, então o pedido fica pendente até lá; usado uma única vez).
+  const agendamentoPendenteRef = useRef<string | null>(agendamentoPedido ?? null);
 
   const [modalAcao, setModalAcao] = useState<{
     tipo: "RECUSAR" | "CANCELAR_EQUIPE";
@@ -769,14 +825,18 @@ function SolicitacoesPage() {
         ? "ASSINATURA" : "PIX")
       : "PIX";
 
-  const valorSelecionado = agendamentoSelecionado
-    ? formaPagamentoSelecionada === "ASSINATURA"
+  // Com assinatura, o serviço agendado é coberto: o valor a receber é o
+  // dos serviços extras (zero quando não há extras).
+  const totaisSelecionado = agendamentoSelecionado ? totaisDoAtendimento(agendamentoSelecionado) : null;
+  const valorSelecionado = agendamentoSelecionado && totaisSelecionado
+    ? formaPagamentoSelecionada === "ASSINATURA" && totaisSelecionado.extras === 0
       ? "0,00"
       : valoresPagosPorAgendamento[agendamentoSelecionado.id] ??
-      String(
-        (agendamentoSelecionado.valorFinalCentavos ??
-          agendamentoSelecionado.servico.precoCentavos) / 100,
-      ).replace(".", ",")
+      (
+        (formaPagamentoSelecionada === "ASSINATURA"
+          ? totaisSelecionado.extras
+          : totaisSelecionado.previsto) / 100
+      ).toFixed(2).replace(".", ",")
     : "";
 
   function selecionarDia(dia: Date) {
@@ -801,6 +861,14 @@ function SolicitacoesPage() {
 
   function fecharDetalhes() {
     setAgendamentoAbertoId(null);
+
+    // Atalho já usado: recarregar a página não reabre os detalhes.
+    if (agendamentoPedido || dataPedida) {
+      void navigate({
+        search: { profissional: agendaPedida },
+        replace: true,
+      });
+    }
   }
 
   function abrirModalRecusa(agendamentoId: string) {
@@ -1078,7 +1146,11 @@ function SolicitacoesPage() {
     }
   }
 
-  async function handleConcluir(solicitacao: Solicitacao, observacaoAtendimento: string) {
+  async function handleConcluir(
+    solicitacao: Solicitacao,
+    observacaoAtendimento: string,
+    formaPagamentoExtras?: string,
+  ) {
     setMensagem("");
     setErro("");
     setProcessandoId(solicitacao.id);
@@ -1089,15 +1161,13 @@ function SolicitacoesPage() {
       (solicitacao.cliente.assinaturas[0]?.saldoCortes ?? 0) > 0
         ? "ASSINATURA" : "PIX");
 
+    const totais = totaisDoAtendimento(solicitacao);
+    const assinaturaComExtras = formaPagamento === "ASSINATURA" && totais.extras > 0;
     const valorDigitado =
       valoresPagosPorAgendamento[solicitacao.id] ??
-      String(
-        (solicitacao.valorFinalCentavos ??
-          solicitacao.servico.precoCentavos) / 100,
-      ).replace(
-        ".",
-        ",",
-      );
+      (
+        (formaPagamento === "ASSINATURA" ? totais.extras : totais.previsto) / 100
+      ).toFixed(2).replace(".", ",");
 
     try {
       const resultado = await concluirAgendamento({
@@ -1105,9 +1175,12 @@ function SolicitacoesPage() {
           agendamentoId: solicitacao.id,
           formaPagamento,
           valorPagoCentavos:
-            formaPagamento === "ASSINATURA"
+            formaPagamento === "ASSINATURA" && !assinaturaComExtras
               ? undefined
               : converterPrecoParaCentavos(valorDigitado),
+          formaPagamentoExtras: assinaturaComExtras
+            ? (formaPagamentoExtras as "PIX" | undefined)
+            : undefined,
           observacaoAtendimento,
           observacaoPagamento:
             formaPagamento === "ASSINATURA"
@@ -1417,10 +1490,21 @@ function SolicitacoesPage() {
             abrirModalRemarcacao(agendamentoSelecionado);
           }
         }}
-        onConcluir={(observacaoAtendimento) => {
+        onConcluir={(observacaoAtendimento, formaPagamentoExtras) => {
           if (agendamentoSelecionado) {
-            void handleConcluir(agendamentoSelecionado, observacaoAtendimento);
+            void handleConcluir(agendamentoSelecionado, observacaoAtendimento, formaPagamentoExtras);
           }
+        }}
+        onServicosAlterados={() => {
+          if (agendamentoSelecionado) {
+            // O valor digitado antes da inclusão/remoção deixa de valer.
+            const id = agendamentoSelecionado.id;
+            setValoresPagosPorAgendamento((estadoAtual) => {
+              const { [id]: _descartado, ...resto } = estadoAtual;
+              return resto;
+            });
+          }
+          void carregarAgendamentos();
         }}
         onAbrirCancelamento={() => {
           if (agendamentoSelecionado) {
@@ -2287,6 +2371,7 @@ function PainelDetalhes({
   onAbrirRemarcacao,
   onConcluir,
   onAbrirCancelamento,
+  onServicosAlterados,
 }: {
   agendamento: Solicitacao | null;
   isMobile: boolean;
@@ -2299,8 +2384,9 @@ function PainelDetalhes({
   onConfirmar: () => void;
   onAbrirRecusa: () => void;
   onAbrirRemarcacao: () => void;
-  onConcluir: (observacaoAtendimento: string) => void;
+  onConcluir: (observacaoAtendimento: string, formaPagamentoExtras?: string) => void;
   onAbrirCancelamento: () => void;
+  onServicosAlterados: () => void;
 }) {
   const aberto = agendamento !== null;
 
@@ -2356,6 +2442,7 @@ function PainelDetalhes({
                   onAbrirRemarcacao={onAbrirRemarcacao}
                   onConcluir={onConcluir}
                   onAbrirCancelamento={onAbrirCancelamento}
+                  onServicosAlterados={onServicosAlterados}
                 />
               </div>
             </>
@@ -2401,6 +2488,7 @@ function PainelDetalhes({
               onAbrirRemarcacao={onAbrirRemarcacao}
               onConcluir={onConcluir}
               onAbrirCancelamento={onAbrirCancelamento}
+                  onServicosAlterados={onServicosAlterados}
             />
           </>
         )}
@@ -2421,6 +2509,7 @@ function ConteudoDetalhes({
   onAbrirRemarcacao,
   onConcluir,
   onAbrirCancelamento,
+  onServicosAlterados,
 }: {
   agendamento: Solicitacao;
   processandoId: string;
@@ -2431,11 +2520,19 @@ function ConteudoDetalhes({
   onConfirmar: () => void;
   onAbrirRecusa: () => void;
   onAbrirRemarcacao: () => void;
-  onConcluir: (observacaoAtendimento: string) => void;
+  onConcluir: (observacaoAtendimento: string, formaPagamentoExtras?: string) => void;
   onAbrirCancelamento: () => void;
+  onServicosAlterados: () => void;
 }) {
   const [observacaoAtendimento, setObservacaoAtendimento] = useState("");
+  const [formaPagamentoExtras, setFormaPagamentoExtras] = useState("PIX");
   const processando = processandoId === agendamento.id;
+  const extrasCentavos = totaisDoAtendimento(agendamento).extras;
+  const assinaturaComExtras = formaPagamentoAtual === "ASSINATURA" && extrasCentavos > 0;
+  const statusComServicos =
+    agendamento.status === "SOLICITADO" ||
+    agendamento.status === "CONFIRMADO" ||
+    agendamento.status === "CONCLUIDO";
   const whatsappUrl =
     agendamento.status === "CONFIRMADO"
       ? criarUrlWhatsAppConfirmacao(agendamento)
@@ -2630,6 +2727,13 @@ function ConteudoDetalhes({
         </section>
       )}
 
+      {statusComServicos && (
+        <ServicosAtendimento
+          agendamentoId={agendamento.id}
+          onAlterado={onServicosAlterados}
+        />
+      )}
+
       {podeRemarcar && (
         <div className="rounded-2xl border border-border bg-background/40 p-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -2733,16 +2837,43 @@ function ConteudoDetalhes({
                 onChange={(event) =>
                   onValorChange(event.target.value)
                 }
-                disabled={formaPagamentoAtual === "ASSINATURA"}
+                disabled={formaPagamentoAtual === "ASSINATURA" && !assinaturaComExtras}
                 inputMode="decimal"
                 className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus:border-gold disabled:cursor-not-allowed disabled:opacity-60"
               />
 
-              {formaPagamentoAtual === "ASSINATURA" && (
+              {formaPagamentoAtual === "ASSINATURA" && !assinaturaComExtras && (
                 <p className="text-xs leading-5 text-muted-foreground">
                   O valor fica zerado e o sistema tenta descontar 1
                   corte da assinatura ativa do cliente.
                 </p>
+              )}
+
+              {assinaturaComExtras && (
+                <div className="space-y-2">
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    A assinatura cobre o serviço agendado (1 corte). Informe o
+                    valor recebido pelos serviços extras
+                    ({formatarMoeda(extrasCentavos)} no catálogo) e como foi pago.
+                  </p>
+                  <label htmlFor={"forma-extras-" + agendamento.id} className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Pagamento dos extras
+                  </label>
+                  <select
+                    id={"forma-extras-" + agendamento.id}
+                    value={formaPagamentoExtras}
+                    onChange={(event) => setFormaPagamentoExtras(event.target.value)}
+                    className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus:border-gold"
+                  >
+                    {formasPagamento
+                      .filter((forma) => !["ASSINATURA", "CORTESIA"].includes(forma.value))
+                      .map((forma) => (
+                        <option key={forma.value} value={forma.value}>
+                          {forma.label}
+                        </option>
+                      ))}
+                  </select>
+                </div>
               )}
             </div>
 
@@ -2766,7 +2897,7 @@ function ConteudoDetalhes({
             <Button
               type="button"
               disabled={processando}
-              onClick={() => onConcluir(observacaoAtendimento)}
+              onClick={() => onConcluir(observacaoAtendimento, assinaturaComExtras ? formaPagamentoExtras : undefined)}
               className="h-11 w-full rounded-xl"
             >
               {processando ? (

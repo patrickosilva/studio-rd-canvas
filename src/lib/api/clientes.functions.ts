@@ -64,6 +64,11 @@ export const adminListarClientesResumo = createServerFn({
               precoCentavos: true,
             },
           },
+          itens: {
+            where: { status: "ATIVO" },
+            orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+            select: { nomeServico: true },
+          },
         },
       },
       assinaturas: {

@@ -44,6 +44,7 @@ type Atendimento = {
     precoCentavos: number;
   };
   profissional: { nome: string };
+  itens: Array<{ id: string; nomeServico: string }>;
 };
 
 type RespostaHistorico = {
@@ -208,7 +209,7 @@ function HistoricoPage() {
                   <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="text-lg font-display">{atendimento.servico.nome}</h3>
+                        <h3 className="text-lg font-display [overflow-wrap:anywhere]">{atendimento.itens.length > 1 ? atendimento.itens.map((item) => item.nomeServico).join(" + ") : atendimento.servico.nome}</h3>
                         <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">Concluído</span>
                       </div>
                       <div className="mt-4 grid gap-3 text-sm text-muted-foreground md:grid-cols-2 xl:grid-cols-4">

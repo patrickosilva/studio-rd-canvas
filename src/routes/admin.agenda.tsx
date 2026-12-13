@@ -6,6 +6,7 @@ import {
 } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { ServicosAtendimento } from "@/components/agenda/ServicosAtendimento";
 import {
   BarChart3,
   CalendarClock,
@@ -372,6 +373,8 @@ function AdminAgendaPage() {
   const navigate = Route.useNavigate();
 
   const [agendas, setAgendas] = useState<AgendaProfissional[]>([]);
+  // Atendimento com o painel "Serviços do atendimento" aberto.
+  const [servicosAbertosId, setServicosAbertosId] = useState<string | null>(null);
   const [estadoAgendas, setEstadoAgendas] = useState<
     "carregando" | "pronto" | "erro"
   >("carregando");
@@ -902,17 +905,39 @@ return {
                     )}
                   </div>
 
-                  {podeRemarcarAgendamento(agendamento) && (
-                    <button
-                      type="button"
-                      onClick={() => abrirModalRemarcacao(agendamento)}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-gold/40 px-5 text-sm text-gold transition hover:bg-gold-soft"
-                    >
-                      <Edit3 className="mr-2 h-4 w-4" />
-                      Remarcar
-                    </button>
-                  )}
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {["SOLICITADO", "CONFIRMADO", "CONCLUIDO"].includes(agendamento.status) && (
+                      <button
+                        type="button"
+                        aria-expanded={servicosAbertosId === agendamento.id}
+                        onClick={() =>
+                          setServicosAbertosId((atual) => (atual === agendamento.id ? null : agendamento.id))
+                        }
+                        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-border px-5 text-sm text-muted-foreground transition hover:border-gold/40 hover:text-foreground"
+                      >
+                        <Scissors className="mr-2 h-4 w-4" />
+                        Serviços
+                      </button>
+                    )}
+
+                    {podeRemarcarAgendamento(agendamento) && (
+                      <button
+                        type="button"
+                        onClick={() => abrirModalRemarcacao(agendamento)}
+                        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-gold/40 px-5 text-sm text-gold transition hover:bg-gold-soft"
+                      >
+                        <Edit3 className="mr-2 h-4 w-4" />
+                        Remarcar
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {servicosAbertosId === agendamento.id && (
+                  <div className="mt-4">
+                    <ServicosAtendimento agendamentoId={agendamento.id} onAlterado={() => void carregarDados()} />
+                  </div>
+                )}
               </article>
             ))}
           </div>

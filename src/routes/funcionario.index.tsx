@@ -61,6 +61,8 @@ type AtendimentoConcluido = {
   cliente: { id: string; nome: string };
   profissional: { id: string; nome: string };
   servico: { nome: string; precoCentavos: number };
+  /** Serviços ativos (principal + extras); vazio em atendimentos antigos. */
+  itens: Array<{ id: string; origem: string; nomeServico: string }>;
 };
 
 function formatarMoeda(centavos: number): string {
@@ -335,6 +337,7 @@ function FuncionarioDashboard() {
 
                 <Link
                   to="/funcionario/solicitacoes"
+                  search={atalhoAtendimento(agendamento)}
                   className="inline-flex h-9 w-fit items-center rounded-full border border-border px-4 text-sm transition hover:bg-surface-elevated"
                 >
                   Gerenciar
@@ -363,12 +366,21 @@ function FuncionarioDashboard() {
               <article key={item.id} className="px-6 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="font-medium">{item.servico.nome} <span className="text-xs text-gold">· Concluído</span></h3>
+                    <h3 className="font-medium [overflow-wrap:anywhere]">{item.itens.length > 1 ? item.itens.map((i) => i.nomeServico).join(" + ") : item.servico.nome} <span className="text-xs text-gold">· Concluído{item.itens.length > 1 ? ` · ${item.itens.length} serviços` : ""}</span></h3>
                     <p className="mt-1 text-sm text-muted-foreground">{formatarDataHora(item.inicio)} · {item.profissional.nome} · Cliente: {item.cliente.nome}</p>
                   </div>
+                  <div className="flex flex-wrap gap-2">
+                  <Link
+                    to="/funcionario/solicitacoes"
+                    search={atalhoAtendimento(item)}
+                    className="inline-flex items-center rounded-full border border-gold/40 px-4 py-2 text-sm text-gold transition hover:bg-surface-elevated"
+                  >
+                    Serviços
+                  </Link>
                   <button type="button" aria-expanded={detalheAbertoId === item.id} onClick={() => setDetalheAbertoId((atual) => atual === item.id ? null : item.id)} className="rounded-full border border-border px-4 py-2 text-sm transition hover:bg-surface-elevated">
                     {detalheAbertoId === item.id ? "Ocultar detalhes" : "Ver detalhes"}
                   </button>
+                  </div>
                 </div>
                 {detalheAbertoId === item.id && (
                   <div className="mt-4 space-y-3 rounded-xl border border-gold/20 bg-background/40 p-4 text-sm">
@@ -385,4 +397,19 @@ function FuncionarioDashboard() {
       </section>
     </div>
   );
+}
+
+/**
+ * Abre a agenda no dia do atendimento com os detalhes (e o painel de
+ * serviços) já abertos. Usa o dia local do navegador, como a própria agenda.
+ */
+function atalhoAtendimento(agendamento: { id: string; inicio: string | Date }) {
+  const inicio = new Date(agendamento.inicio);
+  const data = [
+    inicio.getFullYear(),
+    String(inicio.getMonth() + 1).padStart(2, "0"),
+    String(inicio.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  return { data, agendamento: agendamento.id };
 }

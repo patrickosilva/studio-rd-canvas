@@ -77,6 +77,11 @@ export type Sessao = Prisma.SessaoModel
  */
 export type Agendamento = Prisma.AgendamentoModel
 /**
+ * Model ItemAtendimento
+ * 
+ */
+export type ItemAtendimento = Prisma.ItemAtendimentoModel
+/**
  * Model BloqueioAgenda
  * 
  */

@@ -380,6 +380,182 @@ export function calcularValoresAtendimento(params: {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Reapuração (ajustes de transações já apuradas)
+// ---------------------------------------------------------------------------
+
+/**
+ * Instante cujas regras devem ser usadas ao reapurar uma transação.
+ *
+ * Preserva a referência temporal da apuração anterior: `regrasVigentesEm`
+ * gravado no snapshot (que, numa regularização, é a data da regularização) e,
+ * para registros sem essa informação, `efetivadoEm`. Usar sempre
+ * `efetivadoEm` transformaria uma apuração regularizada com regras
+ * posteriores em pendente no primeiro ajuste.
+ */
+export function referenciaTemporalRegras(
+  snapshotRegras: unknown,
+  efetivadoEm: Date,
+): Date {
+  if (snapshotRegras && typeof snapshotRegras === "object" && !Array.isArray(snapshotRegras)) {
+    const valor = (snapshotRegras as Record<string, unknown>).regrasVigentesEm;
+
+    if (typeof valor === "string") {
+      const data = new Date(valor);
+
+      if (!Number.isNaN(data.getTime())) {
+        return data;
+      }
+    }
+  }
+
+  return efetivadoEm;
+}
+
+/**
+ * Horário informado em minutos (tela) comparado ao instante gravado: no mesmo
+ * minuto, devolve o instante gravado (com segundos/milissegundos), para que
+ * abrir e salvar um atendimento sem alterar o horário não mude a competência.
+ */
+export function preservarInstanteNoMesmoMinuto(informado: Date, gravado: Date): Date {
+  const minuto = 60_000;
+
+  return Math.floor(informado.getTime() / minuto) === Math.floor(gravado.getTime() / minuto)
+    ? gravado
+    : informado;
+}
+
+/** Campos que, se iguais, tornam uma reapuração desnecessária. */
+export type BaseFinanceiraApuracao = {
+  tipoItem: string;
+  profissionalId: string;
+  clienteId: string | null;
+  servicoId: string | null;
+  produtoId: string | null;
+  itemAtendimentoId: string | null;
+  quantidade: number;
+  valorOriginalCentavos: number;
+  descontoCentavos: number;
+  valorEfetivoCentavos: number;
+  baseCalculoCentavos: number;
+  custoDiretoCentavos: number | null;
+  formaPagamento: string | null;
+  dataCompetencia: Date;
+};
+
+/**
+ * true quando nada que afete o cálculo financeiro mudou. Edições sem impacto
+ * financeiro (observações, horário de término etc.) não geram nova versão,
+ * estornos nem compensações.
+ */
+export function mesmaBaseFinanceira(a: BaseFinanceiraApuracao, b: BaseFinanceiraApuracao): boolean {
+  return (
+    a.tipoItem === b.tipoItem &&
+    a.profissionalId === b.profissionalId &&
+    (a.clienteId ?? null) === (b.clienteId ?? null) &&
+    (a.servicoId ?? null) === (b.servicoId ?? null) &&
+    (a.produtoId ?? null) === (b.produtoId ?? null) &&
+    (a.itemAtendimentoId ?? null) === (b.itemAtendimentoId ?? null) &&
+    a.quantidade === b.quantidade &&
+    a.valorOriginalCentavos === b.valorOriginalCentavos &&
+    a.descontoCentavos === b.descontoCentavos &&
+    a.valorEfetivoCentavos === b.valorEfetivoCentavos &&
+    a.baseCalculoCentavos === b.baseCalculoCentavos &&
+    (a.custoDiretoCentavos ?? null) === (b.custoDiretoCentavos ?? null) &&
+    (a.formaPagamento ?? null) === (b.formaPagamento ?? null) &&
+    a.dataCompetencia.getTime() === b.dataCompetencia.getTime()
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Diagnóstico de regras
+// ---------------------------------------------------------------------------
+
+export type CodigoPendencia =
+  | "SEM_COMISSAO"
+  | "SEM_DISTRIBUICAO"
+  | "PERCENTUAIS_INCOMPATIVEIS"
+  | "DISTRIBUICAO_INVALIDA"
+  | "BASE_INVALIDA";
+
+export type PendenciaRegra = { codigo: CodigoPendencia; mensagem: string };
+
+/**
+ * Diagnóstico puro das regras aplicáveis a um item (mesmo critério da
+ * apuração). Comissão de 0% configurada é válida; ausência de regra não.
+ */
+export function diagnosticarRegrasItem(params: {
+  tipoItem: TipoItemFinanceiro;
+  servicoId?: string | null;
+  produtoId?: string | null;
+  profissional: { id: string; nome: string };
+  baseCalculoCentavos: number;
+  regrasComissao: RegraComissaoResumo[];
+  distribuicao: {
+    parcelas: ParcelaDistribuicao[];
+    restante: { beneficiarioId: string; nome: string } | null;
+  } | null;
+}): {
+  pendencias: PendenciaRegra[];
+  comissao: { regra: RegraComissaoResumo; especifica: boolean } | null;
+  distribuicao: ResultadoDistribuicao | null;
+} {
+  const rotuloTipo = params.tipoItem === "SERVICO" ? "serviços" : "produtos";
+  const comissao = resolverRegraComissao(params.regrasComissao, params);
+  const pendencias: PendenciaRegra[] = [];
+
+  if (!comissao) {
+    pendencias.push({
+      codigo: "SEM_COMISSAO",
+      mensagem: `${params.profissional.nome} não possui comissão de ${rotuloTipo} configurada (nem padrão nem específica para este item).`,
+    });
+  }
+
+  if (!params.distribuicao) {
+    pendencias.push({
+      codigo: "SEM_DISTRIBUICAO",
+      mensagem: `Não há regra de distribuição de ${rotuloTipo} configurada.`,
+    });
+  }
+
+  let distribuicao: ResultadoDistribuicao | null = null;
+
+  if (comissao && params.distribuicao) {
+    if (!params.distribuicao.restante) {
+      pendencias.push({
+        codigo: "DISTRIBUICAO_INVALIDA",
+        mensagem: `A regra de distribuição de ${rotuloTipo} não define quem recebe o valor restante.`,
+      });
+    } else {
+      distribuicao = calcularDistribuicao({
+        baseCentavos: params.baseCalculoCentavos,
+        profissional: params.profissional,
+        comissaoBps: comissao.regra.percentualBps,
+        parcelas: params.distribuicao.parcelas,
+        restante: params.distribuicao.restante,
+      });
+
+      if (!distribuicao.ok) {
+        const comprometido =
+          comissao.regra.percentualBps +
+          params.distribuicao.parcelas.reduce((s, p) => s + p.percentualBps, 0);
+
+        pendencias.push({
+          codigo:
+            !Number.isInteger(params.baseCalculoCentavos) || params.baseCalculoCentavos < 0
+              ? "BASE_INVALIDA"
+              : comprometido > BPS_TOTAL
+                ? "PERCENTUAIS_INCOMPATIVEIS"
+                : "DISTRIBUICAO_INVALIDA",
+          mensagem: distribuicao.motivo,
+        });
+      }
+    }
+  }
+
+  return { pendencias, comissao, distribuicao };
+}
+
 export type ItemVendaCalculado = {
   quantidade: number;
   precoUnitarioCentavos: number;

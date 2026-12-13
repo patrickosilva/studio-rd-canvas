@@ -58,6 +58,7 @@ export const ModelName = {
   ContaOAuth: 'ContaOAuth',
   Sessao: 'Sessao',
   Agendamento: 'Agendamento',
+  ItemAtendimento: 'ItemAtendimento',
   BloqueioAgenda: 'BloqueioAgenda',
   PlanoAssinatura: 'PlanoAssinatura',
   ConfiguracaoAssinatura: 'ConfiguracaoAssinatura',
@@ -240,6 +241,42 @@ export const AgendamentoScalarFieldEnum = {
 } as const
 
 export type AgendamentoScalarFieldEnum = (typeof AgendamentoScalarFieldEnum)[keyof typeof AgendamentoScalarFieldEnum]
+
+
+export const ItemAtendimentoScalarFieldEnum = {
+  id: 'id',
+  agendamentoId: 'agendamentoId',
+  servicoId: 'servicoId',
+  profissionalId: 'profissionalId',
+  origem: 'origem',
+  status: 'status',
+  nomeServico: 'nomeServico',
+  precoUnitarioCentavos: 'precoUnitarioCentavos',
+  duracaoMinutos: 'duracaoMinutos',
+  custoVariavelCentavos: 'custoVariavelCentavos',
+  quantidade: 'quantidade',
+  descontoCentavos: 'descontoCentavos',
+  valorFinalCentavos: 'valorFinalCentavos',
+  valorRecebidoCentavos: 'valorRecebidoCentavos',
+  cobertoAssinatura: 'cobertoAssinatura',
+  formaPagamento: 'formaPagamento',
+  pagoEm: 'pagoEm',
+  minutosAgendaAdicionados: 'minutosAgendaAdicionados',
+  incluidoPorUsuarioId: 'incluidoPorUsuarioId',
+  incluidoEm: 'incluidoEm',
+  incluidoAposConclusao: 'incluidoAposConclusao',
+  motivoInclusao: 'motivoInclusao',
+  removidoPorUsuarioId: 'removidoPorUsuarioId',
+  removidoEm: 'removidoEm',
+  motivoRemocao: 'motivoRemocao',
+  tratamentoRemocao: 'tratamentoRemocao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  chavePrincipal: 'chavePrincipal',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type ItemAtendimentoScalarFieldEnum = (typeof ItemAtendimentoScalarFieldEnum)[keyof typeof ItemAtendimentoScalarFieldEnum]
 
 
 export const BloqueioAgendaScalarFieldEnum = {
@@ -675,6 +712,7 @@ export const ApuracaoFinanceiraScalarFieldEnum = {
   id: 'id',
   origem: 'origem',
   agendamentoId: 'agendamentoId',
+  itemAtendimentoId: 'itemAtendimentoId',
   itemVendaId: 'itemVendaId',
   tipoItem: 'tipoItem',
   servicoId: 'servicoId',

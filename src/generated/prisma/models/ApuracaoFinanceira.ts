@@ -52,6 +52,7 @@ export type ApuracaoFinanceiraMinAggregateOutputType = {
   id: string | null
   origem: $Enums.OrigemApuracao | null
   agendamentoId: string | null
+  itemAtendimentoId: string | null
   itemVendaId: string | null
   tipoItem: $Enums.TipoItemFinanceiro | null
   servicoId: string | null
@@ -87,6 +88,7 @@ export type ApuracaoFinanceiraMaxAggregateOutputType = {
   id: string | null
   origem: $Enums.OrigemApuracao | null
   agendamentoId: string | null
+  itemAtendimentoId: string | null
   itemVendaId: string | null
   tipoItem: $Enums.TipoItemFinanceiro | null
   servicoId: string | null
@@ -122,6 +124,7 @@ export type ApuracaoFinanceiraCountAggregateOutputType = {
   id: number
   origem: number
   agendamentoId: number
+  itemAtendimentoId: number
   itemVendaId: number
   tipoItem: number
   servicoId: number
@@ -182,6 +185,7 @@ export type ApuracaoFinanceiraMinAggregateInputType = {
   id?: true
   origem?: true
   agendamentoId?: true
+  itemAtendimentoId?: true
   itemVendaId?: true
   tipoItem?: true
   servicoId?: true
@@ -217,6 +221,7 @@ export type ApuracaoFinanceiraMaxAggregateInputType = {
   id?: true
   origem?: true
   agendamentoId?: true
+  itemAtendimentoId?: true
   itemVendaId?: true
   tipoItem?: true
   servicoId?: true
@@ -252,6 +257,7 @@ export type ApuracaoFinanceiraCountAggregateInputType = {
   id?: true
   origem?: true
   agendamentoId?: true
+  itemAtendimentoId?: true
   itemVendaId?: true
   tipoItem?: true
   servicoId?: true
@@ -375,6 +381,7 @@ export type ApuracaoFinanceiraGroupByOutputType = {
   id: string
   origem: $Enums.OrigemApuracao
   agendamentoId: string | null
+  itemAtendimentoId: string | null
   itemVendaId: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId: string | null
@@ -434,6 +441,7 @@ export type ApuracaoFinanceiraWhereInput = {
   id?: Prisma.StringFilter<"ApuracaoFinanceira"> | string
   origem?: Prisma.EnumOrigemApuracaoFilter<"ApuracaoFinanceira"> | $Enums.OrigemApuracao
   agendamentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
+  itemAtendimentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   itemVendaId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFilter<"ApuracaoFinanceira"> | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
@@ -465,6 +473,7 @@ export type ApuracaoFinanceiraWhereInput = {
   motivoEstorno?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   criadoPorUsuarioId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   agendamento?: Prisma.XOR<Prisma.AgendamentoNullableScalarRelationFilter, Prisma.AgendamentoWhereInput> | null
+  itemAtendimento?: Prisma.XOR<Prisma.ItemAtendimentoNullableScalarRelationFilter, Prisma.ItemAtendimentoWhereInput> | null
   itemVenda?: Prisma.XOR<Prisma.ItemVendaProdutoNullableScalarRelationFilter, Prisma.ItemVendaProdutoWhereInput> | null
   profissional?: Prisma.XOR<Prisma.ProfissionalScalarRelationFilter, Prisma.ProfissionalWhereInput>
   cliente?: Prisma.XOR<Prisma.UsuarioNullableScalarRelationFilter, Prisma.UsuarioWhereInput> | null
@@ -475,6 +484,7 @@ export type ApuracaoFinanceiraOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   origem?: Prisma.SortOrder
   agendamentoId?: Prisma.SortOrderInput | Prisma.SortOrder
+  itemAtendimentoId?: Prisma.SortOrderInput | Prisma.SortOrder
   itemVendaId?: Prisma.SortOrderInput | Prisma.SortOrder
   tipoItem?: Prisma.SortOrder
   servicoId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -506,6 +516,7 @@ export type ApuracaoFinanceiraOrderByWithRelationInput = {
   motivoEstorno?: Prisma.SortOrderInput | Prisma.SortOrder
   criadoPorUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder
   agendamento?: Prisma.AgendamentoOrderByWithRelationInput
+  itemAtendimento?: Prisma.ItemAtendimentoOrderByWithRelationInput
   itemVenda?: Prisma.ItemVendaProdutoOrderByWithRelationInput
   profissional?: Prisma.ProfissionalOrderByWithRelationInput
   cliente?: Prisma.UsuarioOrderByWithRelationInput
@@ -520,6 +531,7 @@ export type ApuracaoFinanceiraWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ApuracaoFinanceiraWhereInput | Prisma.ApuracaoFinanceiraWhereInput[]
   origem?: Prisma.EnumOrigemApuracaoFilter<"ApuracaoFinanceira"> | $Enums.OrigemApuracao
   agendamentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
+  itemAtendimentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   itemVendaId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFilter<"ApuracaoFinanceira"> | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
@@ -550,6 +562,7 @@ export type ApuracaoFinanceiraWhereUniqueInput = Prisma.AtLeast<{
   motivoEstorno?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   criadoPorUsuarioId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   agendamento?: Prisma.XOR<Prisma.AgendamentoNullableScalarRelationFilter, Prisma.AgendamentoWhereInput> | null
+  itemAtendimento?: Prisma.XOR<Prisma.ItemAtendimentoNullableScalarRelationFilter, Prisma.ItemAtendimentoWhereInput> | null
   itemVenda?: Prisma.XOR<Prisma.ItemVendaProdutoNullableScalarRelationFilter, Prisma.ItemVendaProdutoWhereInput> | null
   profissional?: Prisma.XOR<Prisma.ProfissionalScalarRelationFilter, Prisma.ProfissionalWhereInput>
   cliente?: Prisma.XOR<Prisma.UsuarioNullableScalarRelationFilter, Prisma.UsuarioWhereInput> | null
@@ -560,6 +573,7 @@ export type ApuracaoFinanceiraOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   origem?: Prisma.SortOrder
   agendamentoId?: Prisma.SortOrderInput | Prisma.SortOrder
+  itemAtendimentoId?: Prisma.SortOrderInput | Prisma.SortOrder
   itemVendaId?: Prisma.SortOrderInput | Prisma.SortOrder
   tipoItem?: Prisma.SortOrder
   servicoId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -604,6 +618,7 @@ export type ApuracaoFinanceiraScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"ApuracaoFinanceira"> | string
   origem?: Prisma.EnumOrigemApuracaoWithAggregatesFilter<"ApuracaoFinanceira"> | $Enums.OrigemApuracao
   agendamentoId?: Prisma.StringNullableWithAggregatesFilter<"ApuracaoFinanceira"> | string | null
+  itemAtendimentoId?: Prisma.StringNullableWithAggregatesFilter<"ApuracaoFinanceira"> | string | null
   itemVendaId?: Prisma.StringNullableWithAggregatesFilter<"ApuracaoFinanceira"> | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroWithAggregatesFilter<"ApuracaoFinanceira"> | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.StringNullableWithAggregatesFilter<"ApuracaoFinanceira"> | string | null
@@ -667,6 +682,7 @@ export type ApuracaoFinanceiraCreateInput = {
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
   agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
   profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
   cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
@@ -677,6 +693,7 @@ export type ApuracaoFinanceiraUncheckedCreateInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -741,6 +758,7 @@ export type ApuracaoFinanceiraUpdateInput = {
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
   cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
@@ -751,6 +769,7 @@ export type ApuracaoFinanceiraUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -788,6 +807,7 @@ export type ApuracaoFinanceiraCreateManyInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -856,6 +876,7 @@ export type ApuracaoFinanceiraUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -902,6 +923,7 @@ export type ApuracaoFinanceiraCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   origem?: Prisma.SortOrder
   agendamentoId?: Prisma.SortOrder
+  itemAtendimentoId?: Prisma.SortOrder
   itemVendaId?: Prisma.SortOrder
   tipoItem?: Prisma.SortOrder
   servicoId?: Prisma.SortOrder
@@ -949,6 +971,7 @@ export type ApuracaoFinanceiraMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   origem?: Prisma.SortOrder
   agendamentoId?: Prisma.SortOrder
+  itemAtendimentoId?: Prisma.SortOrder
   itemVendaId?: Prisma.SortOrder
   tipoItem?: Prisma.SortOrder
   servicoId?: Prisma.SortOrder
@@ -984,6 +1007,7 @@ export type ApuracaoFinanceiraMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   origem?: Prisma.SortOrder
   agendamentoId?: Prisma.SortOrder
+  itemAtendimentoId?: Prisma.SortOrder
   itemVendaId?: Prisma.SortOrder
   tipoItem?: Prisma.SortOrder
   servicoId?: Prisma.SortOrder
@@ -1157,6 +1181,48 @@ export type ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput =
   deleteMany?: Prisma.ApuracaoFinanceiraScalarWhereInput | Prisma.ApuracaoFinanceiraScalarWhereInput[]
 }
 
+export type ApuracaoFinanceiraCreateNestedManyWithoutItemAtendimentoInput = {
+  create?: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput> | Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput[] | Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput[]
+  connectOrCreate?: Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput[]
+  createMany?: Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInputEnvelope
+  connect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+}
+
+export type ApuracaoFinanceiraUncheckedCreateNestedManyWithoutItemAtendimentoInput = {
+  create?: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput> | Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput[] | Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput[]
+  connectOrCreate?: Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput[]
+  createMany?: Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInputEnvelope
+  connect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+}
+
+export type ApuracaoFinanceiraUpdateManyWithoutItemAtendimentoNestedInput = {
+  create?: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput> | Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput[] | Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput[]
+  connectOrCreate?: Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput[]
+  upsert?: Prisma.ApuracaoFinanceiraUpsertWithWhereUniqueWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpsertWithWhereUniqueWithoutItemAtendimentoInput[]
+  createMany?: Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInputEnvelope
+  set?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  disconnect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  delete?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  connect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  update?: Prisma.ApuracaoFinanceiraUpdateWithWhereUniqueWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpdateWithWhereUniqueWithoutItemAtendimentoInput[]
+  updateMany?: Prisma.ApuracaoFinanceiraUpdateManyWithWhereWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpdateManyWithWhereWithoutItemAtendimentoInput[]
+  deleteMany?: Prisma.ApuracaoFinanceiraScalarWhereInput | Prisma.ApuracaoFinanceiraScalarWhereInput[]
+}
+
+export type ApuracaoFinanceiraUncheckedUpdateManyWithoutItemAtendimentoNestedInput = {
+  create?: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput> | Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput[] | Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput[]
+  connectOrCreate?: Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput[]
+  upsert?: Prisma.ApuracaoFinanceiraUpsertWithWhereUniqueWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpsertWithWhereUniqueWithoutItemAtendimentoInput[]
+  createMany?: Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInputEnvelope
+  set?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  disconnect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  delete?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  connect?: Prisma.ApuracaoFinanceiraWhereUniqueInput | Prisma.ApuracaoFinanceiraWhereUniqueInput[]
+  update?: Prisma.ApuracaoFinanceiraUpdateWithWhereUniqueWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpdateWithWhereUniqueWithoutItemAtendimentoInput[]
+  updateMany?: Prisma.ApuracaoFinanceiraUpdateManyWithWhereWithoutItemAtendimentoInput | Prisma.ApuracaoFinanceiraUpdateManyWithWhereWithoutItemAtendimentoInput[]
+  deleteMany?: Prisma.ApuracaoFinanceiraScalarWhereInput | Prisma.ApuracaoFinanceiraScalarWhereInput[]
+}
+
 export type ApuracaoFinanceiraCreateNestedManyWithoutItemVendaInput = {
   create?: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemVendaInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemVendaInput> | Prisma.ApuracaoFinanceiraCreateWithoutItemVendaInput[] | Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemVendaInput[]
   connectOrCreate?: Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemVendaInput | Prisma.ApuracaoFinanceiraCreateOrConnectWithoutItemVendaInput[]
@@ -1252,6 +1318,7 @@ export type ApuracaoFinanceiraCreateWithoutClienteInput = {
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
   agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
   profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutApuracaoInput
@@ -1261,6 +1328,7 @@ export type ApuracaoFinanceiraUncheckedCreateWithoutClienteInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -1326,6 +1394,7 @@ export type ApuracaoFinanceiraScalarWhereInput = {
   id?: Prisma.StringFilter<"ApuracaoFinanceira"> | string
   origem?: Prisma.EnumOrigemApuracaoFilter<"ApuracaoFinanceira"> | $Enums.OrigemApuracao
   agendamentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
+  itemAtendimentoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   itemVendaId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFilter<"ApuracaoFinanceira"> | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.StringNullableFilter<"ApuracaoFinanceira"> | string | null
@@ -1389,6 +1458,7 @@ export type ApuracaoFinanceiraCreateWithoutProfissionalInput = {
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
   agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
   cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutApuracaoInput
@@ -1398,6 +1468,7 @@ export type ApuracaoFinanceiraUncheckedCreateWithoutProfissionalInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -1486,6 +1557,7 @@ export type ApuracaoFinanceiraCreateWithoutAgendamentoInput = {
   estornadoEm?: Date | string | null
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
   profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
   cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
@@ -1495,6 +1567,7 @@ export type ApuracaoFinanceiraCreateWithoutAgendamentoInput = {
 export type ApuracaoFinanceiraUncheckedCreateWithoutAgendamentoInput = {
   id?: string
   origem: $Enums.OrigemApuracao
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -1554,6 +1627,106 @@ export type ApuracaoFinanceiraUpdateManyWithWhereWithoutAgendamentoInput = {
   data: Prisma.XOR<Prisma.ApuracaoFinanceiraUpdateManyMutationInput, Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoInput>
 }
 
+export type ApuracaoFinanceiraCreateWithoutItemAtendimentoInput = {
+  id?: string
+  origem: $Enums.OrigemApuracao
+  tipoItem: $Enums.TipoItemFinanceiro
+  servicoId?: string | null
+  produtoId?: string | null
+  descricaoItem: string
+  quantidade?: number
+  valorOriginalCentavos: number
+  descontoCentavos: number
+  valorEfetivoCentavos: number
+  baseCalculoCentavos: number
+  baseCalculo: string
+  custoDiretoCentavos?: number | null
+  formaPagamento?: $Enums.FormaPagamento | null
+  dataCompetencia: Date | string
+  efetivadoEm: Date | string
+  calculadoEm?: Date | string
+  status: $Enums.StatusApuracao
+  motivoPendencia?: string | null
+  regraComissaoId?: string | null
+  percentualComissaoBps?: number | null
+  regraDistribuicaoId?: string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: number
+  chaveAtiva?: string | null
+  substituidaPorId?: string | null
+  estornadoEm?: Date | string | null
+  motivoEstorno?: string | null
+  criadoPorUsuarioId?: string | null
+  agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
+  profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
+  cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
+  lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutApuracaoInput
+}
+
+export type ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput = {
+  id?: string
+  origem: $Enums.OrigemApuracao
+  agendamentoId?: string | null
+  itemVendaId?: string | null
+  tipoItem: $Enums.TipoItemFinanceiro
+  servicoId?: string | null
+  produtoId?: string | null
+  profissionalId: string
+  clienteId?: string | null
+  descricaoItem: string
+  quantidade?: number
+  valorOriginalCentavos: number
+  descontoCentavos: number
+  valorEfetivoCentavos: number
+  baseCalculoCentavos: number
+  baseCalculo: string
+  custoDiretoCentavos?: number | null
+  formaPagamento?: $Enums.FormaPagamento | null
+  dataCompetencia: Date | string
+  efetivadoEm: Date | string
+  calculadoEm?: Date | string
+  status: $Enums.StatusApuracao
+  motivoPendencia?: string | null
+  regraComissaoId?: string | null
+  percentualComissaoBps?: number | null
+  regraDistribuicaoId?: string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: number
+  chaveAtiva?: string | null
+  substituidaPorId?: string | null
+  estornadoEm?: Date | string | null
+  motivoEstorno?: string | null
+  criadoPorUsuarioId?: string | null
+  lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutApuracaoInput
+}
+
+export type ApuracaoFinanceiraCreateOrConnectWithoutItemAtendimentoInput = {
+  where: Prisma.ApuracaoFinanceiraWhereUniqueInput
+  create: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput>
+}
+
+export type ApuracaoFinanceiraCreateManyItemAtendimentoInputEnvelope = {
+  data: Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInput | Prisma.ApuracaoFinanceiraCreateManyItemAtendimentoInput[]
+  skipDuplicates?: boolean
+}
+
+export type ApuracaoFinanceiraUpsertWithWhereUniqueWithoutItemAtendimentoInput = {
+  where: Prisma.ApuracaoFinanceiraWhereUniqueInput
+  update: Prisma.XOR<Prisma.ApuracaoFinanceiraUpdateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedUpdateWithoutItemAtendimentoInput>
+  create: Prisma.XOR<Prisma.ApuracaoFinanceiraCreateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedCreateWithoutItemAtendimentoInput>
+}
+
+export type ApuracaoFinanceiraUpdateWithWhereUniqueWithoutItemAtendimentoInput = {
+  where: Prisma.ApuracaoFinanceiraWhereUniqueInput
+  data: Prisma.XOR<Prisma.ApuracaoFinanceiraUpdateWithoutItemAtendimentoInput, Prisma.ApuracaoFinanceiraUncheckedUpdateWithoutItemAtendimentoInput>
+}
+
+export type ApuracaoFinanceiraUpdateManyWithWhereWithoutItemAtendimentoInput = {
+  where: Prisma.ApuracaoFinanceiraScalarWhereInput
+  data: Prisma.XOR<Prisma.ApuracaoFinanceiraUpdateManyMutationInput, Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutItemAtendimentoInput>
+}
+
 export type ApuracaoFinanceiraCreateWithoutItemVendaInput = {
   id?: string
   origem: $Enums.OrigemApuracao
@@ -1585,6 +1758,7 @@ export type ApuracaoFinanceiraCreateWithoutItemVendaInput = {
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
   agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
   cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutApuracaoInput
@@ -1594,6 +1768,7 @@ export type ApuracaoFinanceiraUncheckedCreateWithoutItemVendaInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
   produtoId?: string | null
@@ -1683,6 +1858,7 @@ export type ApuracaoFinanceiraCreateWithoutLancamentosInput = {
   motivoEstorno?: string | null
   criadoPorUsuarioId?: string | null
   agendamento?: Prisma.AgendamentoCreateNestedOneWithoutApuracoesInput
+  itemAtendimento?: Prisma.ItemAtendimentoCreateNestedOneWithoutApuracoesInput
   itemVenda?: Prisma.ItemVendaProdutoCreateNestedOneWithoutApuracoesInput
   profissional: Prisma.ProfissionalCreateNestedOneWithoutApuracoesInput
   cliente?: Prisma.UsuarioCreateNestedOneWithoutApuracoesFinanceirasInput
@@ -1692,6 +1868,7 @@ export type ApuracaoFinanceiraUncheckedCreateWithoutLancamentosInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -1771,6 +1948,7 @@ export type ApuracaoFinanceiraUpdateWithoutLancamentosInput = {
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
   cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
@@ -1780,6 +1958,7 @@ export type ApuracaoFinanceiraUncheckedUpdateWithoutLancamentosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1816,6 +1995,7 @@ export type ApuracaoFinanceiraCreateManyClienteInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -1878,6 +2058,7 @@ export type ApuracaoFinanceiraUpdateWithoutClienteInput = {
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutApuracaoNestedInput
@@ -1887,6 +2068,7 @@ export type ApuracaoFinanceiraUncheckedUpdateWithoutClienteInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1923,6 +2105,7 @@ export type ApuracaoFinanceiraUncheckedUpdateManyWithoutClienteInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1958,6 +2141,7 @@ export type ApuracaoFinanceiraCreateManyProfissionalInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -2020,6 +2204,7 @@ export type ApuracaoFinanceiraUpdateWithoutProfissionalInput = {
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
   cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutApuracaoNestedInput
@@ -2029,6 +2214,7 @@ export type ApuracaoFinanceiraUncheckedUpdateWithoutProfissionalInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2065,6 +2251,7 @@ export type ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2099,6 +2286,7 @@ export type ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalInput = {
 export type ApuracaoFinanceiraCreateManyAgendamentoInput = {
   id?: string
   origem: $Enums.OrigemApuracao
+  itemAtendimentoId?: string | null
   itemVendaId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
@@ -2161,6 +2349,7 @@ export type ApuracaoFinanceiraUpdateWithoutAgendamentoInput = {
   estornadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
   cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
@@ -2170,6 +2359,7 @@ export type ApuracaoFinanceiraUpdateWithoutAgendamentoInput = {
 export type ApuracaoFinanceiraUncheckedUpdateWithoutAgendamentoInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2206,6 +2396,153 @@ export type ApuracaoFinanceiraUncheckedUpdateWithoutAgendamentoInput = {
 export type ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
+  servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  produtoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profissionalId?: Prisma.StringFieldUpdateOperationsInput | string
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  descricaoItem?: Prisma.StringFieldUpdateOperationsInput | string
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number
+  valorOriginalCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  descontoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  valorEfetivoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculo?: Prisma.StringFieldUpdateOperationsInput | string
+  custoDiretoCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  formaPagamento?: Prisma.NullableEnumFormaPagamentoFieldUpdateOperationsInput | $Enums.FormaPagamento | null
+  dataCompetencia?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  efetivadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  calculadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumStatusApuracaoFieldUpdateOperationsInput | $Enums.StatusApuracao
+  motivoPendencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  regraComissaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  percentualComissaoBps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  regraDistribuicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: Prisma.IntFieldUpdateOperationsInput | number
+  chaveAtiva?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  substituidaPorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  estornadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type ApuracaoFinanceiraCreateManyItemAtendimentoInput = {
+  id?: string
+  origem: $Enums.OrigemApuracao
+  agendamentoId?: string | null
+  itemVendaId?: string | null
+  tipoItem: $Enums.TipoItemFinanceiro
+  servicoId?: string | null
+  produtoId?: string | null
+  profissionalId: string
+  clienteId?: string | null
+  descricaoItem: string
+  quantidade?: number
+  valorOriginalCentavos: number
+  descontoCentavos: number
+  valorEfetivoCentavos: number
+  baseCalculoCentavos: number
+  baseCalculo: string
+  custoDiretoCentavos?: number | null
+  formaPagamento?: $Enums.FormaPagamento | null
+  dataCompetencia: Date | string
+  efetivadoEm: Date | string
+  calculadoEm?: Date | string
+  status: $Enums.StatusApuracao
+  motivoPendencia?: string | null
+  regraComissaoId?: string | null
+  percentualComissaoBps?: number | null
+  regraDistribuicaoId?: string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: number
+  chaveAtiva?: string | null
+  substituidaPorId?: string | null
+  estornadoEm?: Date | string | null
+  motivoEstorno?: string | null
+  criadoPorUsuarioId?: string | null
+}
+
+export type ApuracaoFinanceiraUpdateWithoutItemAtendimentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
+  tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
+  servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  produtoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  descricaoItem?: Prisma.StringFieldUpdateOperationsInput | string
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number
+  valorOriginalCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  descontoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  valorEfetivoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculo?: Prisma.StringFieldUpdateOperationsInput | string
+  custoDiretoCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  formaPagamento?: Prisma.NullableEnumFormaPagamentoFieldUpdateOperationsInput | $Enums.FormaPagamento | null
+  dataCompetencia?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  efetivadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  calculadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumStatusApuracaoFieldUpdateOperationsInput | $Enums.StatusApuracao
+  motivoPendencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  regraComissaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  percentualComissaoBps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  regraDistribuicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: Prisma.IntFieldUpdateOperationsInput | number
+  chaveAtiva?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  substituidaPorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  estornadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemVenda?: Prisma.ItemVendaProdutoUpdateOneWithoutApuracoesNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
+  cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
+  lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutApuracaoNestedInput
+}
+
+export type ApuracaoFinanceiraUncheckedUpdateWithoutItemAtendimentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
+  agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
+  servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  produtoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  profissionalId?: Prisma.StringFieldUpdateOperationsInput | string
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  descricaoItem?: Prisma.StringFieldUpdateOperationsInput | string
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number
+  valorOriginalCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  descontoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  valorEfetivoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculoCentavos?: Prisma.IntFieldUpdateOperationsInput | number
+  baseCalculo?: Prisma.StringFieldUpdateOperationsInput | string
+  custoDiretoCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  formaPagamento?: Prisma.NullableEnumFormaPagamentoFieldUpdateOperationsInput | $Enums.FormaPagamento | null
+  dataCompetencia?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  efetivadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  calculadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumStatusApuracaoFieldUpdateOperationsInput | $Enums.StatusApuracao
+  motivoPendencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  regraComissaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  percentualComissaoBps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  regraDistribuicaoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotRegras?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  versao?: Prisma.IntFieldUpdateOperationsInput | number
+  chaveAtiva?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  substituidaPorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  estornadoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutApuracaoNestedInput
+}
+
+export type ApuracaoFinanceiraUncheckedUpdateManyWithoutItemAtendimentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
+  agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2242,6 +2579,7 @@ export type ApuracaoFinanceiraCreateManyItemVendaInput = {
   id?: string
   origem: $Enums.OrigemApuracao
   agendamentoId?: string | null
+  itemAtendimentoId?: string | null
   tipoItem: $Enums.TipoItemFinanceiro
   servicoId?: string | null
   produtoId?: string | null
@@ -2304,6 +2642,7 @@ export type ApuracaoFinanceiraUpdateWithoutItemVendaInput = {
   motivoEstorno?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   criadoPorUsuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   agendamento?: Prisma.AgendamentoUpdateOneWithoutApuracoesNestedInput
+  itemAtendimento?: Prisma.ItemAtendimentoUpdateOneWithoutApuracoesNestedInput
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutApuracoesNestedInput
   cliente?: Prisma.UsuarioUpdateOneWithoutApuracoesFinanceirasNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutApuracaoNestedInput
@@ -2313,6 +2652,7 @@ export type ApuracaoFinanceiraUncheckedUpdateWithoutItemVendaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   produtoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2349,6 +2689,7 @@ export type ApuracaoFinanceiraUncheckedUpdateManyWithoutItemVendaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   origem?: Prisma.EnumOrigemApuracaoFieldUpdateOperationsInput | $Enums.OrigemApuracao
   agendamentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemAtendimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tipoItem?: Prisma.EnumTipoItemFinanceiroFieldUpdateOperationsInput | $Enums.TipoItemFinanceiro
   servicoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   produtoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2415,6 +2756,7 @@ export type ApuracaoFinanceiraSelect<ExtArgs extends runtime.Types.Extensions.In
   id?: boolean
   origem?: boolean
   agendamentoId?: boolean
+  itemAtendimentoId?: boolean
   itemVendaId?: boolean
   tipoItem?: boolean
   servicoId?: boolean
@@ -2446,6 +2788,7 @@ export type ApuracaoFinanceiraSelect<ExtArgs extends runtime.Types.Extensions.In
   motivoEstorno?: boolean
   criadoPorUsuarioId?: boolean
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
@@ -2457,6 +2800,7 @@ export type ApuracaoFinanceiraSelectCreateManyAndReturn<ExtArgs extends runtime.
   id?: boolean
   origem?: boolean
   agendamentoId?: boolean
+  itemAtendimentoId?: boolean
   itemVendaId?: boolean
   tipoItem?: boolean
   servicoId?: boolean
@@ -2488,6 +2832,7 @@ export type ApuracaoFinanceiraSelectCreateManyAndReturn<ExtArgs extends runtime.
   motivoEstorno?: boolean
   criadoPorUsuarioId?: boolean
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
@@ -2497,6 +2842,7 @@ export type ApuracaoFinanceiraSelectUpdateManyAndReturn<ExtArgs extends runtime.
   id?: boolean
   origem?: boolean
   agendamentoId?: boolean
+  itemAtendimentoId?: boolean
   itemVendaId?: boolean
   tipoItem?: boolean
   servicoId?: boolean
@@ -2528,6 +2874,7 @@ export type ApuracaoFinanceiraSelectUpdateManyAndReturn<ExtArgs extends runtime.
   motivoEstorno?: boolean
   criadoPorUsuarioId?: boolean
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
@@ -2537,6 +2884,7 @@ export type ApuracaoFinanceiraSelectScalar = {
   id?: boolean
   origem?: boolean
   agendamentoId?: boolean
+  itemAtendimentoId?: boolean
   itemVendaId?: boolean
   tipoItem?: boolean
   servicoId?: boolean
@@ -2569,9 +2917,10 @@ export type ApuracaoFinanceiraSelectScalar = {
   criadoPorUsuarioId?: boolean
 }
 
-export type ApuracaoFinanceiraOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "origem" | "agendamentoId" | "itemVendaId" | "tipoItem" | "servicoId" | "produtoId" | "profissionalId" | "clienteId" | "descricaoItem" | "quantidade" | "valorOriginalCentavos" | "descontoCentavos" | "valorEfetivoCentavos" | "baseCalculoCentavos" | "baseCalculo" | "custoDiretoCentavos" | "formaPagamento" | "dataCompetencia" | "efetivadoEm" | "calculadoEm" | "status" | "motivoPendencia" | "regraComissaoId" | "percentualComissaoBps" | "regraDistribuicaoId" | "snapshotRegras" | "versao" | "chaveAtiva" | "substituidaPorId" | "estornadoEm" | "motivoEstorno" | "criadoPorUsuarioId", ExtArgs["result"]["apuracaoFinanceira"]>
+export type ApuracaoFinanceiraOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "origem" | "agendamentoId" | "itemAtendimentoId" | "itemVendaId" | "tipoItem" | "servicoId" | "produtoId" | "profissionalId" | "clienteId" | "descricaoItem" | "quantidade" | "valorOriginalCentavos" | "descontoCentavos" | "valorEfetivoCentavos" | "baseCalculoCentavos" | "baseCalculo" | "custoDiretoCentavos" | "formaPagamento" | "dataCompetencia" | "efetivadoEm" | "calculadoEm" | "status" | "motivoPendencia" | "regraComissaoId" | "percentualComissaoBps" | "regraDistribuicaoId" | "snapshotRegras" | "versao" | "chaveAtiva" | "substituidaPorId" | "estornadoEm" | "motivoEstorno" | "criadoPorUsuarioId", ExtArgs["result"]["apuracaoFinanceira"]>
 export type ApuracaoFinanceiraInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
@@ -2580,12 +2929,14 @@ export type ApuracaoFinanceiraInclude<ExtArgs extends runtime.Types.Extensions.I
 }
 export type ApuracaoFinanceiraIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
 }
 export type ApuracaoFinanceiraIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   agendamento?: boolean | Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>
+  itemAtendimento?: boolean | Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>
   itemVenda?: boolean | Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>
   profissional?: boolean | Prisma.ProfissionalDefaultArgs<ExtArgs>
   cliente?: boolean | Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>
@@ -2595,6 +2946,7 @@ export type $ApuracaoFinanceiraPayload<ExtArgs extends runtime.Types.Extensions.
   name: "ApuracaoFinanceira"
   objects: {
     agendamento: Prisma.$AgendamentoPayload<ExtArgs> | null
+    itemAtendimento: Prisma.$ItemAtendimentoPayload<ExtArgs> | null
     itemVenda: Prisma.$ItemVendaProdutoPayload<ExtArgs> | null
     profissional: Prisma.$ProfissionalPayload<ExtArgs>
     cliente: Prisma.$UsuarioPayload<ExtArgs> | null
@@ -2604,6 +2956,7 @@ export type $ApuracaoFinanceiraPayload<ExtArgs extends runtime.Types.Extensions.
     id: string
     origem: $Enums.OrigemApuracao
     agendamentoId: string | null
+    itemAtendimentoId: string | null
     itemVendaId: string | null
     tipoItem: $Enums.TipoItemFinanceiro
     servicoId: string | null
@@ -3029,6 +3382,7 @@ readonly fields: ApuracaoFinanceiraFieldRefs;
 export interface Prisma__ApuracaoFinanceiraClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   agendamento<T extends Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ApuracaoFinanceira$agendamentoArgs<ExtArgs>>): Prisma.Prisma__AgendamentoClient<runtime.Types.Result.GetResult<Prisma.$AgendamentoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  itemAtendimento<T extends Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs>>): Prisma.Prisma__ItemAtendimentoClient<runtime.Types.Result.GetResult<Prisma.$ItemAtendimentoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   itemVenda<T extends Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ApuracaoFinanceira$itemVendaArgs<ExtArgs>>): Prisma.Prisma__ItemVendaProdutoClient<runtime.Types.Result.GetResult<Prisma.$ItemVendaProdutoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   profissional<T extends Prisma.ProfissionalDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProfissionalDefaultArgs<ExtArgs>>): Prisma.Prisma__ProfissionalClient<runtime.Types.Result.GetResult<Prisma.$ProfissionalPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   cliente<T extends Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ApuracaoFinanceira$clienteArgs<ExtArgs>>): Prisma.Prisma__UsuarioClient<runtime.Types.Result.GetResult<Prisma.$UsuarioPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -3065,6 +3419,7 @@ export interface ApuracaoFinanceiraFieldRefs {
   readonly id: Prisma.FieldRef<"ApuracaoFinanceira", 'String'>
   readonly origem: Prisma.FieldRef<"ApuracaoFinanceira", 'OrigemApuracao'>
   readonly agendamentoId: Prisma.FieldRef<"ApuracaoFinanceira", 'String'>
+  readonly itemAtendimentoId: Prisma.FieldRef<"ApuracaoFinanceira", 'String'>
   readonly itemVendaId: Prisma.FieldRef<"ApuracaoFinanceira", 'String'>
   readonly tipoItem: Prisma.FieldRef<"ApuracaoFinanceira", 'TipoItemFinanceiro'>
   readonly servicoId: Prisma.FieldRef<"ApuracaoFinanceira", 'String'>
@@ -3512,6 +3867,25 @@ export type ApuracaoFinanceira$agendamentoArgs<ExtArgs extends runtime.Types.Ext
    */
   include?: Prisma.AgendamentoInclude<ExtArgs> | null
   where?: Prisma.AgendamentoWhereInput
+}
+
+/**
+ * ApuracaoFinanceira.itemAtendimento
+ */
+export type ApuracaoFinanceira$itemAtendimentoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ItemAtendimento
+   */
+  select?: Prisma.ItemAtendimentoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ItemAtendimento
+   */
+  omit?: Prisma.ItemAtendimentoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ItemAtendimentoInclude<ExtArgs> | null
+  where?: Prisma.ItemAtendimentoWhereInput
 }
 
 /**

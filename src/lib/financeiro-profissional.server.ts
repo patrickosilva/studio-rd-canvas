@@ -55,6 +55,18 @@ export async function carregarEntradaIndicadores(
           precoOriginalCentavos: true,
           servico: { select: { id: true, nome: true, precoCentavos: true } },
           apuracoes: { where: { chaveAtiva: { not: null } }, select: { id: true }, take: 1 },
+          itens: {
+            where: { status: "ATIVO" },
+            select: {
+              servicoId: true,
+              nomeServico: true,
+              precoUnitarioCentavos: true,
+              quantidade: true,
+              valorFinalCentavos: true,
+              valorRecebidoCentavos: true,
+              cobertoAssinatura: true,
+            },
+          },
         },
       }),
       prisma.itemVendaProduto.findMany({
@@ -137,6 +149,14 @@ export async function carregarEntradaIndicadores(
       precoOriginalCentavos: a.precoOriginalCentavos,
       precoTabelaCentavos: a.servico.precoCentavos,
       temApuracao: a.apuracoes.length > 0,
+      itens: a.itens.map((item) => ({
+        servicoId: item.servicoId,
+        nome: item.nomeServico,
+        valorOriginalCentavos: item.precoUnitarioCentavos * item.quantidade,
+        valorFinalCentavos: item.valorFinalCentavos,
+        valorRecebidoCentavos: item.valorRecebidoCentavos,
+        cobertoAssinatura: item.cobertoAssinatura,
+      })),
     })),
     itensVenda: itens.map((i) => ({
       id: i.id,

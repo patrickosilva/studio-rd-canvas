@@ -10,7 +10,37 @@ import {
 } from "../notificacao-agendamento.server";
 
 import { FUNCIONAMENTO_POR_DIA } from "../agenda-regras";
-import { apurarAtendimentoConcluido } from "../apuracao-financeira.server";
+import {
+  apurarAtendimentoConcluido,
+  estornarApuracaoItemAtendimento,
+} from "../apuracao-financeira.server";
+import { registrarAuditoria } from "../auditoria.server";
+import {
+  MENSAGEM_ATENDIMENTO_DE_OUTRO_PROFISSIONAL,
+  escopoPermiteProfissional,
+  filtroProfissionalDoEscopo,
+} from "../autorizacao-atendimento";
+import {
+  obterEscopoOperador,
+  verificarAcessoAtendimento,
+} from "../autorizacao-atendimento.server";
+import {
+  ErroRealocacaoRecebimento,
+  avaliarInclusaoExtra,
+  avaliarRemocaoExtra,
+  duracaoTotalItens,
+  totalExtras,
+  totalPrevistoItens,
+} from "../itens-atendimento";
+import { preservarInstanteNoMesmoMinuto } from "../financeiro-calculo";
+import {
+  bloquearAgendamento,
+  carregarItensFinanceiros,
+  materializarItemPrincipal,
+  realocarRecebimentoAtendimento,
+  sincronizarItensComAgendamento,
+  somarMinutosExtrasAgenda,
+} from "../itens-atendimento.server";
 import { prisma } from "../prisma.server";
 import {
   avaliarCupomParaAgendamento,
@@ -280,7 +310,16 @@ const concluirAgendamentoSchema = z.object({
     .or(z.literal("")),
 
   observacaoAtendimento: z.string().trim().max(1000, "A observação do atendimento não pode passar de 1000 caracteres.").optional().or(z.literal("")),
+
+  // Assinatura: forma de pagamento dos serviços extras (a assinatura cobre
+  // apenas o serviço agendado).
+  formaPagamentoExtras: z
+    .enum(["PIX", "DINHEIRO", "CARTAO_DEBITO", "CARTAO_CREDITO", "OUTRO"])
+    .optional(),
 });
+
+/** Regra de negócio violada dentro de uma transação (desfaz e informa). */
+class ErroConclusao extends Error {}
 
 
 const corrigirServicoConcluidoSchema = z.object({
@@ -358,6 +397,11 @@ const atualizarAtendimentoConcluidoSchema =
       .string()
       .trim()
       .min(1, "Atendimento inválido."),
+
+    // Com assinatura e serviços extras: forma de pagamento dos extras.
+    formaPagamentoExtras: z
+      .enum(["PIX", "DINHEIRO", "CARTAO_DEBITO", "CARTAO_CREDITO", "OUTRO"])
+      .optional(),
   });
 
 const JANELA_AJUSTE_HISTORICO_MS =
@@ -1766,7 +1810,13 @@ export const funcionarioCancelarAgendamento =
   })
     .validator(cancelarAgendamentoEquipeSchema)
     .handler(async ({ data }) => {
-      await exigirOperacional();
+      const operador = await exigirOperacional();
+
+      const acesso = await verificarAcessoAtendimento(prisma, operador, data.agendamentoId);
+
+      if (!acesso.permitido) {
+        return { sucesso: false, mensagem: acesso.mensagem };
+      }
 
       const agendamento =
         await prisma.agendamento.findUnique({
@@ -1820,16 +1870,31 @@ export const funcionarioCancelarAgendamento =
       const motivoCancelamento =
         data.motivoCancelamento?.trim() || null;
 
-      const agendamentoAtualizado =
-        await prisma.agendamento.update({
-          where: {
-            id: agendamento.id,
-          },
+      // Atualização condicional e liberação do cupom na mesma transação:
+      // uma conclusão simultânea não é sobrescrita por um cancelamento.
+      const agendamentoAtualizado = await prisma.$transaction(async (tx) => {
+        const { count } = await tx.agendamento.updateMany({
+          where: { id: agendamento.id, status: "CONFIRMADO" },
           data: {
             status: "CANCELADO_FUNCIONARIO",
             motivoCancelamento,
             canceladoEm: new Date(),
           },
+        });
+
+        if (count !== 1) {
+          return null;
+        }
+
+        // LIBERAR_RESERVA_CUPOM
+        await tx.usoCupom.deleteMany({
+          where: {
+            agendamentoId: agendamento.id,
+          },
+        });
+
+        return tx.agendamento.findUniqueOrThrow({
+          where: { id: agendamento.id },
           select: {
             id: true,
             status: true,
@@ -1837,13 +1902,14 @@ export const funcionarioCancelarAgendamento =
             canceladoEm: true,
           },
         });
-
-            // LIBERAR_RESERVA_CUPOM
-      await prisma.usoCupom.deleteMany({
-        where: {
-          agendamentoId: agendamento.id,
-        },
       });
+
+      if (!agendamentoAtualizado) {
+        return {
+          sucesso: false,
+          mensagem: "Este agendamento mudou de status. Atualize a agenda.",
+        };
+      }
 
 dispararEmailSemBloquear("AGENDAMENTO_CANCELADO_EQUIPE_CLIENTE", () =>
         enviarEmailCancelamentoEquipeCliente({
@@ -1907,6 +1973,12 @@ export const listarMeuHistoricoAtendimentos = createServerFn({
               duracaoMinutos: true,
               precoCentavos: true,
             },
+          },
+          // Serviços realizados na visita (principal + extras).
+          itens: {
+            where: { status: "ATIVO" },
+            orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+            select: { id: true, nomeServico: true },
           },
         },
       }),
@@ -2104,6 +2176,18 @@ export const funcionarioListarSolicitacoes =
             nome: true,
           },
         },
+        // Serviços ativos (principal + extras) para totais e exibição.
+        itens: {
+          where: { status: "ATIVO" },
+          orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+          select: {
+            id: true,
+            origem: true,
+            nomeServico: true,
+            valorFinalCentavos: true,
+            cobertoAssinatura: true,
+          },
+        },
       },
     });
   });
@@ -2148,6 +2232,11 @@ export const funcionarioListarConcluidosRecentes =
         cliente: { select: { id: true, nome: true } },
         profissional: { select: { id: true, nome: true } },
         servico: { select: { nome: true, precoCentavos: true } },
+        itens: {
+          where: { status: "ATIVO" },
+          orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+          select: { id: true, origem: true, nomeServico: true },
+        },
       },
     });
   });
@@ -2393,7 +2482,13 @@ export const funcionarioRecusarAgendamento =
   })
     .validator(recusarAgendamentoSchema)
     .handler(async ({ data }) => {
-      await exigirOperacional();
+      const operador = await exigirOperacional();
+
+      const acesso = await verificarAcessoAtendimento(prisma, operador, data.agendamentoId);
+
+      if (!acesso.permitido) {
+        return { sucesso: false, mensagem: acesso.mensagem };
+      }
 
       const agendamento =
         await prisma.agendamento.findUnique({
@@ -2441,29 +2536,42 @@ export const funcionarioRecusarAgendamento =
         };
       }
 
-      const agendamentoAtualizado =
-        await prisma.agendamento.update({
-          where: {
-            id: agendamento.id,
-          },
+      const agendamentoAtualizado = await prisma.$transaction(async (tx) => {
+        const { count } = await tx.agendamento.updateMany({
+          where: { id: agendamento.id, status: "SOLICITADO" },
           data: {
             status: "RECUSADO",
-            motivoRecusa:
-              data.motivoRecusa?.trim() || null,
+            motivoRecusa: data.motivoRecusa?.trim() || null,
           },
+        });
+
+        if (count !== 1) {
+          return null;
+        }
+
+        // LIBERAR_RESERVA_CUPOM
+        await tx.usoCupom.deleteMany({
+          where: {
+            agendamentoId: agendamento.id,
+          },
+        });
+
+        return tx.agendamento.findUniqueOrThrow({
+          where: { id: agendamento.id },
           select: {
             id: true,
             status: true,
             motivoRecusa: true,
           },
         });
-
-            // LIBERAR_RESERVA_CUPOM
-      await prisma.usoCupom.deleteMany({
-        where: {
-          agendamentoId: agendamento.id,
-        },
       });
+
+      if (!agendamentoAtualizado) {
+        return {
+          sucesso: false,
+          mensagem: "Esta solicitação mudou de status. Atualize a agenda.",
+        };
+      }
 
 dispararEmailSemBloquear("AGENDAMENTO_RECUSADO", () =>
         enviarEmailRecusaAgendamento({
@@ -2491,6 +2599,17 @@ export const operacionalCriarAtendimentoRetroativo =
     .validator(criarAtendimentoRetroativoSchema)
     .handler(async ({ data }) => {
       const usuario = await exigirOperacional();
+
+      // O barbeiro só lança atendimentos passados na própria agenda.
+      const escopo = await obterEscopoOperador(prisma, usuario);
+
+      if (!escopoPermiteProfissional(escopo, data.profissionalId)) {
+        return {
+          sucesso: false,
+          mensagem:
+            escopo.tipo === "NENHUM" ? escopo.motivo : MENSAGEM_ATENDIMENTO_DE_OUTRO_PROFISSIONAL,
+        };
+      }
 
       const inicio = converterData(data.inicio);
       const fim = converterData(data.fim);
@@ -2749,10 +2868,22 @@ export const operacionalAtualizarAtendimentoConcluido =
     .handler(async ({ data }) => {
       const usuario = await exigirOperacional();
 
-      const novoInicio = converterData(data.inicio);
-      const novoFim = converterData(data.fim);
+      // O atendimento precisa ser do operador e o profissional de destino
+      // também (o barbeiro não transfere atendimentos para outra agenda).
+      const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
 
-      if (!novoInicio || !novoFim) {
+      if (!acesso.permitido) {
+        return { sucesso: false, mensagem: acesso.mensagem };
+      }
+
+      if (!escopoPermiteProfissional(acesso.escopo, data.profissionalId)) {
+        return { sucesso: false, mensagem: MENSAGEM_ATENDIMENTO_DE_OUTRO_PROFISSIONAL };
+      }
+
+      const inicioInformado = converterData(data.inicio);
+      const fimInformado = converterData(data.fim);
+
+      if (!inicioInformado || !fimInformado) {
         return {
           sucesso: false,
           mensagem: "Data ou horário inválido.",
@@ -2761,8 +2892,8 @@ export const operacionalAtualizarAtendimentoConcluido =
 
       const agora = new Date();
       const erroNovaJanela = validarJanelaAjusteHistorico({
-        inicio: novoInicio,
-        fim: novoFim,
+        inicio: inicioInformado,
+        fim: fimInformado,
         agora,
       });
 
@@ -2829,6 +2960,12 @@ export const operacionalAtualizarAtendimentoConcluido =
             "Somente atendimentos concluídos podem ser ajustados aqui.",
         };
       }
+
+      // A tela envia horários em minutos (America/Sao_Paulo). Mesmo minuto do
+      // valor gravado = horário não alterado: preserva o instante original
+      // (segundos/milissegundos), evitando nova apuração por arredondamento.
+      const novoInicio = preservarInstanteNoMesmoMinuto(inicioInformado, atual.inicio);
+      const novoFim = preservarInstanteNoMesmoMinuto(fimInformado, atual.fim);
 
       const erroJanelaAtual = validarJanelaAjusteHistorico({
         inicio: atual.inicio,
@@ -2899,12 +3036,11 @@ export const operacionalAtualizarAtendimentoConcluido =
         };
       }
 
-      const valorFinal =
-        data.formaPagamento === "ASSINATURA"
-          ? 0
-          : data.valorPagoCentavos;
-
-      const linhaAuditoria = [
+      // A assinatura cobre só o serviço agendado: o valor informado é aceito
+      // apenas quando há serviços extras (lidos de novo dentro da transação).
+      const montarObservacaoInterna = (valorFinal: number) => [
+        atual.observacaoInterna?.trim(),
+        [
         `[AJUSTE DE ATENDIMENTO ${agora.toISOString()}]`,
         `${usuario.nome} alterou o atendimento.`,
         `Cliente: "${atual.cliente.nome}" -> "${cliente.nome}".`,
@@ -2914,11 +3050,7 @@ export const operacionalAtualizarAtendimentoConcluido =
         `Pagamento: ${atual.formaPagamento ?? "NÃƒO INFORMADO"} -> ${data.formaPagamento}.`,
         `Valor: ${formatarValorAuditoria(atual.valorPagoCentavos)} -> ${formatarValorAuditoria(valorFinal)}.`,
         `Motivo: ${data.motivo.trim()}`,
-      ].join(" ");
-
-      const novaObservacaoInterna = [
-        atual.observacaoInterna?.trim(),
-        linhaAuditoria,
+      ].join(" "),
       ]
         .filter(Boolean)
         .join("\n");
@@ -2928,6 +3060,24 @@ export const operacionalAtualizarAtendimentoConcluido =
           async (tx) => {
             const desejaAssinatura =
               data.formaPagamento === "ASSINATURA";
+
+            await bloquearAgendamento(tx, atual.id);
+
+            const itensAtuais = await carregarItensFinanceiros(tx, atual.id);
+            const extrasCentavos = itensAtuais.explicitos ? totalExtras(itensAtuais.itens) : 0;
+
+            if (desejaAssinatura && data.valorPagoCentavos > 0 && extrasCentavos === 0) {
+              throw new ErroConclusao(
+                "Com assinatura, o serviço agendado fica coberto: só há valor a receber quando houver serviços extras.",
+              );
+            }
+
+            if (desejaAssinatura && data.valorPagoCentavos > 0 && !data.formaPagamentoExtras) {
+              throw new ErroConclusao("Informe a forma de pagamento dos serviços extras.");
+            }
+
+            const valorFinal = desejaAssinatura && extrasCentavos === 0 ? 0 : data.valorPagoCentavos;
+            const novaObservacaoInterna = montarObservacaoInterna(valorFinal);
 
             if (atual.usoAssinatura) {
               if (!desejaAssinatura) {
@@ -3133,7 +3283,44 @@ export const operacionalAtualizarAtendimentoConcluido =
               },
             });
 
-            // Nova versão da apuração (a anterior fica preservada como substituída).
+            // Itens acompanham o atendimento (serviço, profissional, cobertura).
+            await sincronizarItensComAgendamento(tx, atual.id);
+
+            if (itensAtuais.explicitos) {
+              // Extras incluídos na conclusão seguem a forma de pagamento da
+              // visita; com assinatura, a forma informada para os extras.
+              // Extras incluídos depois da conclusão mantêm o próprio pagamento.
+              await tx.itemAtendimento.updateMany({
+                where: { agendamentoId: atual.id, status: "ATIVO", origem: "EXTRA", incluidoAposConclusao: false },
+                data: { formaPagamento: desejaAssinatura ? (data.formaPagamentoExtras ?? null) : null },
+              });
+
+              // Recebido redistribuído somente quando muda (abrir e salvar,
+              // ou trocar só a forma de pagamento, preserva a alocação):
+              // - serviço principal corrigido: extras mantêm o que receberam;
+              // - total ou cobertura da assinatura alterados: ajuste geral
+              //   rateado entre os itens do pagamento principal.
+              // Extras pagos após a conclusão nunca são alterados aqui.
+              const mudouCobertura =
+                (data.formaPagamento === "ASSINATURA") !== (atual.formaPagamento === "ASSINATURA");
+              // Itens que não somam o total da visita (ex.: total alterado
+              // fora deste fluxo, como em um rollback) são realinhados ao
+              // total confirmado agora, em vez de apurados com valor antigo.
+              const recebidoItens = itensAtuais.itens.reduce(
+                (soma, item) => soma + (item.valorRecebidoCentavos ?? 0),
+                0,
+              );
+              const itensIncoerentes = recebidoItens !== (atual.valorPagoCentavos ?? 0);
+
+              if (servico.id !== atual.servico.id) {
+                await realocarRecebimentoAtendimento(tx, atual.id, "CORRECAO_PRINCIPAL");
+              } else if (valorFinal !== atual.valorPagoCentavos || mudouCobertura || itensIncoerentes) {
+                await realocarRecebimentoAtendimento(tx, atual.id, "AJUSTE_GERAL");
+              }
+            }
+
+            // Nova versão da apuração somente se a base financeira mudou (a
+            // anterior fica preservada como substituída).
             await apurarAtendimentoConcluido(tx, {
               agendamentoId: atual.id,
               usuarioId: usuario.id,
@@ -3151,6 +3338,10 @@ export const operacionalAtualizarAtendimentoConcluido =
           agendamento,
         };
       } catch (error) {
+        if (error instanceof ErroConclusao || error instanceof ErroRealocacaoRecebimento) {
+          return { sucesso: false, mensagem: error.message };
+        }
+
         if (
           error instanceof Error &&
           error.message ===
@@ -3171,13 +3362,17 @@ export const operacionalListarAtendimentosCorrigiveis =
   createServerFn({
     method: "GET",
   }).handler(async () => {
-    await exigirOperacional();
+    const operador = await exigirOperacional();
+
+    // FUNCIONARIO: somente os próprios atendimentos. DONO: todos.
+    const escopo = await obterEscopoOperador(prisma, operador);
 
     const agora = new Date();
     const limite = obterLimiteCorrecaoServico(agora);
 
     return prisma.agendamento.findMany({
       where: {
+        ...filtroProfissionalDoEscopo(escopo),
         status: "CONCLUIDO",
         inicio: {
           gte: limite,
@@ -3221,6 +3416,20 @@ export const operacionalListarAtendimentosCorrigiveis =
             precoCentavos: true,
           },
         },
+
+        itens: {
+          where: { status: "ATIVO" },
+          orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+          select: {
+            id: true,
+            origem: true,
+            nomeServico: true,
+            valorFinalCentavos: true,
+            cobertoAssinatura: true,
+            formaPagamento: true,
+            incluidoAposConclusao: true,
+          },
+        },
       },
     });
   });
@@ -3232,6 +3441,12 @@ export const operacionalCorrigirServicoConcluido =
     .validator(corrigirServicoConcluidoSchema)
     .handler(async ({ data }) => {
       const usuario = await exigirOperacional();
+
+      const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
+
+      if (!acesso.permitido) {
+        return { sucesso: false, mensagem: acesso.mensagem };
+      }
 
       const agora = new Date();
       const limite = obterLimiteCorrecaoServico(agora);
@@ -3314,9 +3529,11 @@ export const operacionalCorrigirServicoConcluido =
         };
       }
 
+      // Com assinatura o serviço agendado é coberto: a correção não muda o
+      // que foi recebido (zero, ou o valor dos serviços extras).
       const valorPagoCentavosCorrigido =
         agendamento.formaPagamento === "ASSINATURA"
-          ? 0
+          ? (agendamento.valorPagoCentavos ?? 0)
           : data.valorPagoCentavos;
 
       const valorAnteriorTexto = new Intl.NumberFormat("pt-BR", {
@@ -3342,7 +3559,11 @@ export const operacionalCorrigirServicoConcluido =
         .filter(Boolean)
         .join("\n");
 
-      const atualizado = await prisma.$transaction(async (tx) => {
+      // Total incompatível com os extras preservados: nada é gravado.
+      const atualizado = await prisma
+        .$transaction(async (tx) => {
+       await bloquearAgendamento(tx, agendamento.id);
+
        const corrigido = await tx.agendamento.update({
         where: {
           id: agendamento.id,
@@ -3372,6 +3593,11 @@ export const operacionalCorrigirServicoConcluido =
         },
       });
 
+       // Serviço principal passa a ser o corrigido (preço do catálogo); os
+       // extras mantêm o que receberam e o principal absorve a diferença.
+       await sincronizarItensComAgendamento(tx, agendamento.id);
+       await realocarRecebimentoAtendimento(tx, agendamento.id, "CORRECAO_PRINCIPAL");
+
        await apurarAtendimentoConcluido(tx, {
          agendamentoId: agendamento.id,
          usuarioId: usuario.id,
@@ -3379,7 +3605,18 @@ export const operacionalCorrigirServicoConcluido =
        });
 
        return corrigido;
-      });
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ErroRealocacaoRecebimento) {
+            return error;
+          }
+
+          throw error;
+        });
+
+      if (atualizado instanceof ErroRealocacaoRecebimento) {
+        return { sucesso: false, mensagem: atualizado.message };
+      }
 
       return {
         sucesso: true,
@@ -3396,6 +3633,16 @@ export const funcionarioConcluirAgendamento =
     .handler(async ({ data }) => {
       const usuario = await exigirOperacional();
 
+      // Barbeiro só conclui os próprios atendimentos; o administrador, todos.
+      const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
+
+      if (!acesso.permitido) {
+        return {
+          sucesso: false,
+          mensagem: acesso.mensagem,
+        };
+      }
+
       const agendamento =
         await prisma.agendamento.findUnique({
           where: {
@@ -3406,9 +3653,6 @@ export const funcionarioConcluirAgendamento =
             clienteId: true,
             status: true,
             precoOriginalCentavos: true,
-            descontoCupomCentavos: true,
-            valorFinalCentavos: true,
-            cupomCodigo: true,
             identificacaoPendente: true,
             observacaoInterna: true,
 
@@ -3465,6 +3709,7 @@ export const funcionarioConcluirAgendamento =
 
       const formaPagamento =
         data.formaPagamento as FormaPagamento;
+      const usaAssinatura = formaPagamento === "ASSINATURA";
 
       // Nota exclusiva da equipe, registrada no atendimento e NÃO no pagamento.
       // Preserva eventuais observações internas anteriores.
@@ -3479,10 +3724,7 @@ export const funcionarioConcluirAgendamento =
       // Agendamento online cujos dados não conferiram com o cadastro: o
       // benefício da assinatura só pode ser usado após a equipe confirmar a
       // identidade do titular.
-      if (
-        formaPagamento === "ASSINATURA" &&
-        agendamento.identificacaoPendente
-      ) {
+      if (usaAssinatura && agendamento.identificacaoPendente) {
         return {
           sucesso: false,
           mensagem:
@@ -3490,10 +3732,12 @@ export const funcionarioConcluirAgendamento =
         };
       }
 
-      if (formaPagamento === "ASSINATURA") {
+      let assinatura: { id: string; plano: { nome: string } } | null = null;
+
+      if (usaAssinatura) {
         const agora = new Date();
 
-        const assinatura =
+        assinatura =
           await prisma.assinaturaCliente.findFirst({
             where: {
               clienteId: agendamento.clienteId,
@@ -3513,7 +3757,6 @@ export const funcionarioConcluirAgendamento =
             },
             select: {
               id: true,
-              saldoCortes: true,
               plano: {
                 select: {
                   nome: true,
@@ -3529,27 +3772,65 @@ export const funcionarioConcluirAgendamento =
               "Este cliente não possui assinatura ativa com saldo disponível.",
           };
         }
+      }
 
-        const cupomNaoAcumula =
-          Boolean(
-            agendamento.usoCupom &&
-              !agendamento.usoCupom.cupom
-                .combinavelComAssinatura,
-          );
+      const cupomNaoAcumula =
+        usaAssinatura &&
+        Boolean(
+          agendamento.usoCupom &&
+            !agendamento.usoCupom.cupom.combinavelComAssinatura,
+        );
 
-        const agendamentoAtualizado =
-          await prisma.$transaction(async (tx) => {
-            if (cupomNaoAcumula) {
-              await tx.usoCupom.deleteMany({
-                where: {
-                  agendamentoId: agendamento.id,
-                },
-              });
-            }
+      type Conclusao = {
+        agendamento: {
+          id: string;
+          status: string;
+          formaPagamento: FormaPagamento | null;
+          valorPagoCentavos: number | null;
+          pagoEm: Date | null;
+        };
+        extrasCentavos: number;
+      };
 
-            await tx.assinaturaCliente.update({
+      const resultado: Conclusao | { erro: string } = await prisma
+        .$transaction(async (tx): Promise<Conclusao> => {
+          // Serializa com inclusão/remoção de extras e outras conclusões.
+          await bloquearAgendamento(tx, agendamento.id);
+
+          const atual = await tx.agendamento.findUniqueOrThrow({
+            where: { id: agendamento.id },
+            select: { status: true, usoAssinatura: { select: { id: true } } },
+          });
+
+          if (atual.status !== "CONFIRMADO" || atual.usoAssinatura) {
+            throw new ErroConclusao("Este agendamento já foi concluído ou mudou de status.");
+          }
+
+          if (cupomNaoAcumula) {
+            await tx.usoCupom.deleteMany({
+              where: {
+                agendamentoId: agendamento.id,
+              },
+            });
+
+            await tx.agendamento.update({
+              where: { id: agendamento.id },
+              data: {
+                cupomCodigo: null,
+                descontoCupomCentavos: 0,
+                valorFinalCentavos:
+                  agendamento.precoOriginalCentavos ??
+                  agendamento.servico.precoCentavos,
+              },
+            });
+          }
+
+          if (assinatura) {
+            // Débito condicional: duas conclusões não consomem o mesmo saldo.
+            const debito = await tx.assinaturaCliente.updateMany({
               where: {
                 id: assinatura.id,
+                saldoCortes: { gt: 0 },
               },
               data: {
                 saldoCortes: {
@@ -3558,6 +3839,10 @@ export const funcionarioConcluirAgendamento =
               },
             });
 
+            if (debito.count !== 1) {
+              throw new ErroConclusao("A assinatura do cliente não tem mais saldo disponível.");
+            }
+
             await tx.usoAssinatura.create({
               data: {
                 assinaturaId: assinatura.id,
@@ -3565,31 +3850,83 @@ export const funcionarioConcluirAgendamento =
                 quantidadeCortes: 1,
               },
             });
+          }
 
-            const concluido = await tx.agendamento.update({
+          // Itens coerentes com o agendamento (cupom e cobertura da assinatura
+          // ficam no serviço principal).
+          await sincronizarItensComAgendamento(tx, agendamento.id);
+          const { explicitos, itens } = await carregarItensFinanceiros(tx, agendamento.id);
+
+          // A assinatura cobre apenas o serviço principal; os extras são
+          // cobrados à parte. Sem extras, o valor do assinante é zero.
+          const extrasCentavos = totalExtras(itens);
+          const valorPagoCentavos =
+            data.valorPagoCentavos ?? totalPrevistoItens(itens);
+
+          if (usaAssinatura && valorPagoCentavos > 0) {
+            if (!explicitos || extrasCentavos === 0) {
+              throw new ErroConclusao(
+                "A assinatura cobre o serviço agendado. Só há valor a receber quando houver serviços extras.",
+              );
+            }
+
+            if (!data.formaPagamentoExtras) {
+              throw new ErroConclusao("Informe a forma de pagamento dos serviços extras.");
+            }
+          }
+
+          // Atualização condicional: duas conclusões simultâneas não podem
+          // registrar o mesmo atendimento (nem gerar comissão) duas vezes.
+          const { count } = await tx.agendamento.updateMany({
+            where: {
+              id: agendamento.id,
+              status: "CONFIRMADO",
+            },
+            data: {
+              status: "CONCLUIDO",
+              ...(observacaoInternaConclusao !== undefined
+                ? { observacaoInterna: observacaoInternaConclusao }
+                : {}),
+              formaPagamento,
+              valorPagoCentavos,
+              pagoEm: new Date(),
+              observacaoPagamento:
+                data.observacaoPagamento?.trim() ||
+                (assinatura
+                  ? `Atendimento descontado da assinatura ${assinatura.plano.nome}.`
+                  : null),
+            },
+          });
+
+          if (count !== 1) {
+            throw new ErroConclusao("Este agendamento já foi concluído ou mudou de status.");
+          }
+
+          if (usaAssinatura && valorPagoCentavos > 0 && data.formaPagamentoExtras) {
+            await tx.itemAtendimento.updateMany({
+              where: {
+                agendamentoId: agendamento.id,
+                status: "ATIVO",
+                origem: "EXTRA",
+                cobertoAssinatura: false,
+              },
+              data: { formaPagamento: data.formaPagamentoExtras },
+            });
+          }
+
+          // Valor recebido distribuído entre os serviços (principal coberto = 0).
+          await realocarRecebimentoAtendimento(tx, agendamento.id);
+
+          await apurarAtendimentoConcluido(tx, {
+            agendamentoId: agendamento.id,
+            usuarioId: usuario.id,
+          });
+
+          return {
+            extrasCentavos,
+            agendamento: await tx.agendamento.findUniqueOrThrow({
               where: {
                 id: agendamento.id,
-              },
-              data: {
-                status: "CONCLUIDO",
-                ...(observacaoInternaConclusao !== undefined
-                  ? { observacaoInterna: observacaoInternaConclusao }
-                  : {}),
-                formaPagamento: "ASSINATURA",
-                valorPagoCentavos: 0,
-                pagoEm: new Date(),
-                observacaoPagamento:
-                  data.observacaoPagamento?.trim() ||
-                  `Atendimento descontado da assinatura ${assinatura.plano.nome}.`,
-                ...(cupomNaoAcumula
-                  ? {
-                      cupomCodigo: null,
-                      descontoCupomCentavos: 0,
-                      valorFinalCentavos:
-                        agendamento.precoOriginalCentavos ??
-                        agendamento.servico.precoCentavos,
-                    }
-                  : {}),
               },
               select: {
                 id: true,
@@ -3598,100 +3935,60 @@ export const funcionarioConcluirAgendamento =
                 valorPagoCentavos: true,
                 pagoEm: true,
               },
-            });
+            }),
+          };
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ErroConclusao || error instanceof ErroRealocacaoRecebimento) {
+            return { erro: error.message };
+          }
 
-            await apurarAtendimentoConcluido(tx, {
-              agendamentoId: agendamento.id,
-              usuarioId: usuario.id,
-            });
+          throw error;
+        });
 
-            return concluido;
-          });
+      if ("erro" in resultado) {
+        return {
+          sucesso: false,
+          mensagem: resultado.erro,
+        };
+      }
+
+      if (usaAssinatura) {
+        const pagoExtras = resultado.agendamento.valorPagoCentavos ?? 0;
+        const complemento =
+          pagoExtras > 0
+            ? ` Serviços extras: ${formatarValorAuditoria(pagoExtras)} recebidos.`
+            : "";
 
         return {
           sucesso: true,
           mensagem: cupomNaoAcumula
-            ? `Atendimento concluído pela assinatura. O cupom ${agendamento.usoCupom?.cupom.codigo ?? ""} foi liberado porque não acumula com assinatura.`
-            : "Atendimento concluído e 1 corte foi descontado da assinatura.",
-          agendamento: agendamentoAtualizado,
-        };
-      }
-
-      const valorPagoCentavos =
-        data.valorPagoCentavos ??
-        agendamento.valorFinalCentavos ??
-        agendamento.servico.precoCentavos;
-
-      const agendamentoAtualizado = await prisma.$transaction(async (tx) => {
-        // Atualização condicional: duas conclusões simultâneas não podem
-        // registrar o mesmo atendimento (nem gerar comissão) duas vezes.
-        const { count } = await tx.agendamento.updateMany({
-          where: {
-            id: agendamento.id,
-            status: "CONFIRMADO",
-          },
-          data: {
-            status: "CONCLUIDO",
-            ...(observacaoInternaConclusao !== undefined
-              ? { observacaoInterna: observacaoInternaConclusao }
-              : {}),
-            formaPagamento,
-            valorPagoCentavos,
-            pagoEm: new Date(),
-            observacaoPagamento:
-              data.observacaoPagamento?.trim() || null,
-          },
-        });
-
-        if (count !== 1) {
-          throw new Error("AGENDAMENTO_JA_CONCLUIDO");
-        }
-
-        await apurarAtendimentoConcluido(tx, {
-          agendamentoId: agendamento.id,
-          usuarioId: usuario.id,
-        });
-
-        return tx.agendamento.findUniqueOrThrow({
-          where: {
-            id: agendamento.id,
-          },
-          select: {
-            id: true,
-            status: true,
-            formaPagamento: true,
-            valorPagoCentavos: true,
-            pagoEm: true,
-          },
-        });
-      }).catch((error: unknown) => {
-        if (error instanceof Error && error.message === "AGENDAMENTO_JA_CONCLUIDO") {
-          return null;
-        }
-
-        throw error;
-      });
-
-      if (!agendamentoAtualizado) {
-        return {
-          sucesso: false,
-          mensagem: "Este agendamento já foi concluído ou mudou de status.",
+            ? `Atendimento concluído pela assinatura. O cupom ${agendamento.usoCupom?.cupom.codigo ?? ""} foi liberado porque não acumula com assinatura.${complemento}`
+            : `Atendimento concluído e 1 corte foi descontado da assinatura.${complemento}`,
+          agendamento: resultado.agendamento,
         };
       }
 
       return {
         sucesso: true,
         mensagem: "Atendimento concluído com sucesso.",
-        agendamento: agendamentoAtualizado,
+        agendamento: resultado.agendamento,
       };
     });
+
 export const operacionalRemarcarAgendamento =
   createServerFn({
     method: "POST",
   })
     .validator(remarcarAgendamentoSchema)
     .handler(async ({ data }) => {
-      await exigirOperacional();
+      const operador = await exigirOperacional();
+
+      const acesso = await verificarAcessoAtendimento(prisma, operador, data.agendamentoId);
+
+      if (!acesso.permitido) {
+        return { sucesso: false, mensagem: acesso.mensagem };
+      }
 
       const novoInicio = converterData(data.inicio);
 
@@ -3819,10 +4116,15 @@ export const operacionalRemarcarAgendamento =
         };
       }
 
+      // Serviços extras que estenderam a reserva continuam ocupando a agenda
+      // na nova data. No horário personalizado a duração informada já é a
+      // duração total do atendimento.
+      const minutosExtras = await somarMinutosExtrasAgenda(prisma, agendamento.id);
+
       const duracaoMinutos = horarioPersonalizado
         ? data.duracaoMinutos ??
-          novoServico.duracaoMinutos
-        : novoServico.duracaoMinutos;
+          novoServico.duracaoMinutos + minutosExtras
+        : novoServico.duracaoMinutos + minutosExtras;
 
       const novoFim =
         calcularFim(novoInicio, duracaoMinutos);
@@ -3862,8 +4164,7 @@ export const operacionalRemarcarAgendamento =
         const horarioNaGrade =
           validarHorarioNaGrade({
             inicio: novoInicio,
-            duracaoMinutos:
-              novoServico.duracaoMinutos,
+            duracaoMinutos,
           });
 
         if (!horarioNaGrade.valido) {
@@ -4038,7 +4339,16 @@ export const operacionalRemarcarAgendamento =
             });
           }
 
-          return tx.agendamento.update({
+          // Duração personalizada passa a ser a referência: extensões dos
+          // extras deixam de ser descontadas numa remoção futura.
+          if (horarioPersonalizado && data.duracaoMinutos !== undefined) {
+            await tx.itemAtendimento.updateMany({
+              where: { agendamentoId: agendamento.id, origem: "EXTRA", minutosAgendaAdicionados: { gt: 0 } },
+              data: { minutosAgendaAdicionados: 0 },
+            });
+          }
+
+          const remarcado = await tx.agendamento.update({
             where: {
               id: agendamento.id,
             },
@@ -4095,6 +4405,11 @@ export const operacionalRemarcarAgendamento =
               },
             },
           });
+
+          // Serviço principal e cupom dos itens acompanham a remarcação.
+          await sincronizarItensComAgendamento(tx, agendamento.id);
+
+          return remarcado;
         }).catch((error: unknown) => {
           if (error instanceof Error && (
             error.message === "HORARIO_OCUPADO_REAGENDAMENTO" ||
@@ -4363,6 +4678,19 @@ export const adminListarAgenda = createServerFn({
           precoCentavos: true,
         },
       },
+
+      // Serviços da visita (principal + extras) para relatórios por serviço.
+      itens: {
+        where: { status: "ATIVO" },
+        orderBy: [{ origem: "asc" }, { incluidoEm: "asc" }],
+        select: {
+          servicoId: true,
+          nomeServico: true,
+          valorFinalCentavos: true,
+          valorRecebidoCentavos: true,
+          cobertoAssinatura: true,
+        },
+      },
     },
   });
 });
@@ -4507,3 +4835,567 @@ export const adminListarPagamentosAssinatura = createServerFn({
     },
   });
 });
+
+// ---------------------------------------------------------------------------
+// Serviços extras do atendimento (ItemAtendimento)
+//
+// Regras centrais (validadas aqui, no servidor):
+// - o extra é executado pelo mesmo profissional do atendimento;
+// - preço congelado do catálogo (não há preço digitado);
+// - inclusão direta em atendimentos solicitados/confirmados; depois da
+//   conclusão, somente como ajuste (janela de 7 dias, motivo e pagamento);
+// - remoção após a conclusão: somente o administrador, com motivo e o
+//   tratamento do valor (devolvido ao cliente ou não recebido);
+// - a reserva pode ser estendida pela duração do extra, com checagem de
+//   conflito, bloqueio, expediente e fim do dia; havendo impedimento, nada é
+//   gravado e a equipe decide se registra sem estender.
+// ---------------------------------------------------------------------------
+
+/** Impede a extensão da reserva; a equipe pode registrar sem estender. */
+class ErroConflitoExtra extends Error {}
+
+function dentroJanelaAjusteExtra(inicio: Date, agora: Date): boolean {
+  return inicio.getTime() >= agora.getTime() - JANELA_AJUSTE_HISTORICO_MS;
+}
+
+function formatarHoraSaoPaulo(data: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: TIMEZONE_PADRAO,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data);
+}
+
+const selectItemDetalhe = {
+  id: true,
+  origem: true,
+  status: true,
+  servicoId: true,
+  nomeServico: true,
+  precoUnitarioCentavos: true,
+  quantidade: true,
+  duracaoMinutos: true,
+  descontoCentavos: true,
+  valorFinalCentavos: true,
+  valorRecebidoCentavos: true,
+  cobertoAssinatura: true,
+  formaPagamento: true,
+  minutosAgendaAdicionados: true,
+  incluidoAposConclusao: true,
+  incluidoEm: true,
+  motivoInclusao: true,
+  removidoEm: true,
+  motivoRemocao: true,
+  tratamentoRemocao: true,
+} as const;
+
+export const operacionalListarItensAtendimento = createServerFn({
+  method: "GET",
+})
+  .validator(
+    z.object({
+      agendamentoId: z.string().trim().min(1, "Atendimento inválido."),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const usuario = await exigirOperacional();
+    const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
+
+    if (!acesso.permitido) {
+      return { sucesso: false as const, mensagem: acesso.mensagem };
+    }
+
+    const agendamento = await prisma.agendamento.findUnique({
+      where: { id: data.agendamentoId },
+      select: {
+        id: true,
+        status: true,
+        inicio: true,
+        fim: true,
+        formaPagamento: true,
+        valorPagoCentavos: true,
+        usoAssinatura: { select: { id: true } },
+        itens: {
+          where: { status: "REMOVIDO" },
+          orderBy: { removidoEm: "desc" },
+          select: selectItemDetalhe,
+        },
+      },
+    });
+
+    if (!agendamento) {
+      return { sucesso: false as const, mensagem: "Atendimento não encontrado." };
+    }
+
+    const [{ itens }, ativosExplicitos, servicos] = await Promise.all([
+      carregarItensFinanceiros(prisma, agendamento.id),
+      prisma.itemAtendimento.findMany({
+        where: { agendamentoId: agendamento.id, status: "ATIVO" },
+        select: selectItemDetalhe,
+      }),
+      prisma.servico.findMany({
+        where: { ativo: true },
+        orderBy: { nome: "asc" },
+        select: { id: true, nome: true, precoCentavos: true, duracaoMinutos: true },
+      }),
+    ]);
+
+    const detalhes = new Map(ativosExplicitos.map((item) => [item.id, item]));
+    const agora = new Date();
+    const dentroJanela = dentroJanelaAjusteExtra(agendamento.inicio, agora);
+
+    return {
+      sucesso: true as const,
+      status: agendamento.status,
+      papel: usuario.papel,
+      assinatura: Boolean(agendamento.usoAssinatura),
+      itens: itens.map((item) => ({
+        ...item,
+        incluidoEm: item.id ? (detalhes.get(item.id)?.incluidoEm ?? null) : null,
+        motivoInclusao: item.id ? (detalhes.get(item.id)?.motivoInclusao ?? null) : null,
+      })),
+      removidos: agendamento.itens,
+      totais: {
+        previstoCentavos: totalPrevistoItens(itens),
+        extrasCentavos: totalExtras(itens),
+        recebidoCentavos: agendamento.status === "CONCLUIDO" ? agendamento.valorPagoCentavos : null,
+        duracaoMinutos: duracaoTotalItens(itens),
+        quantidadeServicos: itens.length,
+      },
+      inclusao: avaliarInclusaoExtra({ status: agendamento.status, dentroJanelaAjuste: dentroJanela }),
+      remocao: avaliarRemocaoExtra({
+        status: agendamento.status,
+        papel: usuario.papel,
+        dentroJanelaAjuste: dentroJanela,
+      }),
+      servicos,
+    };
+  });
+
+const adicionarServicoExtraSchema = z.object({
+  agendamentoId: z.string().trim().min(1, "Atendimento inválido."),
+  servicoId: z.string().trim().min(1, "Escolha o serviço."),
+  // Gerada pela tela a cada abertura do formulário: clique duplo ou repetição
+  // da requisição não incluem o serviço duas vezes.
+  chaveIdempotencia: z.string().trim().min(8).max(100),
+  // false = decisão explícita de registrar sem estender a reserva.
+  estenderAgenda: z.boolean(),
+  motivo: z.string().trim().max(500, "O motivo é muito grande.").optional().or(z.literal("")),
+  // Obrigatória após a conclusão (pagamento complementar do extra).
+  formaPagamento: z
+    .enum(["PIX", "DINHEIRO", "CARTAO_DEBITO", "CARTAO_CREDITO", "CORTESIA", "OUTRO"])
+    .optional(),
+});
+
+type ResultadoServicoExtra = {
+  sucesso: boolean;
+  mensagem: string;
+  /** Presente quando a reserva não pôde ser estendida (nada foi gravado). */
+  conflito?: string;
+  itemId?: string;
+};
+
+export const operacionalAdicionarServicoExtra = createServerFn({
+  method: "POST",
+})
+  .validator(adicionarServicoExtraSchema)
+  .handler(async ({ data }): Promise<ResultadoServicoExtra> => {
+    const usuario = await exigirOperacional();
+    const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
+
+    if (!acesso.permitido) {
+      return { sucesso: false, mensagem: acesso.mensagem };
+    }
+
+    const repetido = await prisma.itemAtendimento.findUnique({
+      where: { chaveIdempotencia: data.chaveIdempotencia },
+      select: { id: true, agendamentoId: true },
+    });
+
+    if (repetido) {
+      return repetido.agendamentoId === data.agendamentoId
+        ? { sucesso: true, mensagem: "Este serviço já havia sido incluído.", itemId: repetido.id }
+        : { sucesso: false, mensagem: "Operação inválida. Recarregue a tela e tente novamente." };
+    }
+
+    const servico = await prisma.servico.findFirst({
+      where: { id: data.servicoId, ativo: true },
+      select: { id: true, nome: true, precoCentavos: true, duracaoMinutos: true, custoVariavelCentavos: true },
+    });
+
+    if (!servico) {
+      return { sucesso: false, mensagem: "Serviço não encontrado ou inativo." };
+    }
+
+    const motivo = data.motivo?.trim() || null;
+
+    try {
+      return await prisma.$transaction(async (tx): Promise<ResultadoServicoExtra> => {
+        const { profissionalId } = await tx.agendamento.findUniqueOrThrow({
+          where: { id: data.agendamentoId },
+          select: { profissionalId: true },
+        });
+
+        // Mesma chave de lock da criação/remarcação: a extensão não disputa o
+        // horário com um agendamento sendo criado ao mesmo tempo.
+        await tx.$queryRaw<{ acquired: number }[]>`
+          SELECT 1::integer AS acquired
+          FROM (SELECT pg_advisory_xact_lock(hashtext(${profissionalId}))) AS bloqueio
+        `;
+        await bloquearAgendamento(tx, data.agendamentoId);
+
+        const agendamento = await tx.agendamento.findUniqueOrThrow({
+          where: { id: data.agendamentoId },
+          select: { id: true, status: true, inicio: true, fim: true, profissionalId: true, valorPagoCentavos: true },
+        });
+
+        const agora = new Date();
+        const modo = avaliarInclusaoExtra({
+          status: agendamento.status,
+          dentroJanelaAjuste: dentroJanelaAjusteExtra(agendamento.inicio, agora),
+        });
+
+        if (!modo.permitido) {
+          throw new ErroConclusao(modo.motivo);
+        }
+
+        const posConclusao = modo.modo === "AJUSTE_POS_CONCLUSAO";
+
+        if (posConclusao) {
+          if (!motivo || motivo.length < 3) {
+            throw new ErroConclusao("Informe o motivo da inclusão após a conclusão.");
+          }
+
+          if (!data.formaPagamento) {
+            throw new ErroConclusao("Informe como o cliente pagou este serviço.");
+          }
+        }
+
+        // O principal passa a existir como item antes do primeiro extra.
+        await materializarItemPrincipal(tx, agendamento.id, usuario.id);
+
+        let minutosAgendaAdicionados = 0;
+
+        // Horário de término de atendimento concluído não é alterado.
+        if (!posConclusao && data.estenderAgenda && servico.duracaoMinutos > 0) {
+          const novoFim = calcularFim(agendamento.fim, servico.duracaoMinutos);
+          const duracaoTotal = Math.round((novoFim.getTime() - agendamento.inicio.getTime()) / 60_000);
+
+          const conflito = await tx.agendamento.findFirst({
+            where: {
+              profissionalId: agendamento.profissionalId,
+              id: { not: agendamento.id },
+              status: { in: ["SOLICITADO", "CONFIRMADO"] },
+              inicio: { lt: novoFim },
+              fim: { gt: agendamento.fim },
+            },
+            orderBy: { inicio: "asc" },
+            select: {
+              inicio: true,
+              fim: true,
+              cliente: { select: { nome: true } },
+              servico: { select: { nome: true } },
+            },
+          });
+
+          if (conflito) {
+            throw new ErroConflitoExtra(
+              `Estender até ${formatarHoraSaoPaulo(novoFim)} colide com o atendimento de ${conflito.cliente.nome} (${conflito.servico.nome}) das ${formatarHoraSaoPaulo(conflito.inicio)} às ${formatarHoraSaoPaulo(conflito.fim)}.`,
+            );
+          }
+
+          const bloqueio = await tx.bloqueioAgenda.findFirst({
+            where: {
+              ativo: true,
+              inicio: { lt: novoFim },
+              fim: { gt: agendamento.fim },
+              OR: [{ profissionalId: null }, { profissionalId: agendamento.profissionalId }],
+            },
+            select: { inicio: true },
+          });
+
+          if (bloqueio) {
+            throw new ErroConflitoExtra(
+              `Estender até ${formatarHoraSaoPaulo(novoFim)} invade um bloqueio da agenda que começa às ${formatarHoraSaoPaulo(bloqueio.inicio)}.`,
+            );
+          }
+
+          const erroDia = validarHorarioPersonalizado({ inicio: agendamento.inicio, duracaoMinutos: duracaoTotal });
+
+          if (erroDia) {
+            throw new ErroConflitoExtra(`Estender até ${formatarHoraSaoPaulo(novoFim)}: ${erroDia}`);
+          }
+
+          const partes = obterPartesDataSaoPaulo(agendamento.inicio);
+          const expediente = funcionamentoPorDia[partes.diaSemana];
+
+          if (
+            expediente &&
+            partes.hora * 60 + partes.minuto + duracaoTotal > converterHoraParaMinutos(expediente.fecha)
+          ) {
+            throw new ErroConflitoExtra(
+              `Estender até ${formatarHoraSaoPaulo(novoFim)} ultrapassa o fechamento da barbearia (${expediente.fecha}).`,
+            );
+          }
+
+          await tx.agendamento.update({
+            where: { id: agendamento.id },
+            data: { fim: novoFim },
+          });
+
+          minutosAgendaAdicionados = servico.duracaoMinutos;
+        }
+
+        const cortesia = posConclusao && data.formaPagamento === "CORTESIA";
+        const valorFinalCentavos = cortesia ? 0 : servico.precoCentavos;
+        const valorRecebidoCentavos = posConclusao ? valorFinalCentavos : null;
+
+        const item = await tx.itemAtendimento.create({
+          data: {
+            agendamentoId: agendamento.id,
+            servicoId: servico.id,
+            profissionalId: agendamento.profissionalId,
+            origem: "EXTRA",
+            nomeServico: servico.nome,
+            precoUnitarioCentavos: servico.precoCentavos,
+            duracaoMinutos: servico.duracaoMinutos,
+            custoVariavelCentavos: servico.custoVariavelCentavos,
+            quantidade: 1,
+            descontoCentavos: servico.precoCentavos - valorFinalCentavos,
+            valorFinalCentavos,
+            valorRecebidoCentavos,
+            formaPagamento: posConclusao ? data.formaPagamento : null,
+            pagoEm: posConclusao ? agora : null,
+            minutosAgendaAdicionados,
+            incluidoPorUsuarioId: usuario.id,
+            incluidoEm: agora,
+            incluidoAposConclusao: posConclusao,
+            motivoInclusao: motivo,
+            chaveIdempotencia: data.chaveIdempotencia,
+          },
+          select: { id: true },
+        });
+
+        if (posConclusao) {
+          // Pagamento complementar: o valor original permanece; soma-se o do
+          // extra. Apenas o novo item é apurado (sem estorno do principal).
+          await tx.agendamento.update({
+            where: { id: agendamento.id },
+            data: { valorPagoCentavos: (agendamento.valorPagoCentavos ?? 0) + (valorRecebidoCentavos ?? 0) },
+          });
+
+          await apurarAtendimentoConcluido(tx, {
+            agendamentoId: agendamento.id,
+            usuarioId: usuario.id,
+            motivoAjuste: `Serviço extra incluído após a conclusão por ${usuario.nome}: ${motivo}`,
+            somenteItemAtendimentoId: item.id,
+          });
+        }
+
+        await registrarAuditoria(tx, {
+          entidade: "ItemAtendimento",
+          entidadeId: item.id,
+          acao: posConclusao ? "INCLUSAO_EXTRA_POS_CONCLUSAO" : "INCLUSAO_EXTRA",
+          usuarioId: usuario.id,
+          depois: {
+            agendamentoId: agendamento.id,
+            servico: servico.nome,
+            valorCentavos: valorFinalCentavos,
+            minutosAgendaAdicionados,
+            formaPagamento: posConclusao ? (data.formaPagamento ?? null) : null,
+          },
+          observacao: motivo,
+        });
+
+        const extensao =
+          minutosAgendaAdicionados > 0
+            ? ` A reserva foi estendida em ${minutosAgendaAdicionados} min.`
+            : data.estenderAgenda || posConclusao
+              ? ""
+              : " A reserva não foi estendida.";
+
+        return {
+          sucesso: true,
+          mensagem: posConclusao
+            ? `"${servico.nome}" incluído após a conclusão. Pagamento complementar de ${formatarValorAuditoria(valorRecebidoCentavos)} registrado.`
+            : `"${servico.nome}" incluído no atendimento.${extensao}`,
+          itemId: item.id,
+        };
+      });
+    } catch (error) {
+      if (error instanceof ErroConflitoExtra) {
+        return {
+          sucesso: false,
+          mensagem: `${error.message} Nada foi gravado. Você pode registrar o serviço sem estender a reserva.`,
+          conflito: error.message,
+        };
+      }
+
+      if (error instanceof ErroConclusao || error instanceof ErroRealocacaoRecebimento) {
+        return { sucesso: false, mensagem: error.message };
+      }
+
+      // Corrida com a mesma chave de idempotência (clique duplo simultâneo).
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: string }).code === "P2002"
+      ) {
+        return { sucesso: true, mensagem: "Este serviço já havia sido incluído." };
+      }
+
+      throw error;
+    }
+  });
+
+const removerServicoExtraSchema = z.object({
+  agendamentoId: z.string().trim().min(1, "Atendimento inválido."),
+  itemId: z.string().trim().min(1, "Serviço inválido."),
+  motivo: z.string().trim().max(500, "O motivo é muito grande.").optional().or(z.literal("")),
+  // Após a conclusão, com valor recebido: o que aconteceu com o dinheiro.
+  tratamento: z.enum(["DEVOLVIDO_AO_CLIENTE", "NAO_RECEBIDO"]).optional(),
+  // Antes da conclusão: devolver à agenda os minutos que o extra acrescentou.
+  reduzirAgenda: z.boolean().default(true),
+});
+
+export const operacionalRemoverServicoExtra = createServerFn({
+  method: "POST",
+})
+  .validator(removerServicoExtraSchema)
+  .handler(async ({ data }): Promise<{ sucesso: boolean; mensagem: string }> => {
+    const usuario = await exigirOperacional();
+    const acesso = await verificarAcessoAtendimento(prisma, usuario, data.agendamentoId);
+
+    if (!acesso.permitido) {
+      return { sucesso: false, mensagem: acesso.mensagem };
+    }
+
+    const motivo = data.motivo?.trim() || null;
+
+    try {
+      return await prisma.$transaction(async (tx) => {
+        await bloquearAgendamento(tx, data.agendamentoId);
+
+        const agendamento = await tx.agendamento.findUniqueOrThrow({
+          where: { id: data.agendamentoId },
+          select: { id: true, status: true, inicio: true, fim: true, valorPagoCentavos: true },
+        });
+
+        const item = await tx.itemAtendimento.findFirst({
+          where: { id: data.itemId, agendamentoId: agendamento.id, status: "ATIVO" },
+          select: {
+            id: true,
+            origem: true,
+            nomeServico: true,
+            valorRecebidoCentavos: true,
+            minutosAgendaAdicionados: true,
+          },
+        });
+
+        if (!item) {
+          throw new ErroConclusao("Serviço não encontrado ou já removido.");
+        }
+
+        if (item.origem !== "EXTRA") {
+          throw new ErroConclusao(
+            "O serviço agendado não pode ser removido. Para trocá-lo, use a correção de serviço.",
+          );
+        }
+
+        const agora = new Date();
+        const modo = avaliarRemocaoExtra({
+          status: agendamento.status,
+          papel: usuario.papel,
+          dentroJanelaAjuste: dentroJanelaAjusteExtra(agendamento.inicio, agora),
+        });
+
+        if (!modo.permitido) {
+          throw new ErroConclusao(modo.motivo);
+        }
+
+        const aposConclusao = modo.modo === "APOS_CONCLUSAO";
+        const recebido = aposConclusao ? (item.valorRecebidoCentavos ?? 0) : 0;
+
+        if (aposConclusao && (!motivo || motivo.length < 3)) {
+          throw new ErroConclusao("Informe o motivo da remoção.");
+        }
+
+        if (recebido > 0 && !data.tratamento) {
+          throw new ErroConclusao(
+            "Informe se o valor deste serviço foi devolvido ao cliente ou se não chegou a ser recebido.",
+          );
+        }
+
+        const tratamento = recebido > 0 ? data.tratamento! : "SEM_VALOR";
+
+        // Remoção lógica: o item permanece no histórico.
+        await tx.itemAtendimento.update({
+          where: { id: item.id },
+          data: {
+            status: "REMOVIDO",
+            removidoEm: agora,
+            removidoPorUsuarioId: usuario.id,
+            motivoRemocao: motivo,
+            tratamentoRemocao: tratamento,
+          },
+        });
+
+        let minutosDevolvidos = 0;
+
+        if (!aposConclusao && data.reduzirAgenda && item.minutosAgendaAdicionados > 0) {
+          const novoFim = new Date(agendamento.fim.getTime() - item.minutosAgendaAdicionados * 60_000);
+
+          if (novoFim.getTime() > agendamento.inicio.getTime()) {
+            await tx.agendamento.update({ where: { id: agendamento.id }, data: { fim: novoFim } });
+            minutosDevolvidos = item.minutosAgendaAdicionados;
+          }
+        }
+
+        if (aposConclusao) {
+          // Só o valor do item sai do total recebido; ajustes do restante do
+          // atendimento são preservados.
+          if (recebido > 0) {
+            await tx.agendamento.update({
+              where: { id: agendamento.id },
+              data: { valorPagoCentavos: Math.max(0, (agendamento.valorPagoCentavos ?? 0) - recebido) },
+            });
+          }
+
+          // Estorno só da apuração do extra (lançamentos pagos ficam "a compensar").
+          await estornarApuracaoItemAtendimento(tx, {
+            itemAtendimentoId: item.id,
+            motivo: `Serviço extra removido por ${usuario.nome}: ${motivo}`,
+          });
+        }
+
+        await registrarAuditoria(tx, {
+          entidade: "ItemAtendimento",
+          entidadeId: item.id,
+          acao: aposConclusao ? "REMOCAO_EXTRA_POS_CONCLUSAO" : "REMOCAO_EXTRA",
+          usuarioId: usuario.id,
+          antes: { agendamentoId: agendamento.id, servico: item.nomeServico, valorRecebidoCentavos: recebido },
+          depois: { tratamento, minutosDevolvidos },
+          observacao: motivo,
+        });
+
+        const textoTratamento =
+          tratamento === "DEVOLVIDO_AO_CLIENTE"
+            ? ` Registrado como devolvido ao cliente: ${formatarValorAuditoria(recebido)}.`
+            : tratamento === "NAO_RECEBIDO"
+              ? ` Registrado como não recebido: ${formatarValorAuditoria(recebido)} saiu do total do atendimento.`
+              : "";
+
+        return {
+          sucesso: true,
+          mensagem: `"${item.nomeServico}" removido do atendimento.${textoTratamento}${minutosDevolvidos > 0 ? ` A reserva foi reduzida em ${minutosDevolvidos} min.` : ""}`,
+        };
+      });
+    } catch (error) {
+      if (error instanceof ErroConclusao || error instanceof ErroRealocacaoRecebimento) {
+        return { sucesso: false, mensagem: error.message };
+      }
+
+      throw error;
+    }
+  });

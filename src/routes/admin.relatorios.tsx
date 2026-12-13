@@ -59,6 +59,15 @@ type AgendamentoRelatorio = {
     duracaoMinutos: number;
     precoCentavos: number;
   };
+
+  /** Serviços ativos da visita; vazio = somente o serviço agendado. */
+  itens: Array<{
+    servicoId: string;
+    nomeServico: string;
+    valorFinalCentavos: number;
+    valorRecebidoCentavos: number | null;
+    cobertoAssinatura: boolean;
+  }>;
 };
 
 type FiltroPeriodo = "todos" | "mesAtual" | "ultimos30";
@@ -126,7 +135,19 @@ function obterValorParaRelatorio(
     return obterValorRealizado(agendamento);
   }
 
-  return agendamento.servico.precoCentavos;
+  return obterValorPrevisto(agendamento);
+}
+
+/** Valor previsto da visita: serviços ativos (sem os cobertos pela assinatura). */
+function obterValorPrevisto(agendamento: AgendamentoRelatorio): number {
+  if (agendamento.itens.length === 0) {
+    return agendamento.servico.precoCentavos;
+  }
+
+  return agendamento.itens.reduce(
+    (total, item) => total + (item.cobertoAssinatura ? 0 : item.valorFinalCentavos),
+    0,
+  );
 }
 
 function traduzirFormaPagamento(
@@ -194,32 +215,53 @@ function criarRankingPorServico(agendamentos: AgendamentoRelatorio[]) {
   >();
 
   for (const agendamento of agendamentos) {
-    const registro =
-      mapa.get(agendamento.servico.id) ??
-      {
-        id: agendamento.servico.id,
-        nome: agendamento.servico.nome,
-        total: 0,
-        concluidos: 0,
-        receitaRealizada: 0,
-        receitaPrevista: 0,
-      };
+    // Uma visita com vários serviços conta uma vez em cada serviço; a
+    // receita é a parte recebida por serviço (a soma é a receita da visita).
+    const linhas =
+      agendamento.itens.length > 0
+        ? agendamento.itens.map((item) => ({
+            id: item.servicoId,
+            nome: item.nomeServico,
+            realizada: item.valorRecebidoCentavos ?? 0,
+            prevista: item.cobertoAssinatura ? 0 : item.valorFinalCentavos,
+          }))
+        : [
+            {
+              id: agendamento.servico.id,
+              nome: agendamento.servico.nome,
+              realizada: obterValorRealizado(agendamento),
+              prevista: agendamento.servico.precoCentavos,
+            },
+          ];
 
-    registro.total += 1;
+    for (const linha of linhas) {
+      const registro =
+        mapa.get(linha.id) ??
+        {
+          id: linha.id,
+          nome: linha.nome,
+          total: 0,
+          concluidos: 0,
+          receitaRealizada: 0,
+          receitaPrevista: 0,
+        };
 
-    if (agendamento.status === "CONCLUIDO") {
-      registro.concluidos += 1;
-      registro.receitaRealizada += obterValorRealizado(agendamento);
+      registro.total += 1;
+
+      if (agendamento.status === "CONCLUIDO") {
+        registro.concluidos += 1;
+        registro.receitaRealizada += linha.realizada;
+      }
+
+      if (
+        agendamento.status === "SOLICITADO" ||
+        agendamento.status === "CONFIRMADO"
+      ) {
+        registro.receitaPrevista += linha.prevista;
+      }
+
+      mapa.set(linha.id, registro);
     }
-
-    if (
-      agendamento.status === "SOLICITADO" ||
-      agendamento.status === "CONFIRMADO"
-    ) {
-      registro.receitaPrevista += agendamento.servico.precoCentavos;
-    }
-
-    mapa.set(agendamento.servico.id, registro);
   }
 
   return [...mapa.values()].sort(
@@ -264,12 +306,12 @@ function criarRankingPorProfissional(
 
     if (agendamento.status === "SOLICITADO") {
       registro.solicitados += 1;
-      registro.receitaPrevista += agendamento.servico.precoCentavos;
+      registro.receitaPrevista += obterValorPrevisto(agendamento);
     }
 
     if (agendamento.status === "CONFIRMADO") {
       registro.confirmados += 1;
-      registro.receitaPrevista += agendamento.servico.precoCentavos;
+      registro.receitaPrevista += obterValorPrevisto(agendamento);
     }
 
     if (agendamento.status === "CONCLUIDO") {
@@ -524,13 +566,13 @@ function RelatoriosPage() {
 
     const receitaPrevista = emAberto.reduce(
       (total, agendamento) =>
-        total + agendamento.servico.precoCentavos,
+        total + obterValorPrevisto(agendamento),
       0,
     );
 
     const receitaPerdida = perdidos.reduce(
       (total, agendamento) =>
-        total + agendamento.servico.precoCentavos,
+        total + obterValorPrevisto(agendamento),
       0,
     );
 

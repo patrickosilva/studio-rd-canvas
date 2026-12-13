@@ -43,6 +43,22 @@ export type AtendimentoParaIndicadores = {
   precoTabelaCentavos: number;
   /** Existe apuração ativa (comissão calculada) para este atendimento. */
   temApuracao: boolean;
+  /**
+   * Serviços ativos da visita (principal + extras). Vazio/ausente = somente
+   * o serviço agendado (registros anteriores aos extras). A soma de
+   * valorRecebidoCentavos dos itens é igual a valorPagoCentavos.
+   */
+  itens?: ItemAtendimentoParaIndicadores[];
+};
+
+export type ItemAtendimentoParaIndicadores = {
+  servicoId: string;
+  nome: string;
+  /** Preço de tabela congelado × quantidade. */
+  valorOriginalCentavos: number;
+  valorFinalCentavos: number;
+  valorRecebidoCentavos: number | null;
+  cobertoAssinatura: boolean;
 };
 
 export type ItemVendaParaIndicadores = {
@@ -122,6 +138,21 @@ export function descontoAtendimento(a: {
   const original = a.precoOriginalCentavos ?? a.precoTabelaCentavos;
 
   return Math.max(0, original - valorRealizadoAtendimento(a));
+}
+
+/**
+ * Desconto comercial de uma visita com itens: soma, por serviço não coberto
+ * pela assinatura, do preço de tabela menos o valor recebido. O serviço
+ * coberto pela assinatura não é desconto (a receita está no plano).
+ */
+export function descontoItens(itens: ItemAtendimentoParaIndicadores[]): number {
+  return itens.reduce(
+    (soma, item) =>
+      item.cobertoAssinatura
+        ? soma
+        : soma + Math.max(0, item.valorOriginalCentavos - (item.valorRecebidoCentavos ?? 0)),
+    0,
+  );
 }
 
 type Totais = {
@@ -318,29 +349,48 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
 
   for (const a of entrada.atendimentos) {
     const r = t(a.profissionalId);
+    const itens = a.itens ?? [];
 
     if (a.status === "CONCLUIDO") {
+      // Uma visita = um atendimento realizado, com um ou vários serviços.
       const valor = valorRealizadoAtendimento(a);
 
       r.atendimentosRealizados += 1;
       r.receitaServicosCentavos += valor;
-      r.descontosCentavos += descontoAtendimento(a);
+      r.descontosCentavos += itens.length > 0 ? descontoItens(itens) : descontoAtendimento(a);
       if (a.formaPagamento === "ASSINATURA") r.atendimentosPorAssinatura += 1;
       if (!a.temApuracao) r.atendimentosSemApuracao += 1;
       registrarCliente(a.profissionalId, a.clienteId);
 
       const porServico = sub(servicos, a.profissionalId);
-      const s = porServico.get(a.servicoId) ?? {
-        nome: a.servicoNome,
-        quantidade: 0,
-        receitaCentavos: 0,
-      };
-      s.quantidade += 1;
-      s.receitaCentavos += valor;
-      porServico.set(a.servicoId, s);
+      const linhas =
+        itens.length > 0
+          ? itens.map((item) => ({
+              servicoId: item.servicoId,
+              nome: item.nome,
+              receita: item.valorRecebidoCentavos ?? 0,
+            }))
+          : [{ servicoId: a.servicoId, nome: a.servicoNome, receita: valor }];
+
+      for (const linha of linhas) {
+        const s = porServico.get(linha.servicoId) ?? {
+          nome: linha.nome,
+          quantidade: 0,
+          receitaCentavos: 0,
+        };
+        s.quantidade += 1;
+        s.receitaCentavos += linha.receita;
+        porServico.set(linha.servicoId, s);
+      }
     } else if (STATUS_EM_ABERTO.includes(a.status)) {
       r.atendimentosEmAberto += 1;
-      r.previstoEmAbertoCentavos += a.precoTabelaCentavos;
+      r.previstoEmAbertoCentavos +=
+        itens.length > 0
+          ? itens.reduce(
+              (soma, item) => soma + (item.cobertoAssinatura ? 0 : item.valorFinalCentavos),
+              0,
+            )
+          : a.precoTabelaCentavos;
     } else if (STATUS_PERDIDOS.includes(a.status)) {
       r.atendimentosPerdidos += 1;
     }

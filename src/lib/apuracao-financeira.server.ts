@@ -9,28 +9,39 @@ import type {
 import {
   BASE_CALCULO_PADRAO,
   DESCRICAO_BASE_CALCULO,
-  calcularDistribuicao,
   calcularValoresAtendimento,
+  diagnosticarRegrasItem,
   formatarBps,
-  resolverRegraComissao,
+  mesmaBaseFinanceira,
+  referenciaTemporalRegras,
+  type PendenciaRegra,
 } from "./financeiro-calculo";
+import { chaveApuracaoExtra, valorOriginalItem } from "./itens-atendimento";
+import { carregarItensFinanceiros } from "./itens-atendimento.server";
 
 /*
  * Motor de apuração financeira (fonte de verdade de comissões e distribuição).
  *
  * Princípios:
- * - Cada item (atendimento concluído ou item de venda) gera uma
- *   ApuracaoFinanceira com snapshot dos valores e percentuais aplicados.
- * - As regras usadas são as vigentes no instante `efetivadoEm` (primeira
- *   efetivação). Alterar regras depois não muda transações já efetivadas.
- * - Ajustes geram nova versão da apuração; a anterior fica SUBSTITUIDA e
- *   seus lançamentos ESTORNADOS. Nada é apagado.
- * - Sem regra configurada: a apuração fica PENDENTE_CONFIGURACAO, sem
- *   lançamentos e sem inventar percentuais. A operação da barbearia continua.
- * - `chaveAtiva` (única) impede duas apurações ativas para o mesmo item,
- *   inclusive em requisições concorrentes.
- * - Todas as funções recebem o client da transação do chamador: a apuração
- *   é gravada atomicamente com a operação que a originou.
+ * - Cada item (serviço de um atendimento concluído ou item de venda) gera
+ *   uma ApuracaoFinanceira com snapshot dos valores e percentuais aplicados.
+ *   Num atendimento com extras, o principal usa a chave ATENDIMENTO:{id} e
+ *   cada extra ATENDIMENTO_EXTRA:{itemId}; o principal nunca absorve o valor
+ *   dos extras.
+ * - Na primeira apuração valem as regras vigentes na efetivação. Em ajustes,
+ *   preserva-se a referência temporal da versão anterior
+ *   (snapshotRegras.regrasVigentesEm; na falta dela, efetivadoEm), inclusive
+ *   depois de uma regularização feita com regras posteriores.
+ * - Ajustes sem alteração financeira NÃO geram nova versão (nem estornos ou
+ *   compensações). Com alteração, a versão anterior fica SUBSTITUIDA e seus
+ *   lançamentos ESTORNADOS (os PAGOS viram "a compensar"); a nova versão gera
+ *   os novos lançamentos, de modo que o saldo líquido do beneficiário reflete
+ *   somente a diferença legítima.
+ * - Sem regra configurada: PENDENTE_CONFIGURACAO, sem lançamentos e sem
+ *   inventar percentuais. Comissão de 0% configurada é regra válida.
+ * - `chaveAtiva` (única) e o encerramento condicional impedem duas apurações
+ *   ativas para o mesmo item, inclusive em requisições concorrentes.
+ * - Todas as funções recebem o client da transação do chamador.
  */
 
 type Tx = Prisma.TransactionClient;
@@ -42,6 +53,8 @@ export function chaveApuracaoAtendimento(agendamentoId: string): string {
 export function chaveApuracaoItemVenda(itemVendaId: string): string {
   return `VENDA_ITEM:${itemVendaId}`;
 }
+
+export { chaveApuracaoExtra };
 
 function filtroVigente(instante: Date) {
   return {
@@ -90,9 +103,75 @@ export async function buscarRegraDistribuicaoVigente(
   });
 }
 
+/**
+ * Resolve as regras aplicáveis a um item num instante, sem gravar nada.
+ * Usado pela apuração e, antes, pela regularização (para não substituir a
+ * versão ativa quando continuaria pendente).
+ */
+export async function resolverRegrasApuracao(
+  tx: Tx,
+  params: {
+    profissional: { id: string; nome: string };
+    tipoItem: TipoItemFinanceiro;
+    servicoId?: string | null;
+    produtoId?: string | null;
+    baseCalculoCentavos: number;
+    regrasEm: Date;
+  },
+) {
+  const [regrasComissao, regraDistribuicao] = await Promise.all([
+    buscarRegrasComissaoVigentes(tx, params.profissional.id, params.regrasEm),
+    buscarRegraDistribuicaoVigente(tx, params.tipoItem, params.regrasEm),
+  ]);
+
+  const diagnostico = diagnosticarRegrasItem({
+    tipoItem: params.tipoItem,
+    servicoId: params.servicoId,
+    produtoId: params.produtoId,
+    profissional: params.profissional,
+    baseCalculoCentavos: params.baseCalculoCentavos,
+    regrasComissao,
+    distribuicao: regraDistribuicao
+      ? {
+          parcelas: regraDistribuicao.parcelas.map((parcela) => ({
+            beneficiarioId: parcela.beneficiario.id,
+            nome: parcela.beneficiario.nome,
+            percentualBps: parcela.percentualBps,
+          })),
+          restante: {
+            beneficiarioId: regraDistribuicao.beneficiarioRestante.id,
+            nome: regraDistribuicao.beneficiarioRestante.nome,
+          },
+        }
+      : null,
+  });
+
+  const tipoPorBeneficiario = new Map<string, TipoBeneficiario>();
+
+  if (regraDistribuicao) {
+    for (const parcela of regraDistribuicao.parcelas) {
+      tipoPorBeneficiario.set(parcela.beneficiario.id, parcela.beneficiario.tipo);
+    }
+
+    tipoPorBeneficiario.set(
+      regraDistribuicao.beneficiarioRestante.id,
+      regraDistribuicao.beneficiarioRestante.tipo,
+    );
+  }
+
+  return {
+    ...diagnostico,
+    regraDistribuicao,
+    tipoPorBeneficiario,
+    apurada:
+      diagnostico.pendencias.length === 0 && diagnostico.distribuicao?.ok === true,
+  };
+}
+
 type ItemParaApurar = {
   origem: OrigemApuracao;
   agendamentoId?: string | null;
+  itemAtendimentoId?: string | null;
   itemVendaId?: string | null;
   tipoItem: TipoItemFinanceiro;
   servicoId?: string | null;
@@ -130,60 +209,16 @@ function statusLinha(
 }
 
 async function criarApuracao(tx: Tx, item: ItemParaApurar) {
-  const [regrasComissao, regraDistribuicao] = await Promise.all([
-    buscarRegrasComissaoVigentes(tx, item.profissional.id, item.regrasEm),
-    buscarRegraDistribuicaoVigente(tx, item.tipoItem, item.regrasEm),
-  ]);
+  const regras = await resolverRegrasApuracao(tx, {
+    profissional: item.profissional,
+    tipoItem: item.tipoItem,
+    servicoId: item.servicoId,
+    produtoId: item.produtoId,
+    baseCalculoCentavos: item.baseCalculoCentavos,
+    regrasEm: item.regrasEm,
+  });
 
-  const rotuloTipo = item.tipoItem === "SERVICO" ? "serviços" : "produtos";
-  const comissao = resolverRegraComissao(regrasComissao, item);
-  const pendencias: string[] = [];
-
-  if (!comissao) {
-    pendencias.push(
-      `${item.profissional.nome} não possui comissão de ${rotuloTipo} configurada.`,
-    );
-  }
-
-  if (!regraDistribuicao) {
-    pendencias.push(`Não há regra de distribuição de ${rotuloTipo} configurada.`);
-  }
-
-  const tipoPorBeneficiario = new Map<string, TipoBeneficiario>();
-
-  let linhas: ReturnType<typeof calcularDistribuicao> | null = null;
-
-  if (comissao && regraDistribuicao) {
-    for (const parcela of regraDistribuicao.parcelas) {
-      tipoPorBeneficiario.set(parcela.beneficiario.id, parcela.beneficiario.tipo);
-    }
-
-    tipoPorBeneficiario.set(
-      regraDistribuicao.beneficiarioRestante.id,
-      regraDistribuicao.beneficiarioRestante.tipo,
-    );
-
-    linhas = calcularDistribuicao({
-      baseCentavos: item.baseCalculoCentavos,
-      profissional: item.profissional,
-      comissaoBps: comissao.regra.percentualBps,
-      parcelas: regraDistribuicao.parcelas.map((parcela) => ({
-        beneficiarioId: parcela.beneficiario.id,
-        nome: parcela.beneficiario.nome,
-        percentualBps: parcela.percentualBps,
-      })),
-      restante: {
-        beneficiarioId: regraDistribuicao.beneficiarioRestante.id,
-        nome: regraDistribuicao.beneficiarioRestante.nome,
-      },
-    });
-
-    if (!linhas.ok) {
-      pendencias.push(linhas.motivo);
-    }
-  }
-
-  const apurada = pendencias.length === 0 && linhas?.ok === true;
+  const { comissao, regraDistribuicao, distribuicao, apurada, tipoPorBeneficiario } = regras;
 
   const snapshotRegras: Prisma.InputJsonValue = {
     baseCalculo: DESCRICAO_BASE_CALCULO,
@@ -211,14 +246,17 @@ async function criarApuracao(tx: Tx, item: ItemParaApurar) {
           },
         }
       : null,
+    ...(regras.pendencias.length > 0
+      ? { pendencias: regras.pendencias.map((p) => ({ codigo: p.codigo, mensagem: p.mensagem })) }
+      : {}),
     ...(item.observacao ? { observacao: item.observacao } : {}),
   };
 
   const lancamentos =
-    apurada && linhas?.ok
-      ? linhas.linhas
-          // Linhas de valor zero (ex.: atendimento por assinatura) não geram
-          // lançamento; os percentuais aplicados ficam no snapshot.
+    apurada && distribuicao?.ok
+      ? distribuicao.linhas
+          // Linhas de valor zero (ex.: atendimento por assinatura, comissão de
+          // 0%) não geram lançamento; os percentuais ficam no snapshot.
           .filter((linha) => linha.valorCentavos > 0)
           .map((linha) => ({
             papel: linha.papel,
@@ -239,6 +277,7 @@ async function criarApuracao(tx: Tx, item: ItemParaApurar) {
     data: {
       origem: item.origem,
       agendamentoId: item.agendamentoId ?? null,
+      itemAtendimentoId: item.itemAtendimentoId ?? null,
       itemVendaId: item.itemVendaId ?? null,
       tipoItem: item.tipoItem,
       servicoId: item.servicoId ?? null,
@@ -257,7 +296,7 @@ async function criarApuracao(tx: Tx, item: ItemParaApurar) {
       dataCompetencia: item.dataCompetencia,
       efetivadoEm: item.efetivadoEm,
       status: apurada ? "APURADA" : "PENDENTE_CONFIGURACAO",
-      motivoPendencia: apurada ? null : pendencias.join(" "),
+      motivoPendencia: apurada ? null : regras.pendencias.map((p) => p.mensagem).join(" "),
       regraComissaoId: comissao?.regra.id ?? null,
       percentualComissaoBps: comissao?.regra.percentualBps ?? null,
       regraDistribuicaoId: regraDistribuicao?.id ?? null,
@@ -271,13 +310,39 @@ async function criarApuracao(tx: Tx, item: ItemParaApurar) {
   });
 }
 
+const selectApuracaoAtiva = {
+  id: true,
+  versao: true,
+  status: true,
+  efetivadoEm: true,
+  snapshotRegras: true,
+  tipoItem: true,
+  profissionalId: true,
+  clienteId: true,
+  servicoId: true,
+  produtoId: true,
+  itemAtendimentoId: true,
+  quantidade: true,
+  valorOriginalCentavos: true,
+  descontoCentavos: true,
+  valorEfetivoCentavos: true,
+  baseCalculoCentavos: true,
+  custoDiretoCentavos: true,
+  formaPagamento: true,
+  dataCompetencia: true,
+} as const;
+
 /**
  * Encerra a apuração ativa de um item.
  * - SUBSTITUIDA: haverá nova versão (ajuste/regularização).
- * - ESTORNADA: a transação deixou de existir (cancelamento/estorno).
+ * - ESTORNADA: a transação deixou de existir (cancelamento/estorno/remoção).
  * Lançamentos PENDENTE/RETIDO viram ESTORNADO. Lançamentos PAGO também viram
  * ESTORNADO, mantendo `pagoEm`: o valor passa a ser "a compensar" no próximo
  * repasse ao mesmo beneficiário.
+ *
+ * O encerramento é condicional (id + chaveAtiva): se outra operação já
+ * encerrou a mesma versão, lança APURACAO_CONCORRENTE e a transação inteira
+ * é desfeita.
  */
 async function encerrarApuracaoAtiva(
   tx: Tx,
@@ -287,14 +352,7 @@ async function encerrarApuracaoAtiva(
 ) {
   const atual = await tx.apuracaoFinanceira.findUnique({
     where: { chaveAtiva },
-    select: {
-      id: true,
-      versao: true,
-      efetivadoEm: true,
-      servicoId: true,
-      custoDiretoCentavos: true,
-      status: true,
-    },
+    select: selectApuracaoAtiva,
   });
 
   if (!atual) {
@@ -303,8 +361,8 @@ async function encerrarApuracaoAtiva(
 
   const agora = new Date();
 
-  await tx.apuracaoFinanceira.update({
-    where: { id: atual.id },
+  const { count } = await tx.apuracaoFinanceira.updateMany({
+    where: { id: atual.id, chaveAtiva },
     data: {
       status: novoStatus,
       chaveAtiva: null,
@@ -312,6 +370,10 @@ async function encerrarApuracaoAtiva(
       motivoEstorno: motivo,
     },
   });
+
+  if (count !== 1) {
+    throw new Error("APURACAO_CONCORRENTE");
+  }
 
   await tx.lancamentoDistribuicao.updateMany({
     where: { apuracaoId: atual.id, status: { in: ["PENDENTE", "RETIDO", "PAGO"] } },
@@ -321,13 +383,106 @@ async function encerrarApuracaoAtiva(
   return atual;
 }
 
+type DadosVersionaveis = Omit<
+  ItemParaApurar,
+  "efetivadoEm" | "regrasEm" | "versao" | "observacao"
+> & { motivoAjuste?: string };
+
+export type ResultadoApuracaoItem = {
+  id: string;
+  status: string;
+  motivoPendencia: string | null;
+  /** true quando nada financeiro mudou e a versão ativa foi mantida. */
+  inalterada: boolean;
+};
+
 /**
- * Apura (ou reapura, após ajuste) um atendimento CONCLUIDO.
- * Deve ser chamada dentro da mesma transação que concluiu/ajustou o atendimento.
+ * Apura um item ou, se já houver apuração ativa, reapura somente quando a
+ * base financeira mudou, preservando a referência temporal das regras.
+ */
+async function apurarComVersionamento(tx: Tx, dados: DadosVersionaveis): Promise<ResultadoApuracaoItem> {
+  const anterior = await tx.apuracaoFinanceira.findUnique({
+    where: { chaveAtiva: dados.chaveAtiva },
+    select: { ...selectApuracaoAtiva, motivoPendencia: true },
+  });
+
+  if (
+    anterior &&
+    mesmaBaseFinanceira(anterior, {
+      tipoItem: dados.tipoItem,
+      profissionalId: dados.profissional.id,
+      clienteId: dados.clienteId,
+      servicoId: dados.servicoId ?? null,
+      produtoId: dados.produtoId ?? null,
+      itemAtendimentoId: dados.itemAtendimentoId ?? null,
+      quantidade: dados.quantidade,
+      valorOriginalCentavos: dados.valorOriginalCentavos,
+      descontoCentavos: dados.descontoCentavos,
+      valorEfetivoCentavos: dados.valorEfetivoCentavos,
+      baseCalculoCentavos: dados.baseCalculoCentavos,
+      custoDiretoCentavos: dados.custoDiretoCentavos,
+      formaPagamento: dados.formaPagamento,
+      dataCompetencia: dados.dataCompetencia,
+    })
+  ) {
+    return {
+      id: anterior.id,
+      status: anterior.status,
+      motivoPendencia: anterior.motivoPendencia,
+      inalterada: true,
+    };
+  }
+
+  const agora = new Date();
+
+  if (anterior) {
+    await encerrarApuracaoAtiva(
+      tx,
+      dados.chaveAtiva,
+      "SUBSTITUIDA",
+      dados.motivoAjuste ?? "Atendimento ajustado.",
+    );
+  }
+
+  const { motivoAjuste, ...item } = dados;
+  const nova = await criarApuracao(tx, {
+    ...item,
+    efetivadoEm: anterior?.efetivadoEm ?? agora,
+    regrasEm: anterior ? referenciaTemporalRegras(anterior.snapshotRegras, anterior.efetivadoEm) : agora,
+    versao: (anterior?.versao ?? 0) + 1,
+    observacao: anterior ? motivoAjuste : undefined,
+  });
+
+  if (anterior) {
+    await tx.apuracaoFinanceira.update({
+      where: { id: anterior.id },
+      data: { substituidaPorId: nova.id },
+    });
+  }
+
+  return { ...nova, inalterada: false };
+}
+
+/**
+ * Apura (ou reapura, após ajuste) um atendimento CONCLUIDO: um registro por
+ * serviço ativo. Deve ser chamada dentro da mesma transação que
+ * concluiu/ajustou o atendimento. Usa as alocações de valor já gravadas nos
+ * itens (ver realocarRecebimentoAtendimento); apurações de extras removidos
+ * são estornadas.
  */
 export async function apurarAtendimentoConcluido(
   tx: Tx,
-  params: { agendamentoId: string; usuarioId: string | null; motivoAjuste?: string },
+  params: {
+    agendamentoId: string;
+    usuarioId: string | null;
+    motivoAjuste?: string;
+    /**
+     * Apura somente este item (inclusão de extra após a conclusão): os demais
+     * serviços não são reprocessados, o que também evita criar apuração
+     * retroativa para atendimentos anteriores ao módulo de comissões.
+     */
+    somenteItemAtendimentoId?: string;
+  },
 ) {
   const agendamento = await tx.agendamento.findUnique({
     where: { id: params.agendamentoId },
@@ -350,62 +505,100 @@ export async function apurarAtendimentoConcluido(
     throw new Error("Somente atendimentos concluídos podem ser apurados.");
   }
 
-  const chave = chaveApuracaoAtendimento(agendamento.id);
-  const anterior = await encerrarApuracaoAtiva(
-    tx,
-    chave,
-    "SUBSTITUIDA",
-    params.motivoAjuste ?? "Atendimento ajustado.",
-  );
+  const { explicitos, itens: todosItens } = await carregarItensFinanceiros(tx, agendamento.id);
+  const itens = params.somenteItemAtendimentoId
+    ? todosItens.filter((item) => item.id === params.somenteItemAtendimentoId)
+    : todosItens;
+  const resultados: ResultadoApuracaoItem[] = [];
 
-  const mesmoServico = !anterior || anterior.servicoId === agendamento.servico.id;
+  for (const item of itens) {
+    const principal = item.origem === "AGENDADO";
+    const chave = principal ? chaveApuracaoAtendimento(agendamento.id) : chaveApuracaoExtra(item.id as string);
 
-  // O preço original gravado no agendamento refere-se ao serviço agendado.
-  // Se o serviço foi corrigido, usa-se o preço de tabela do novo serviço.
-  const precoOriginal =
-    mesmoServico && agendamento.precoOriginalCentavos !== null
-      ? agendamento.precoOriginalCentavos
-      : agendamento.servico.precoCentavos;
+    let precoOriginal = valorOriginalItem(item);
+    let custo = item.custoVariavelCentavos;
 
-  const valores = calcularValoresAtendimento({
-    precoOriginalCentavos: precoOriginal,
-    valorPagoCentavos: agendamento.valorPagoCentavos ?? 0,
-  });
+    if (!explicitos) {
+      // Principal implícito (atendimento sem extras): mesmo critério anterior.
+      // Se o serviço foi corrigido, usa-se o preço de tabela do novo serviço e
+      // o custo do novo serviço; senão, o preço e o custo já registrados.
+      const ativa = await tx.apuracaoFinanceira.findUnique({
+        where: { chaveAtiva: chave },
+        select: { servicoId: true, custoDiretoCentavos: true },
+      });
+      const mesmoServico = !ativa || ativa.servicoId === agendamento.servico.id;
 
-  const efetivadoEm = anterior?.efetivadoEm ?? new Date();
+      precoOriginal =
+        mesmoServico && agendamento.precoOriginalCentavos !== null
+          ? agendamento.precoOriginalCentavos
+          : agendamento.servico.precoCentavos;
+      custo = ativa && mesmoServico ? ativa.custoDiretoCentavos : agendamento.servico.custoVariavelCentavos;
+    }
 
-  const nova = await criarApuracao(tx, {
-    origem: "ATENDIMENTO",
-    agendamentoId: agendamento.id,
-    tipoItem: "SERVICO",
-    servicoId: agendamento.servico.id,
-    profissional: agendamento.profissional,
-    clienteId: agendamento.clienteId,
-    descricaoItem: agendamento.servico.nome,
-    quantidade: 1,
-    ...valores,
-    custoDiretoCentavos:
-      anterior && mesmoServico
-        ? anterior.custoDiretoCentavos
-        : agendamento.servico.custoVariavelCentavos,
-    formaPagamento: agendamento.formaPagamento,
-    dataCompetencia: agendamento.inicio,
-    efetivadoEm,
-    regrasEm: efetivadoEm,
-    chaveAtiva: chave,
-    versao: (anterior?.versao ?? 0) + 1,
-    criadoPorUsuarioId: params.usuarioId,
-    observacao: anterior ? params.motivoAjuste : undefined,
-  });
-
-  if (anterior) {
-    await tx.apuracaoFinanceira.update({
-      where: { id: anterior.id },
-      data: { substituidaPorId: nova.id },
+    const valores = calcularValoresAtendimento({
+      precoOriginalCentavos: precoOriginal,
+      valorPagoCentavos: explicitos ? (item.valorRecebidoCentavos ?? 0) : (agendamento.valorPagoCentavos ?? 0),
     });
+
+    resultados.push(
+      await apurarComVersionamento(tx, {
+        origem: "ATENDIMENTO",
+        agendamentoId: agendamento.id,
+        itemAtendimentoId: principal ? null : item.id,
+        tipoItem: "SERVICO",
+        servicoId: item.servicoId,
+        profissional: agendamento.profissional,
+        clienteId: agendamento.clienteId,
+        descricaoItem: principal ? item.nomeServico : `${item.nomeServico} (extra)`,
+        quantidade: item.quantidade,
+        ...valores,
+        custoDiretoCentavos: custo === null ? null : custo * (explicitos ? item.quantidade : 1),
+        formaPagamento: (item.formaPagamento as FormaPagamento | null) ?? agendamento.formaPagamento,
+        dataCompetencia: agendamento.inicio,
+        chaveAtiva: chave,
+        criadoPorUsuarioId: params.usuarioId,
+        motivoAjuste: params.motivoAjuste,
+      }),
+    );
   }
 
-  return nova;
+  // Extras removidos que ainda têm apuração ativa: estorno (não substituição).
+  const removidos = await tx.itemAtendimento.findMany({
+    where: {
+      agendamentoId: agendamento.id,
+      status: "REMOVIDO",
+      origem: "EXTRA",
+      ...(params.somenteItemAtendimentoId ? { id: params.somenteItemAtendimentoId } : {}),
+    },
+    select: { id: true, motivoRemocao: true },
+  });
+
+  for (const removido of removidos) {
+    await encerrarApuracaoAtiva(
+      tx,
+      chaveApuracaoExtra(removido.id),
+      "ESTORNADA",
+      `Serviço extra removido: ${removido.motivoRemocao ?? "sem motivo informado"}`,
+    );
+  }
+
+  const principal = resultados[0];
+
+  // Compatível com os chamadores anteriores (status da apuração principal).
+  return {
+    id: principal?.id ?? "",
+    status: principal?.status ?? "",
+    motivoPendencia: principal?.motivoPendencia ?? null,
+    itens: resultados,
+  };
+}
+
+/** Estorna a apuração de um extra removido (chamada na própria remoção). */
+export async function estornarApuracaoItemAtendimento(
+  tx: Tx,
+  params: { itemAtendimentoId: string; motivo: string },
+) {
+  return encerrarApuracaoAtiva(tx, chaveApuracaoExtra(params.itemAtendimentoId), "ESTORNADA", params.motivo);
 }
 
 /** Apura todos os itens de uma venda recém-registrada. */
@@ -490,48 +683,97 @@ export async function estornarApuracoesVenda(
   }
 }
 
+const selectPendente = {
+  id: true,
+  status: true,
+  chaveAtiva: true,
+  origem: true,
+  agendamentoId: true,
+  itemAtendimentoId: true,
+  itemVendaId: true,
+  tipoItem: true,
+  servicoId: true,
+  produtoId: true,
+  clienteId: true,
+  descricaoItem: true,
+  quantidade: true,
+  valorOriginalCentavos: true,
+  descontoCentavos: true,
+  valorEfetivoCentavos: true,
+  baseCalculoCentavos: true,
+  custoDiretoCentavos: true,
+  formaPagamento: true,
+  dataCompetencia: true,
+  efetivadoEm: true,
+  versao: true,
+  profissional: { select: { id: true, nome: true } },
+} as const;
+
+export type ResultadoRegularizacao =
+  | { resultado: "REGULARIZADA"; sucesso: true; apuracao: { id: string; status: string }; mensagem: string }
+  | {
+      resultado: "AINDA_PENDENTE";
+      sucesso: false;
+      pendencias: PendenciaRegra[];
+      mensagem: string;
+    }
+  | { resultado: "NAO_PENDENTE"; sucesso: false; mensagem: string };
+
+/**
+ * Verifica, sem gravar, se uma apuração pendente pode ser regularizada agora.
+ */
+export async function diagnosticarApuracaoPendente(tx: Tx, apuracaoId: string, agora = new Date()) {
+  const pendente = await tx.apuracaoFinanceira.findUnique({
+    where: { id: apuracaoId },
+    select: selectPendente,
+  });
+
+  if (!pendente || pendente.status !== "PENDENTE_CONFIGURACAO" || !pendente.chaveAtiva) {
+    return { pendente: null, regras: null };
+  }
+
+  const regras = await resolverRegrasApuracao(tx, {
+    profissional: pendente.profissional,
+    tipoItem: pendente.tipoItem,
+    servicoId: pendente.servicoId,
+    produtoId: pendente.produtoId,
+    baseCalculoCentavos: pendente.baseCalculoCentavos,
+    regrasEm: agora,
+  });
+
+  return { pendente, regras };
+}
+
 /**
  * Regulariza uma apuração PENDENTE_CONFIGURACAO usando as regras vigentes
  * AGORA (não existiam regras aplicáveis no momento da efetivação).
- * Gera nova versão e preserva a pendente como SUBSTITUIDA.
+ *
+ * Se as regras atuais ainda não bastam, NADA é gravado: a versão ativa é
+ * mantida, nenhuma nova versão pendente é criada e o motivo exato volta ao
+ * chamador. Regularizada, a pendente fica SUBSTITUIDA e a nova versão grava
+ * `regrasVigentesEm` = data da regularização (referência preservada em
+ * ajustes futuros).
  */
 export async function regularizarApuracaoPendente(
   tx: Tx,
   params: { apuracaoId: string; usuarioId: string },
-) {
-  const pendente = await tx.apuracaoFinanceira.findUnique({
-    where: { id: params.apuracaoId },
-    select: {
-      id: true,
-      status: true,
-      chaveAtiva: true,
-      origem: true,
-      agendamentoId: true,
-      itemVendaId: true,
-      tipoItem: true,
-      servicoId: true,
-      produtoId: true,
-      clienteId: true,
-      descricaoItem: true,
-      quantidade: true,
-      valorOriginalCentavos: true,
-      descontoCentavos: true,
-      valorEfetivoCentavos: true,
-      baseCalculoCentavos: true,
-      custoDiretoCentavos: true,
-      formaPagamento: true,
-      dataCompetencia: true,
-      efetivadoEm: true,
-      versao: true,
-      profissional: { select: { id: true, nome: true } },
-    },
-  });
+): Promise<ResultadoRegularizacao> {
+  const agora = new Date();
+  const { pendente, regras } = await diagnosticarApuracaoPendente(tx, params.apuracaoId, agora);
 
-  if (!pendente || pendente.status !== "PENDENTE_CONFIGURACAO" || !pendente.chaveAtiva) {
-    return { sucesso: false as const, mensagem: "Esta apuração não está pendente." };
+  if (!pendente || !regras || !pendente.chaveAtiva) {
+    return { resultado: "NAO_PENDENTE", sucesso: false, mensagem: "Esta apuração não está pendente." };
   }
 
-  const agora = new Date();
+  if (!regras.apurada) {
+    return {
+      resultado: "AINDA_PENDENTE",
+      sucesso: false,
+      pendencias: regras.pendencias,
+      mensagem: regras.pendencias.map((p) => p.mensagem).join(" "),
+    };
+  }
+
   const chave = pendente.chaveAtiva;
 
   await encerrarApuracaoAtiva(
@@ -544,6 +786,7 @@ export async function regularizarApuracaoPendente(
   const nova = await criarApuracao(tx, {
     origem: pendente.origem,
     agendamentoId: pendente.agendamentoId,
+    itemAtendimentoId: pendente.itemAtendimentoId,
     itemVendaId: pendente.itemVendaId,
     tipoItem: pendente.tipoItem,
     servicoId: pendente.servicoId,
@@ -572,7 +815,12 @@ export async function regularizarApuracaoPendente(
     data: { substituidaPorId: nova.id },
   });
 
-  return { sucesso: nova.status === "APURADA", apuracao: nova, mensagem: nova.motivoPendencia ?? "" };
+  if (nova.status !== "APURADA") {
+    // Não deveria ocorrer (diagnóstico prévio com as mesmas regras): desfaz.
+    throw new Error("REGULARIZACAO_INCONSISTENTE");
+  }
+
+  return { resultado: "REGULARIZADA", sucesso: true, apuracao: nova, mensagem: "" };
 }
 
 // ---------------------------------------------------------------------------

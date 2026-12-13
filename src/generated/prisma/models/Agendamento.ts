@@ -450,6 +450,7 @@ export type AgendamentoWhereInput = {
   servico?: Prisma.XOR<Prisma.ServicoScalarRelationFilter, Prisma.ServicoWhereInput>
   usoCupom?: Prisma.XOR<Prisma.UsoCupomNullableScalarRelationFilter, Prisma.UsoCupomWhereInput> | null
   apuracoes?: Prisma.ApuracaoFinanceiraListRelationFilter
+  itens?: Prisma.ItemAtendimentoListRelationFilter
 }
 
 export type AgendamentoOrderByWithRelationInput = {
@@ -491,6 +492,7 @@ export type AgendamentoOrderByWithRelationInput = {
   servico?: Prisma.ServicoOrderByWithRelationInput
   usoCupom?: Prisma.UsoCupomOrderByWithRelationInput
   apuracoes?: Prisma.ApuracaoFinanceiraOrderByRelationAggregateInput
+  itens?: Prisma.ItemAtendimentoOrderByRelationAggregateInput
 }
 
 export type AgendamentoWhereUniqueInput = Prisma.AtLeast<{
@@ -535,6 +537,7 @@ export type AgendamentoWhereUniqueInput = Prisma.AtLeast<{
   servico?: Prisma.XOR<Prisma.ServicoScalarRelationFilter, Prisma.ServicoWhereInput>
   usoCupom?: Prisma.XOR<Prisma.UsoCupomNullableScalarRelationFilter, Prisma.UsoCupomWhereInput> | null
   apuracoes?: Prisma.ApuracaoFinanceiraListRelationFilter
+  itens?: Prisma.ItemAtendimentoListRelationFilter
 }, "id" | "chaveIdempotencia" | "tokenGestaoHash">
 
 export type AgendamentoOrderByWithAggregationInput = {
@@ -651,6 +654,7 @@ export type AgendamentoCreateInput = {
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateInput = {
@@ -689,6 +693,7 @@ export type AgendamentoUncheckedCreateInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUpdateInput = {
@@ -727,6 +732,7 @@ export type AgendamentoUpdateInput = {
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateInput = {
@@ -765,6 +771,7 @@ export type AgendamentoUncheckedUpdateInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoCreateManyInput = {
@@ -1146,6 +1153,20 @@ export type NullableEnumOrigemAgendamentoFieldUpdateOperationsInput = {
   set?: $Enums.OrigemAgendamento | null
 }
 
+export type AgendamentoCreateNestedOneWithoutItensInput = {
+  create?: Prisma.XOR<Prisma.AgendamentoCreateWithoutItensInput, Prisma.AgendamentoUncheckedCreateWithoutItensInput>
+  connectOrCreate?: Prisma.AgendamentoCreateOrConnectWithoutItensInput
+  connect?: Prisma.AgendamentoWhereUniqueInput
+}
+
+export type AgendamentoUpdateOneRequiredWithoutItensNestedInput = {
+  create?: Prisma.XOR<Prisma.AgendamentoCreateWithoutItensInput, Prisma.AgendamentoUncheckedCreateWithoutItensInput>
+  connectOrCreate?: Prisma.AgendamentoCreateOrConnectWithoutItensInput
+  upsert?: Prisma.AgendamentoUpsertWithoutItensInput
+  connect?: Prisma.AgendamentoWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgendamentoUpdateToOneWithWhereWithoutItensInput, Prisma.AgendamentoUpdateWithoutItensInput>, Prisma.AgendamentoUncheckedUpdateWithoutItensInput>
+}
+
 export type AgendamentoCreateNestedOneWithoutUsoAssinaturaInput = {
   create?: Prisma.XOR<Prisma.AgendamentoCreateWithoutUsoAssinaturaInput, Prisma.AgendamentoUncheckedCreateWithoutUsoAssinaturaInput>
   connectOrCreate?: Prisma.AgendamentoCreateOrConnectWithoutUsoAssinaturaInput
@@ -1227,6 +1248,7 @@ export type AgendamentoCreateWithoutClienteInput = {
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutClienteInput = {
@@ -1264,6 +1286,7 @@ export type AgendamentoUncheckedCreateWithoutClienteInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutClienteInput = {
@@ -1365,6 +1388,7 @@ export type AgendamentoCreateWithoutServicoInput = {
   profissional: Prisma.ProfissionalCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutServicoInput = {
@@ -1402,6 +1426,7 @@ export type AgendamentoUncheckedCreateWithoutServicoInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutServicoInput = {
@@ -1465,6 +1490,7 @@ export type AgendamentoCreateWithoutProfissionalInput = {
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutProfissionalInput = {
@@ -1502,6 +1528,7 @@ export type AgendamentoUncheckedCreateWithoutProfissionalInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutProfissionalInput = {
@@ -1528,6 +1555,174 @@ export type AgendamentoUpdateWithWhereUniqueWithoutProfissionalInput = {
 export type AgendamentoUpdateManyWithWhereWithoutProfissionalInput = {
   where: Prisma.AgendamentoScalarWhereInput
   data: Prisma.XOR<Prisma.AgendamentoUpdateManyMutationInput, Prisma.AgendamentoUncheckedUpdateManyWithoutProfissionalInput>
+}
+
+export type AgendamentoCreateWithoutItensInput = {
+  id?: string
+  inicio: Date | string
+  fim: Date | string
+  status?: $Enums.StatusAgendamento
+  pretendeUsarAssinatura?: boolean
+  observacaoCliente?: string | null
+  observacaoInterna?: string | null
+  motivoRecusa?: string | null
+  motivoCancelamento?: string | null
+  canceladoEm?: Date | string | null
+  formaPagamento?: $Enums.FormaPagamento | null
+  valorPagoCentavos?: number | null
+  pagoEm?: Date | string | null
+  observacaoPagamento?: string | null
+  reminderSentAt?: Date | string | null
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  precoOriginalCentavos?: number | null
+  descontoCupomCentavos?: number | null
+  valorFinalCentavos?: number | null
+  cupomCodigo?: string | null
+  origem?: $Enums.OrigemAgendamento | null
+  identificacaoPendente?: boolean
+  motivoPendenciaIdentificacao?: string | null
+  contatoNomeInformado?: string | null
+  contatoTelefoneInformado?: string | null
+  chaveIdempotencia?: string | null
+  tokenGestaoHash?: string | null
+  tokenGestaoExpiraEm?: Date | string | null
+  usoAssinatura?: Prisma.UsoAssinaturaCreateNestedOneWithoutAgendamentoInput
+  cliente: Prisma.UsuarioCreateNestedOneWithoutAgendamentosInput
+  profissional: Prisma.ProfissionalCreateNestedOneWithoutAgendamentosInput
+  servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
+  usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
+  apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+}
+
+export type AgendamentoUncheckedCreateWithoutItensInput = {
+  id?: string
+  clienteId: string
+  profissionalId: string
+  servicoId: string
+  inicio: Date | string
+  fim: Date | string
+  status?: $Enums.StatusAgendamento
+  pretendeUsarAssinatura?: boolean
+  observacaoCliente?: string | null
+  observacaoInterna?: string | null
+  motivoRecusa?: string | null
+  motivoCancelamento?: string | null
+  canceladoEm?: Date | string | null
+  formaPagamento?: $Enums.FormaPagamento | null
+  valorPagoCentavos?: number | null
+  pagoEm?: Date | string | null
+  observacaoPagamento?: string | null
+  reminderSentAt?: Date | string | null
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  precoOriginalCentavos?: number | null
+  descontoCupomCentavos?: number | null
+  valorFinalCentavos?: number | null
+  cupomCodigo?: string | null
+  origem?: $Enums.OrigemAgendamento | null
+  identificacaoPendente?: boolean
+  motivoPendenciaIdentificacao?: string | null
+  contatoNomeInformado?: string | null
+  contatoTelefoneInformado?: string | null
+  chaveIdempotencia?: string | null
+  tokenGestaoHash?: string | null
+  tokenGestaoExpiraEm?: Date | string | null
+  usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
+  usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+}
+
+export type AgendamentoCreateOrConnectWithoutItensInput = {
+  where: Prisma.AgendamentoWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgendamentoCreateWithoutItensInput, Prisma.AgendamentoUncheckedCreateWithoutItensInput>
+}
+
+export type AgendamentoUpsertWithoutItensInput = {
+  update: Prisma.XOR<Prisma.AgendamentoUpdateWithoutItensInput, Prisma.AgendamentoUncheckedUpdateWithoutItensInput>
+  create: Prisma.XOR<Prisma.AgendamentoCreateWithoutItensInput, Prisma.AgendamentoUncheckedCreateWithoutItensInput>
+  where?: Prisma.AgendamentoWhereInput
+}
+
+export type AgendamentoUpdateToOneWithWhereWithoutItensInput = {
+  where?: Prisma.AgendamentoWhereInput
+  data: Prisma.XOR<Prisma.AgendamentoUpdateWithoutItensInput, Prisma.AgendamentoUncheckedUpdateWithoutItensInput>
+}
+
+export type AgendamentoUpdateWithoutItensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  inicio?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fim?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumStatusAgendamentoFieldUpdateOperationsInput | $Enums.StatusAgendamento
+  pretendeUsarAssinatura?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  observacaoCliente?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  observacaoInterna?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  motivoRecusa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  motivoCancelamento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canceladoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  formaPagamento?: Prisma.NullableEnumFormaPagamentoFieldUpdateOperationsInput | $Enums.FormaPagamento | null
+  valorPagoCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pagoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  observacaoPagamento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  precoOriginalCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  descontoCupomCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  valorFinalCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cupomCodigo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  origem?: Prisma.NullableEnumOrigemAgendamentoFieldUpdateOperationsInput | $Enums.OrigemAgendamento | null
+  identificacaoPendente?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  motivoPendenciaIdentificacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contatoNomeInformado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contatoTelefoneInformado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  chaveIdempotencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenGestaoHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenGestaoExpiraEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  usoAssinatura?: Prisma.UsoAssinaturaUpdateOneWithoutAgendamentoNestedInput
+  cliente?: Prisma.UsuarioUpdateOneRequiredWithoutAgendamentosNestedInput
+  profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutAgendamentosNestedInput
+  servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
+  usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+}
+
+export type AgendamentoUncheckedUpdateWithoutItensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clienteId?: Prisma.StringFieldUpdateOperationsInput | string
+  profissionalId?: Prisma.StringFieldUpdateOperationsInput | string
+  servicoId?: Prisma.StringFieldUpdateOperationsInput | string
+  inicio?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fim?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumStatusAgendamentoFieldUpdateOperationsInput | $Enums.StatusAgendamento
+  pretendeUsarAssinatura?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  observacaoCliente?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  observacaoInterna?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  motivoRecusa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  motivoCancelamento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  canceladoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  formaPagamento?: Prisma.NullableEnumFormaPagamentoFieldUpdateOperationsInput | $Enums.FormaPagamento | null
+  valorPagoCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  pagoEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  observacaoPagamento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  precoOriginalCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  descontoCupomCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  valorFinalCentavos?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cupomCodigo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  origem?: Prisma.NullableEnumOrigemAgendamentoFieldUpdateOperationsInput | $Enums.OrigemAgendamento | null
+  identificacaoPendente?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  motivoPendenciaIdentificacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contatoNomeInformado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  contatoTelefoneInformado?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  chaveIdempotencia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenGestaoHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tokenGestaoExpiraEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
+  usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoCreateWithoutUsoAssinaturaInput = {
@@ -1565,6 +1760,7 @@ export type AgendamentoCreateWithoutUsoAssinaturaInput = {
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutUsoAssinaturaInput = {
@@ -1602,6 +1798,7 @@ export type AgendamentoUncheckedCreateWithoutUsoAssinaturaInput = {
   tokenGestaoExpiraEm?: Date | string | null
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutUsoAssinaturaInput = {
@@ -1655,6 +1852,7 @@ export type AgendamentoUpdateWithoutUsoAssinaturaInput = {
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutUsoAssinaturaInput = {
@@ -1692,6 +1890,7 @@ export type AgendamentoUncheckedUpdateWithoutUsoAssinaturaInput = {
   tokenGestaoExpiraEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoCreateWithoutUsoCupomInput = {
@@ -1729,6 +1928,7 @@ export type AgendamentoCreateWithoutUsoCupomInput = {
   profissional: Prisma.ProfissionalCreateNestedOneWithoutAgendamentosInput
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutUsoCupomInput = {
@@ -1766,6 +1966,7 @@ export type AgendamentoUncheckedCreateWithoutUsoCupomInput = {
   tokenGestaoExpiraEm?: Date | string | null
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutUsoCupomInput = {
@@ -1819,6 +2020,7 @@ export type AgendamentoUpdateWithoutUsoCupomInput = {
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutAgendamentosNestedInput
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutUsoCupomInput = {
@@ -1856,6 +2058,7 @@ export type AgendamentoUncheckedUpdateWithoutUsoCupomInput = {
   tokenGestaoExpiraEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoCreateWithoutApuracoesInput = {
@@ -1893,6 +2096,7 @@ export type AgendamentoCreateWithoutApuracoesInput = {
   profissional: Prisma.ProfissionalCreateNestedOneWithoutAgendamentosInput
   servico: Prisma.ServicoCreateNestedOneWithoutAgendamentosInput
   usoCupom?: Prisma.UsoCupomCreateNestedOneWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoUncheckedCreateWithoutApuracoesInput = {
@@ -1930,6 +2134,7 @@ export type AgendamentoUncheckedCreateWithoutApuracoesInput = {
   tokenGestaoExpiraEm?: Date | string | null
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedCreateNestedOneWithoutAgendamentoInput
   usoCupom?: Prisma.UsoCupomUncheckedCreateNestedOneWithoutAgendamentoInput
+  itens?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutAgendamentoInput
 }
 
 export type AgendamentoCreateOrConnectWithoutApuracoesInput = {
@@ -1983,6 +2188,7 @@ export type AgendamentoUpdateWithoutApuracoesInput = {
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutAgendamentosNestedInput
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutApuracoesInput = {
@@ -2020,6 +2226,7 @@ export type AgendamentoUncheckedUpdateWithoutApuracoesInput = {
   tokenGestaoExpiraEm?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoCreateManyClienteInput = {
@@ -2091,6 +2298,7 @@ export type AgendamentoUpdateWithoutClienteInput = {
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutClienteInput = {
@@ -2128,6 +2336,7 @@ export type AgendamentoUncheckedUpdateWithoutClienteInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateManyWithoutClienteInput = {
@@ -2233,6 +2442,7 @@ export type AgendamentoUpdateWithoutServicoInput = {
   profissional?: Prisma.ProfissionalUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutServicoInput = {
@@ -2270,6 +2480,7 @@ export type AgendamentoUncheckedUpdateWithoutServicoInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateManyWithoutServicoInput = {
@@ -2375,6 +2586,7 @@ export type AgendamentoUpdateWithoutProfissionalInput = {
   servico?: Prisma.ServicoUpdateOneRequiredWithoutAgendamentosNestedInput
   usoCupom?: Prisma.UsoCupomUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateWithoutProfissionalInput = {
@@ -2412,6 +2624,7 @@ export type AgendamentoUncheckedUpdateWithoutProfissionalInput = {
   usoAssinatura?: Prisma.UsoAssinaturaUncheckedUpdateOneWithoutAgendamentoNestedInput
   usoCupom?: Prisma.UsoCupomUncheckedUpdateOneWithoutAgendamentoNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutAgendamentoNestedInput
+  itens?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutAgendamentoNestedInput
 }
 
 export type AgendamentoUncheckedUpdateManyWithoutProfissionalInput = {
@@ -2455,10 +2668,12 @@ export type AgendamentoUncheckedUpdateManyWithoutProfissionalInput = {
 
 export type AgendamentoCountOutputType = {
   apuracoes: number
+  itens: number
 }
 
 export type AgendamentoCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   apuracoes?: boolean | AgendamentoCountOutputTypeCountApuracoesArgs
+  itens?: boolean | AgendamentoCountOutputTypeCountItensArgs
 }
 
 /**
@@ -2476,6 +2691,13 @@ export type AgendamentoCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.
  */
 export type AgendamentoCountOutputTypeCountApuracoesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ApuracaoFinanceiraWhereInput
+}
+
+/**
+ * AgendamentoCountOutputType without action
+ */
+export type AgendamentoCountOutputTypeCountItensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ItemAtendimentoWhereInput
 }
 
 
@@ -2518,6 +2740,7 @@ export type AgendamentoSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   servico?: boolean | Prisma.ServicoDefaultArgs<ExtArgs>
   usoCupom?: boolean | Prisma.Agendamento$usoCupomArgs<ExtArgs>
   apuracoes?: boolean | Prisma.Agendamento$apuracoesArgs<ExtArgs>
+  itens?: boolean | Prisma.Agendamento$itensArgs<ExtArgs>
   _count?: boolean | Prisma.AgendamentoCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agendamento"]>
 
@@ -2640,6 +2863,7 @@ export type AgendamentoInclude<ExtArgs extends runtime.Types.Extensions.Internal
   servico?: boolean | Prisma.ServicoDefaultArgs<ExtArgs>
   usoCupom?: boolean | Prisma.Agendamento$usoCupomArgs<ExtArgs>
   apuracoes?: boolean | Prisma.Agendamento$apuracoesArgs<ExtArgs>
+  itens?: boolean | Prisma.Agendamento$itensArgs<ExtArgs>
   _count?: boolean | Prisma.AgendamentoCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgendamentoIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2662,6 +2886,7 @@ export type $AgendamentoPayload<ExtArgs extends runtime.Types.Extensions.Interna
     servico: Prisma.$ServicoPayload<ExtArgs>
     usoCupom: Prisma.$UsoCupomPayload<ExtArgs> | null
     apuracoes: Prisma.$ApuracaoFinanceiraPayload<ExtArgs>[]
+    itens: Prisma.$ItemAtendimentoPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3096,6 +3321,7 @@ export interface Prisma__AgendamentoClient<T, Null = never, ExtArgs extends runt
   servico<T extends Prisma.ServicoDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ServicoDefaultArgs<ExtArgs>>): Prisma.Prisma__ServicoClient<runtime.Types.Result.GetResult<Prisma.$ServicoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   usoCupom<T extends Prisma.Agendamento$usoCupomArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Agendamento$usoCupomArgs<ExtArgs>>): Prisma.Prisma__UsoCupomClient<runtime.Types.Result.GetResult<Prisma.$UsoCupomPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   apuracoes<T extends Prisma.Agendamento$apuracoesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Agendamento$apuracoesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApuracaoFinanceiraPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  itens<T extends Prisma.Agendamento$itensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Agendamento$itensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ItemAtendimentoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3617,6 +3843,30 @@ export type Agendamento$apuracoesArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.ApuracaoFinanceiraScalarFieldEnum | Prisma.ApuracaoFinanceiraScalarFieldEnum[]
+}
+
+/**
+ * Agendamento.itens
+ */
+export type Agendamento$itensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ItemAtendimento
+   */
+  select?: Prisma.ItemAtendimentoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ItemAtendimento
+   */
+  omit?: Prisma.ItemAtendimentoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ItemAtendimentoInclude<ExtArgs> | null
+  where?: Prisma.ItemAtendimentoWhereInput
+  orderBy?: Prisma.ItemAtendimentoOrderByWithRelationInput | Prisma.ItemAtendimentoOrderByWithRelationInput[]
+  cursor?: Prisma.ItemAtendimentoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ItemAtendimentoScalarFieldEnum | Prisma.ItemAtendimentoScalarFieldEnum[]
 }
 
 /**

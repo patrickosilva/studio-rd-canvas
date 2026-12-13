@@ -391,6 +391,7 @@ export const ModelName = {
   ContaOAuth: 'ContaOAuth',
   Sessao: 'Sessao',
   Agendamento: 'Agendamento',
+  ItemAtendimento: 'ItemAtendimento',
   BloqueioAgenda: 'BloqueioAgenda',
   PlanoAssinatura: 'PlanoAssinatura',
   ConfiguracaoAssinatura: 'ConfiguracaoAssinatura',
@@ -439,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "cliente" | "usuario" | "servico" | "profissional" | "contaOAuth" | "sessao" | "agendamento" | "bloqueioAgenda" | "planoAssinatura" | "configuracaoAssinatura" | "solicitacaoAssinatura" | "pedidoAssinatura" | "assinaturaCliente" | "usoAssinatura" | "pagamentoAssinatura" | "contaRecebedoraPagamento" | "integracaoExterna" | "eventoWebhookPagamento" | "notificacao" | "conviteFuncionario" | "tokenRedefinicaoSenha" | "eventoSeguranca" | "eventoWebhookResend" | "cupom" | "cupomServico" | "usoCupom" | "produto" | "vendaProduto" | "itemVendaProduto" | "regraComissao" | "beneficiarioFinanceiro" | "regraDistribuicao" | "parcelaRegraDistribuicao" | "apuracaoFinanceira" | "lancamentoDistribuicao" | "pagamentoRepasse" | "registroAuditoria" | "origemAquisicao" | "categoriaDespesa" | "despesaFinanceira"
+    modelProps: "cliente" | "usuario" | "servico" | "profissional" | "contaOAuth" | "sessao" | "agendamento" | "itemAtendimento" | "bloqueioAgenda" | "planoAssinatura" | "configuracaoAssinatura" | "solicitacaoAssinatura" | "pedidoAssinatura" | "assinaturaCliente" | "usoAssinatura" | "pagamentoAssinatura" | "contaRecebedoraPagamento" | "integracaoExterna" | "eventoWebhookPagamento" | "notificacao" | "conviteFuncionario" | "tokenRedefinicaoSenha" | "eventoSeguranca" | "eventoWebhookResend" | "cupom" | "cupomServico" | "usoCupom" | "produto" | "vendaProduto" | "itemVendaProduto" | "regraComissao" | "beneficiarioFinanceiro" | "regraDistribuicao" | "parcelaRegraDistribuicao" | "apuracaoFinanceira" | "lancamentoDistribuicao" | "pagamentoRepasse" | "registroAuditoria" | "origemAquisicao" | "categoriaDespesa" | "despesaFinanceira"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -958,6 +959,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AgendamentoCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AgendamentoCountAggregateOutputType> | number
+        }
+      }
+    }
+    ItemAtendimento: {
+      payload: Prisma.$ItemAtendimentoPayload<ExtArgs>
+      fields: Prisma.ItemAtendimentoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ItemAtendimentoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ItemAtendimentoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        findFirst: {
+          args: Prisma.ItemAtendimentoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ItemAtendimentoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        findMany: {
+          args: Prisma.ItemAtendimentoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>[]
+        }
+        create: {
+          args: Prisma.ItemAtendimentoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        createMany: {
+          args: Prisma.ItemAtendimentoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ItemAtendimentoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>[]
+        }
+        delete: {
+          args: Prisma.ItemAtendimentoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        update: {
+          args: Prisma.ItemAtendimentoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        deleteMany: {
+          args: Prisma.ItemAtendimentoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ItemAtendimentoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ItemAtendimentoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>[]
+        }
+        upsert: {
+          args: Prisma.ItemAtendimentoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemAtendimentoPayload>
+        }
+        aggregate: {
+          args: Prisma.ItemAtendimentoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateItemAtendimento>
+        }
+        groupBy: {
+          args: Prisma.ItemAtendimentoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ItemAtendimentoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ItemAtendimentoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ItemAtendimentoCountAggregateOutputType> | number
         }
       }
     }
@@ -3575,6 +3650,42 @@ export const AgendamentoScalarFieldEnum = {
 export type AgendamentoScalarFieldEnum = (typeof AgendamentoScalarFieldEnum)[keyof typeof AgendamentoScalarFieldEnum]
 
 
+export const ItemAtendimentoScalarFieldEnum = {
+  id: 'id',
+  agendamentoId: 'agendamentoId',
+  servicoId: 'servicoId',
+  profissionalId: 'profissionalId',
+  origem: 'origem',
+  status: 'status',
+  nomeServico: 'nomeServico',
+  precoUnitarioCentavos: 'precoUnitarioCentavos',
+  duracaoMinutos: 'duracaoMinutos',
+  custoVariavelCentavos: 'custoVariavelCentavos',
+  quantidade: 'quantidade',
+  descontoCentavos: 'descontoCentavos',
+  valorFinalCentavos: 'valorFinalCentavos',
+  valorRecebidoCentavos: 'valorRecebidoCentavos',
+  cobertoAssinatura: 'cobertoAssinatura',
+  formaPagamento: 'formaPagamento',
+  pagoEm: 'pagoEm',
+  minutosAgendaAdicionados: 'minutosAgendaAdicionados',
+  incluidoPorUsuarioId: 'incluidoPorUsuarioId',
+  incluidoEm: 'incluidoEm',
+  incluidoAposConclusao: 'incluidoAposConclusao',
+  motivoInclusao: 'motivoInclusao',
+  removidoPorUsuarioId: 'removidoPorUsuarioId',
+  removidoEm: 'removidoEm',
+  motivoRemocao: 'motivoRemocao',
+  tratamentoRemocao: 'tratamentoRemocao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  chavePrincipal: 'chavePrincipal',
+  criadoEm: 'criadoEm',
+  atualizadoEm: 'atualizadoEm'
+} as const
+
+export type ItemAtendimentoScalarFieldEnum = (typeof ItemAtendimentoScalarFieldEnum)[keyof typeof ItemAtendimentoScalarFieldEnum]
+
+
 export const BloqueioAgendaScalarFieldEnum = {
   id: 'id',
   profissionalId: 'profissionalId',
@@ -4008,6 +4119,7 @@ export const ApuracaoFinanceiraScalarFieldEnum = {
   id: 'id',
   origem: 'origem',
   agendamentoId: 'agendamentoId',
+  itemAtendimentoId: 'itemAtendimentoId',
   itemVendaId: 'itemVendaId',
   tipoItem: 'tipoItem',
   servicoId: 'servicoId',
@@ -4324,6 +4436,48 @@ export type EnumOrigemAgendamentoFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'OrigemAgendamento[]'
  */
 export type ListEnumOrigemAgendamentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrigemAgendamento[]'>
+    
+
+
+/**
+ * Reference to a field of type 'OrigemItemAtendimento'
+ */
+export type EnumOrigemItemAtendimentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrigemItemAtendimento'>
+    
+
+
+/**
+ * Reference to a field of type 'OrigemItemAtendimento[]'
+ */
+export type ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrigemItemAtendimento[]'>
+    
+
+
+/**
+ * Reference to a field of type 'StatusItemAtendimento'
+ */
+export type EnumStatusItemAtendimentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatusItemAtendimento'>
+    
+
+
+/**
+ * Reference to a field of type 'StatusItemAtendimento[]'
+ */
+export type ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatusItemAtendimento[]'>
+    
+
+
+/**
+ * Reference to a field of type 'TratamentoRemocaoItem'
+ */
+export type EnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TratamentoRemocaoItem'>
+    
+
+
+/**
+ * Reference to a field of type 'TratamentoRemocaoItem[]'
+ */
+export type ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TratamentoRemocaoItem[]'>
     
 
 
@@ -4723,6 +4877,7 @@ export type GlobalOmitConfig = {
   contaOAuth?: Prisma.ContaOAuthOmit
   sessao?: Prisma.SessaoOmit
   agendamento?: Prisma.AgendamentoOmit
+  itemAtendimento?: Prisma.ItemAtendimentoOmit
   bloqueioAgenda?: Prisma.BloqueioAgendaOmit
   planoAssinatura?: Prisma.PlanoAssinaturaOmit
   configuracaoAssinatura?: Prisma.ConfiguracaoAssinaturaOmit

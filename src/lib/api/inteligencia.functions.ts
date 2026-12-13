@@ -5,6 +5,7 @@ import {
   JANELA_COMPARAVEL_DIAS,
   DIA_MS,
   calcularCac,
+  calcularIndicadoresPeriodo,
   calcularLtvPorCliente,
   calcularLtvProjetado,
   calcularRelacaoLtvCac,
@@ -41,16 +42,32 @@ const schema = z
 
 const SEM_ORIGEM = "__SEM_ORIGEM__";
 
-function somaComissao(
-  apuracoes: { status: string; lancamentos: { valorCentavos: number }[] }[],
-): number | null {
-  const ativa = apuracoes[0];
+type ApuracaoResumo = {
+  status: string;
+  custoDiretoCentavos: number | null;
+  lancamentos: { valorCentavos: number }[];
+};
 
-  if (!ativa || ativa.status !== "APURADA") {
+/**
+ * Comissões de profissionais de TODAS as apurações ativas da transação (um
+ * atendimento com extras tem uma apuração por serviço). null = desconhecida:
+ * sem apuração ou alguma ainda pendente de configuração.
+ */
+function somaComissao(apuracoes: ApuracaoResumo[]): number | null {
+  if (apuracoes.length === 0 || apuracoes.some((a) => a.status !== "APURADA")) {
     return null;
   }
 
-  return ativa.lancamentos.reduce((s, l) => s + l.valorCentavos, 0);
+  return apuracoes.reduce((s, a) => s + a.lancamentos.reduce((t, l) => t + l.valorCentavos, 0), 0);
+}
+
+/** Custo direto congelado nas apurações; null se algum serviço não tem custo informado. */
+function somaCusto(apuracoes: ApuracaoResumo[]): number | null {
+  if (apuracoes.length === 0 || apuracoes.some((a) => a.custoDiretoCentavos === null)) {
+    return null;
+  }
+
+  return apuracoes.reduce((s, a) => s + (a.custoDiretoCentavos ?? 0), 0);
 }
 
 export const adminIndicadoresClientes = createServerFn({ method: "GET" })
@@ -63,9 +80,9 @@ export const adminIndicadoresClientes = createServerFn({ method: "GET" })
     const agora = new Date();
     const { inicio, fimExclusivo } = obterLimitesConsultaUtc(data);
 
+    // Todas as apurações ativas (principal + extras), sem "take: 1".
     const apuracaoAtiva = {
       where: { chaveAtiva: { not: null } },
-      take: 1,
       select: {
         status: true,
         custoDiretoCentavos: true,
@@ -81,6 +98,7 @@ export const adminIndicadoresClientes = createServerFn({ method: "GET" })
         prisma.agendamento.findMany({
           where: { status: "CONCLUIDO" },
           select: {
+            id: true,
             clienteId: true,
             inicio: true,
             valorPagoCentavos: true,
@@ -138,14 +156,18 @@ export const adminIndicadoresClientes = createServerFn({ method: "GET" })
     const transacoes: TransacaoCliente[] = [];
 
     for (const a of atendimentos) {
-      const apuracao = a.apuracoes[0];
+      // Receita = valor recebido registrado (mesma regra do Financeiro). Sem
+      // registro, usa-se o preço de tabela e a receita fica marcada como
+      // estimada (exibida separadamente).
       transacoes.push({
         clienteId: a.clienteId,
         data: a.inicio,
         tipo: "SERVICO",
+        visitaId: a.id,
         receitaCentavos: a.valorPagoCentavos ?? a.servico.precoCentavos,
+        receitaEstimada: a.valorPagoCentavos === null,
         comissaoCentavos: somaComissao(a.apuracoes),
-        custoDiretoCentavos: apuracao ? apuracao.custoDiretoCentavos : null,
+        custoDiretoCentavos: somaCusto(a.apuracoes),
       });
     }
 
@@ -343,6 +365,43 @@ export const adminIndicadoresClientes = createServerFn({ method: "GET" })
 
     const frequencias = todos.map((c) => c.frequenciaMediaDias).filter((f): f is number => f !== null);
 
+    // Indicadores do período com as definições revisadas (visita = atendimento
+    // concluído; margem com cobertura; LTV/CAC só com fontes coerentes).
+    const transacoesFiltradas = transacoes.filter((t) => passaFiltro(t.clienteId));
+    const custosFiltrados = custos.filter((c) => passaFiltro(c.clienteId));
+    const indicadoresPeriodo = calcularIndicadoresPeriodo({
+      transacoes: transacoesFiltradas,
+      custosDiretos: custosFiltrados,
+      inicio,
+      fimExclusivo,
+      referencia: agora,
+      investimentoCentavos: investimentoTotal,
+    });
+
+    const canaisPeriodo = canais.map((canal) => {
+      const doCanal = (id: string) => origemDoCliente(id) === canal.id;
+      const r = calcularIndicadoresPeriodo({
+        transacoes: transacoesFiltradas.filter((t) => doCanal(t.clienteId)),
+        custosDiretos: custosFiltrados.filter((c) => doCanal(c.clienteId)),
+        inicio,
+        fimExclusivo,
+        referencia: agora,
+        investimentoCentavos: canal.investimentoCentavos,
+      });
+
+      return {
+        id: canal.id,
+        nome: canal.nome,
+        novosClientes: r.novosNaBase,
+        investimentoCentavos: canal.investimentoCentavos,
+        cac: r.cac,
+        ltvReceitaCentavos: r.ltvReceita.novosNoPeriodoCentavos,
+        ltvMargemCentavos: r.margem.ltvMargemNovosCentavos,
+        situacaoMargem: r.margem.situacao,
+        relacao: r.relacaoLtvCac,
+      };
+    });
+
     return {
       periodo: { dataInicial: data.dataInicial, dataFinal: data.dataFinal },
       geradoEm: agora,
@@ -378,6 +437,8 @@ export const adminIndicadoresClientes = createServerFn({ method: "GET" })
         percentualComCustoInformado: receitaTotalHist > 0 ? Math.round((receitaComCusto / receitaTotalHist) * 1000) / 10 : null,
       },
       canais,
+      canaisPeriodo,
+      indicadoresPeriodo,
       investimentoSemCanalCentavos,
       campanhas: [...campanhas.entries()]
         .map(([nome, valorCentavos]) => ({ nome, valorCentavos }))

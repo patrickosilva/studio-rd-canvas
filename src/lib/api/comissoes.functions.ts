@@ -1,13 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { BPS_TOTAL, formatarBps, validarRegraDistribuicao } from "../financeiro-calculo";
+import { BPS_TOTAL, formatarBps, validarRegraDistribuicao, type CodigoPendencia } from "../financeiro-calculo";
 import {
   obterLimitesConsultaUtc,
   somarDias,
   inicioDoDiaSaoPauloUtc,
   validarPeriodoFinanceiro,
 } from "../financeiro-periodo";
+import {
+  agruparMotivos,
+  diagnosticarConfiguracaoGeral,
+  diagnosticarPendencias,
+} from "../diagnostico-comissoes";
 
 /*
  * Comissões, distribuição financeira, apurações e repasses.
@@ -739,84 +744,387 @@ export const adminListarApuracoes = createServerFn({ method: "GET" })
     };
   });
 
-export const adminRegularizarApuracao = createServerFn({ method: "POST" })
-  .validator(z.object({ apuracaoId: z.string().trim().min(1).max(60) }))
-  .handler(async ({ data }) => {
-    const { prisma, exigirDono, regularizarApuracaoPendente, registrarAuditoria } = await deps();
-    const usuario = await exigirDono();
+// ---------------------------------------------------------------------------
+// Regularização de pendências
+// ---------------------------------------------------------------------------
 
-    const resultado = await prisma.$transaction(async (tx) => {
-      const r = await regularizarApuracaoPendente(tx, { apuracaoId: data.apuracaoId, usuarioId: usuario.id });
+function erroDeConcorrencia(error: unknown): boolean {
+  return (
+    (error instanceof Error && error.message === "APURACAO_CONCORRENTE") ||
+    (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002")
+  );
+}
 
-      if ("apuracao" in r && r.apuracao) {
-        await registrarAuditoria(tx, {
+// Tipo declarado só com imports de tipo: referenciar `typeof deps` mantinha
+// deps() (e os módulos .server) no bundle do navegador.
+type Deps = { prisma: typeof import("../prisma.server").prisma } & typeof import("../permissoes.server") &
+  typeof import("../apuracao-financeira.server") &
+  typeof import("../auditoria.server");
+
+/**
+ * Tenta regularizar uma pendência em transação própria. Nunca grava nada se
+ * continuar pendente; audita somente regularizações efetivas.
+ */
+async function regularizarUma(d: Deps, apuracaoId: string, usuarioId: string) {
+  try {
+    return await d.prisma.$transaction(async (tx) => {
+      const r = await d.regularizarApuracaoPendente(tx, { apuracaoId, usuarioId });
+
+      if (r.resultado === "REGULARIZADA") {
+        await d.registrarAuditoria(tx, {
           entidade: "ApuracaoFinanceira",
-          entidadeId: data.apuracaoId,
+          entidadeId: apuracaoId,
           acao: "REGULARIZACAO",
-          usuarioId: usuario.id,
+          usuarioId,
           depois: { novaApuracaoId: r.apuracao.id, status: r.apuracao.status },
         });
       }
 
       return r;
     });
-
-    if (!("apuracao" in resultado)) {
-      return { sucesso: false as const, mensagem: resultado.mensagem };
+  } catch (error) {
+    if (erroDeConcorrencia(error)) {
+      return {
+        resultado: "NAO_PENDENTE" as const,
+        sucesso: false as const,
+        mensagem: "Esta pendência foi processada por outra operação ao mesmo tempo.",
+      };
     }
 
-    return resultado.sucesso
-      ? { sucesso: true as const, mensagem: "Pendência regularizada com as regras vigentes." }
-      : {
-          sucesso: false as const,
-          mensagem: `Ainda pendente: ${resultado.mensagem} Configure as regras e tente novamente.`,
-        };
+    throw error;
+  }
+}
+
+export const adminRegularizarApuracao = createServerFn({ method: "POST" })
+  .validator(z.object({ apuracaoId: z.string().trim().min(1).max(60) }))
+  .handler(async ({ data }) => {
+    const d = await deps();
+    const usuario = await d.exigirDono();
+
+    const resultado = await regularizarUma(d, data.apuracaoId, usuario.id);
+
+    if (resultado.resultado === "REGULARIZADA") {
+      return { sucesso: true as const, situacao: "REGULARIZADA" as const, mensagem: "Pendência regularizada com as regras vigentes hoje." };
+    }
+
+    if (resultado.resultado === "AINDA_PENDENTE") {
+      return {
+        sucesso: false as const,
+        situacao: "AINDA_PENDENTE" as const,
+        mensagem: `Continua pendente, nada foi alterado: ${resultado.mensagem}`,
+        motivos: agruparMotivos(resultado.pendencias),
+      };
+    }
+
+    return { sucesso: false as const, situacao: "NAO_PENDENTE" as const, mensagem: resultado.mensagem };
   });
 
-export const adminRegularizarTodasPendencias = createServerFn({ method: "POST" }).handler(async () => {
-  const { prisma, exigirDono, regularizarApuracaoPendente, registrarAuditoria } = await deps();
-  const usuario = await exigirDono();
+const filtrosPendenciaSchema = z.object({
+  dataInicial: z.string().trim(),
+  dataFinal: z.string().trim(),
+  profissionalId: z.string().trim().max(60).optional().or(z.literal("")),
+  tipoItem: tipoItemSchema.optional().or(z.literal("")),
+  servicoId: z.string().trim().max(60).optional().or(z.literal("")),
+  produtoId: z.string().trim().max(60).optional().or(z.literal("")),
+});
 
-  const pendentes = await prisma.apuracaoFinanceira.findMany({
-    where: { status: "PENDENTE_CONFIGURACAO", chaveAtiva: { not: null } },
-    select: { id: true },
-    take: 500,
-  });
-
-  let regularizadas = 0;
-
-  for (const pendente of pendentes) {
-    const r = await prisma.$transaction(async (tx) => {
-      const resultado = await regularizarApuracaoPendente(tx, { apuracaoId: pendente.id, usuarioId: usuario.id });
-
-      if ("apuracao" in resultado && resultado.apuracao) {
-        await registrarAuditoria(tx, {
-          entidade: "ApuracaoFinanceira",
-          entidadeId: pendente.id,
-          acao: "REGULARIZACAO",
-          usuarioId: usuario.id,
-          depois: { novaApuracaoId: resultado.apuracao.id, status: resultado.apuracao.status },
-        });
+const escopoRegularizacaoSchema = z
+  .object({
+    escopo: z.enum(["GLOBAL", "FILTRADO"]),
+    filtros: filtrosPendenciaSchema.optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.escopo === "FILTRADO") {
+      if (!v.filtros) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Informe os filtros." });
+        return;
       }
 
-      return resultado;
-    });
-
-    if (r.sucesso) {
-      regularizadas += 1;
+      validarPeriodo(v.filtros, ctx);
     }
+  });
+
+type EscopoRegularizacao = z.infer<typeof escopoRegularizacaoSchema>;
+
+/** Pendências ativas no escopo (global ou somente as transações filtradas). */
+function filtroPendencias(escopo: EscopoRegularizacao) {
+  const base = { status: "PENDENTE_CONFIGURACAO" as const, chaveAtiva: { not: null } };
+
+  if (escopo.escopo === "GLOBAL" || !escopo.filtros) {
+    return base;
   }
 
-  const restantes = pendentes.length - regularizadas;
+  const f = escopo.filtros;
+  const { inicio, fimExclusivo } = obterLimitesConsultaUtc(f);
 
   return {
-    sucesso: true as const,
-    mensagem:
-      restantes > 0
-        ? `${regularizadas} regularizada(s). ${restantes} continuam pendentes por falta de regra.`
-        : `${regularizadas} pendência(s) regularizada(s).`,
+    ...base,
+    dataCompetencia: { gte: inicio, lt: fimExclusivo },
+    ...(f.profissionalId ? { profissionalId: f.profissionalId } : {}),
+    ...(f.tipoItem ? { tipoItem: f.tipoItem } : {}),
+    ...(f.servicoId ? { servicoId: f.servicoId } : {}),
+    ...(f.produtoId ? { produtoId: f.produtoId } : {}),
+  };
+}
+
+/** Quantidades exibidas antes da confirmação (global e do filtro atual). */
+export const adminContarPendencias = createServerFn({ method: "GET" })
+  .validator(z.object({ filtros: filtrosPendenciaSchema.optional() }))
+  .handler(async ({ data }) => {
+    const { prisma, exigirDono } = await deps();
+    await exigirDono();
+
+    const global = await prisma.apuracaoFinanceira.count({ where: filtroPendencias({ escopo: "GLOBAL" }) });
+    const filtradas =
+      data.filtros && validarPeriodoFinanceiro(data.filtros.dataInicial, data.filtros.dataFinal).valido
+        ? await prisma.apuracaoFinanceira.count({
+            where: filtroPendencias({ escopo: "FILTRADO", filtros: data.filtros }),
+          })
+        : null;
+
+    return { global, filtradas };
+  });
+
+/** Tamanho de cada consulta e tempo máximo de uma chamada (limite do ambiente). */
+const TAMANHO_LOTE = 50;
+const ORCAMENTO_TEMPO_MS = 15_000;
+
+/**
+ * Regulariza pendências em lotes determinísticos (ordem por id, cursor).
+ *
+ * - Cada chamada processa até ORCAMENTO_TEMPO_MS e devolve `proximoCursor`;
+ *   o cliente chama de novo até `concluido`. Pendências permanentes ficam
+ *   para trás do cursor e não são repetidas na mesma execução.
+ * - Cada item roda em transação própria: uma falha técnica não desfaz os
+ *   demais nem interrompe o lote; é contada e informada.
+ * - Repetição/concorrência: item já regularizado volta como "já processado"
+ *   (sem nova versão), graças ao encerramento condicional da apuração.
+ * - Usa as regras vigentes na data da regularização.
+ */
+export const adminRegularizarPendenciasLote = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      escopo: z.enum(["GLOBAL", "FILTRADO"]),
+      filtros: filtrosPendenciaSchema.optional(),
+      cursor: z.string().trim().max(60).optional().nullable(),
+      confirmado: z.literal(true),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const d = await deps();
+    const usuario = await d.exigirDono();
+    const escopo = escopoRegularizacaoSchema.parse({ escopo: data.escopo, filtros: data.filtros });
+    const where = filtroPendencias(escopo);
+    const inicioExecucao = Date.now();
+
+    const totais = { processadas: 0, regularizadas: 0, aindaPendentes: 0, jaProcessadas: 0, falhas: 0 };
+    const motivos: { codigo: CodigoPendencia; mensagem: string }[] = [];
+    const falhas: { apuracaoId: string; mensagem: string }[] = [];
+    let cursor = data.cursor ?? null;
+    let esgotou = false;
+
+    while (Date.now() - inicioExecucao < ORCAMENTO_TEMPO_MS) {
+      const lote = await d.prisma.apuracaoFinanceira.findMany({
+        where: { ...where, ...(cursor ? { id: { gt: cursor } } : {}) },
+        orderBy: { id: "asc" },
+        take: TAMANHO_LOTE,
+        select: { id: true },
+      });
+
+      if (lote.length === 0) {
+        esgotou = true;
+        break;
+      }
+
+      for (const pendente of lote) {
+        if (Date.now() - inicioExecucao >= ORCAMENTO_TEMPO_MS) {
+          break;
+        }
+
+        totais.processadas += 1;
+
+        try {
+          const r = await regularizarUma(d, pendente.id, usuario.id);
+
+          if (r.resultado === "REGULARIZADA") totais.regularizadas += 1;
+          else if (r.resultado === "AINDA_PENDENTE") {
+            totais.aindaPendentes += 1;
+            motivos.push(...r.pendencias);
+          } else totais.jaProcessadas += 1;
+        } catch (error) {
+          console.error("[Regularização em lote] falha técnica", pendente.id, error);
+          totais.falhas += 1;
+          falhas.push({
+            apuracaoId: pendente.id,
+            mensagem: error instanceof Error ? error.message : "Erro desconhecido.",
+          });
+        }
+
+        cursor = pendente.id;
+      }
+
+      if (lote.length < TAMANHO_LOTE && cursor === lote[lote.length - 1].id) {
+        esgotou = true;
+        break;
+      }
+    }
+
+    const restantes = esgotou
+      ? 0
+      : await d.prisma.apuracaoFinanceira.count({ where: { ...where, ...(cursor ? { id: { gt: cursor } } : {}) } });
+
+    return {
+      ...totais,
+      motivos: agruparMotivos(motivos),
+      falhasDetalhe: falhas.slice(0, 20),
+      proximoCursor: restantes > 0 ? cursor : null,
+      restantes,
+      concluido: restantes === 0,
+    };
+  });
+
+// ---------------------------------------------------------------------------
+// Diagnóstico administrativo
+// ---------------------------------------------------------------------------
+
+export const adminDiagnosticoComissoes = createServerFn({ method: "GET" }).handler(async () => {
+  const { prisma, exigirDono } = await deps();
+  await exigirDono();
+
+  const [profissionais, regrasComissao, distribuicoes, beneficiariosAtivos, pendentes, semApuracao] =
+    await Promise.all([
+      prisma.profissional.findMany({ select: { id: true, nome: true, ativo: true } }),
+      prisma.regraComissao.findMany({
+        where: { chaveAtiva: { not: null } },
+        select: { id: true, profissionalId: true, tipoItem: true, servicoId: true, produtoId: true, percentualBps: true },
+      }),
+      prisma.regraDistribuicao.findMany({
+        where: { chaveAtiva: { not: null } },
+        select: {
+          tipoItem: true,
+          beneficiarioRestante: { select: { id: true, nome: true, ativo: true } },
+          parcelas: { select: { percentualBps: true, beneficiario: { select: { id: true, nome: true } } } },
+        },
+      }),
+      prisma.beneficiarioFinanceiro.count({ where: { ativo: true } }),
+      prisma.apuracaoFinanceira.findMany({
+        where: { status: "PENDENTE_CONFIGURACAO", chaveAtiva: { not: null } },
+        orderBy: { id: "asc" },
+        take: 5000,
+        select: {
+          id: true,
+          tipoItem: true,
+          servicoId: true,
+          produtoId: true,
+          baseCalculoCentavos: true,
+          profissional: { select: { id: true, nome: true } },
+        },
+      }),
+      prisma.agendamento.count({ where: { status: "CONCLUIDO", apuracoes: { none: {} } } }),
+    ]);
+
+  const comissoesPorProfissional = new Map<string, typeof regrasComissao>();
+
+  for (const regra of regrasComissao) {
+    const lista = comissoesPorProfissional.get(regra.profissionalId) ?? [];
+    lista.push(regra);
+    comissoesPorProfissional.set(regra.profissionalId, lista);
+  }
+
+  const regras = {
+    comissoesPorProfissional,
+    distribuicao: Object.fromEntries(
+      distribuicoes.map((d) => [
+        d.tipoItem,
+        {
+          parcelas: d.parcelas.map((p) => ({
+            beneficiarioId: p.beneficiario.id,
+            nome: p.beneficiario.nome,
+            percentualBps: p.percentualBps,
+          })),
+          restante: d.beneficiarioRestante.ativo
+            ? { beneficiarioId: d.beneficiarioRestante.id, nome: d.beneficiarioRestante.nome }
+            : null,
+        },
+      ]),
+    ),
+  };
+
+  return {
+    geral: diagnosticarConfiguracaoGeral({ profissionais, regras, beneficiariosAtivos }),
+    pendencias: diagnosticarPendencias(pendentes, regras),
+    pendenciasAvaliadasLimite: pendentes.length === 5000,
+    atendimentosSemApuracao: semApuracao,
   };
 });
+
+// ---------------------------------------------------------------------------
+// Histórico (auditoria) com filtros e paginação
+// ---------------------------------------------------------------------------
+
+export const adminListarAuditoriaFinanceira = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      entidade: z.enum(["", ...ENTIDADES_AUDITADAS] as [string, ...string[]]).optional(),
+      acao: z.string().trim().max(60).optional().or(z.literal("")),
+      pagina: z.number().int().min(1).max(10_000).default(1),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { prisma, exigirDono } = await deps();
+    await exigirDono();
+
+    const porPagina = 25;
+    const where = {
+      entidade: data.entidade ? data.entidade : { in: ENTIDADES_AUDITADAS },
+      ...(data.acao ? { acao: data.acao } : {}),
+    };
+
+    const [registros, total, porAcao] = await Promise.all([
+      prisma.registroAuditoria.findMany({
+        where,
+        orderBy: [{ criadoEm: "desc" }, { id: "desc" }],
+        skip: (data.pagina - 1) * porPagina,
+        take: porPagina,
+        select: {
+          id: true,
+          entidade: true,
+          entidadeId: true,
+          acao: true,
+          antes: true,
+          depois: true,
+          observacao: true,
+          criadoEm: true,
+          usuarioId: true,
+        },
+      }),
+      prisma.registroAuditoria.count({ where }),
+      prisma.registroAuditoria.groupBy({
+        by: ["entidade", "acao"],
+        where: { entidade: { in: ENTIDADES_AUDITADAS } },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const ids = [...new Set(registros.map((r) => r.usuarioId).filter(Boolean))] as string[];
+    const usuarios = ids.length
+      ? await prisma.usuario.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true } })
+      : [];
+    const nomes = new Map(usuarios.map((u) => [u.id, u.nome]));
+
+    return {
+      registros: registros.map((r) => ({
+        ...r,
+        usuarioNome: r.usuarioId ? (nomes.get(r.usuarioId) ?? "—") : "Sistema",
+      })),
+      total,
+      pagina: data.pagina,
+      totalPaginas: Math.max(1, Math.ceil(total / porPagina)),
+      eventos: porAcao
+        .map((g) => ({ entidade: g.entidade, acao: g.acao, quantidade: g._count._all }))
+        .sort((a, b) => b.quantidade - a.quantidade),
+    };
+  });
 
 // ---------------------------------------------------------------------------
 // Repasses

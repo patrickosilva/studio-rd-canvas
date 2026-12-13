@@ -113,6 +113,21 @@ export const adminListarFinanceiroPeriodo = createServerFn({
               precoCentavos: true,
             },
           },
+          // Serviços da visita: forma de pagamento própria dos extras (ex.:
+          // assinante que paga a sobrancelha em PIX) e descontos por serviço.
+          itens: {
+            where: { status: "ATIVO" },
+            select: {
+              servicoId: true,
+              nomeServico: true,
+              precoUnitarioCentavos: true,
+              quantidade: true,
+              valorFinalCentavos: true,
+              valorRecebidoCentavos: true,
+              cobertoAssinatura: true,
+              formaPagamento: true,
+            },
+          },
         },
       }),
 

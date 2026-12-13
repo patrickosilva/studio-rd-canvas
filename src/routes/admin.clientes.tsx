@@ -68,6 +68,7 @@ type ClienteResumo = {
       nome: string;
       precoCentavos: number;
     };
+    itens: { nomeServico: string }[];
   } | null;
   assinaturaAtiva: {
     id: string;
@@ -507,7 +508,9 @@ function AdminClientesPage() {
                       {cliente.ultimoAgendamento ? (
                         <div className="mt-2">
                           <p className="text-sm font-medium">
-                            {cliente.ultimoAgendamento.servico.nome}
+                            {cliente.ultimoAgendamento.itens.length > 1
+                              ? cliente.ultimoAgendamento.itens.map((item) => item.nomeServico).join(" + ")
+                              : cliente.ultimoAgendamento.servico.nome}
                           </p>
 
                           <p className="text-xs text-muted-foreground">

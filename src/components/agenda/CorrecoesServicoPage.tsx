@@ -33,6 +33,7 @@ import {
   operacionalCriarAtendimentoRetroativo,
   operacionalListarAtendimentosCorrigiveis,
 } from "@/lib/api/agendamento.functions";
+import { ServicosAtendimento } from "@/components/agenda/ServicosAtendimento";
 
 type AtendimentoAjustavel = {
   id: string;
@@ -59,7 +60,24 @@ type AtendimentoAjustavel = {
     duracaoMinutos: number;
     precoCentavos: number;
   };
+  /** Serviços ativos materializados (vazio = somente o serviço agendado). */
+  itens: Array<{
+    id: string;
+    origem: string;
+    nomeServico: string;
+    valorFinalCentavos: number;
+    cobertoAssinatura: boolean;
+    formaPagamento: FormaPagamento | null;
+    incluidoAposConclusao: boolean;
+  }>;
 };
+
+/** Valor dos serviços extras (o que um assinante paga à parte). */
+function extrasDoAtendimento(atendimento: AtendimentoAjustavel | null): number {
+  return (atendimento?.itens ?? [])
+    .filter((item) => item.origem === "EXTRA" && !item.cobertoAssinatura)
+    .reduce((soma, item) => soma + item.valorFinalCentavos, 0);
+}
 
 type Cliente = {
   id: string;
@@ -339,6 +357,11 @@ export function CorrecoesServicoPage() {
     useState<FormaPagamento>("PIX");
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [formaPagamentoExtras, setFormaPagamentoExtras] = useState<FormaPagamento>("PIX");
+  const [servicosAbertosId, setServicosAbertosId] = useState<string | null>(null);
+  // Assinatura cobre o serviço agendado; com extras, o valor deles é recebido.
+  const extrasEditado = modo === "editar" ? extrasDoAtendimento(atendimentoEditado) : 0;
+  const assinaturaComExtras = formaPagamento === "ASSINATURA" && extrasEditado > 0;
 
   async function carregarTudo() {
     setCarregando(true);
@@ -470,8 +493,15 @@ export function CorrecoesServicoPage() {
     setHoraInicio(formatarHoraInput(atendimento.inicio));
     setHoraFim(formatarHoraInput(atendimento.fim));
     setFormaPagamento(atendimento.formaPagamento ?? "PIX");
+    setFormaPagamentoExtras(
+      // Extras incluídos após a conclusão têm pagamento próprio e não entram
+      // na forma dos extras da visita (que é a única editável aqui).
+      atendimento.itens.find(
+        (item) => item.origem === "EXTRA" && !item.incluidoAposConclusao && item.formaPagamento,
+      )?.formaPagamento ?? "PIX",
+    );
     setValor(
-      atendimento.formaPagamento === "ASSINATURA"
+      atendimento.formaPagamento === "ASSINATURA" && extrasDoAtendimento(atendimento) === 0
         ? "0,00"
         : formatarValorInput(atendimento.valorPagoCentavos),
     );
@@ -532,7 +562,7 @@ export function CorrecoesServicoPage() {
     setErro("");
 
     if (novaForma === "ASSINATURA") {
-      setValor("0,00");
+      setValor(extrasEditado > 0 ? formatarValorInput(extrasEditado) : "0,00");
       return;
     }
 
@@ -609,7 +639,7 @@ export function CorrecoesServicoPage() {
     }
 
     const valorPagoCentavos =
-      formaPagamento === "ASSINATURA"
+      formaPagamento === "ASSINATURA" && !assinaturaComExtras
         ? 0
         : converterReaisParaCentavos(valor);
 
@@ -643,6 +673,10 @@ export function CorrecoesServicoPage() {
               data: {
                 ...payloadBase,
                 agendamentoId: atendimentoEditado?.id ?? "",
+                formaPagamentoExtras:
+                  assinaturaComExtras && formaPagamentoExtras !== "ASSINATURA" && formaPagamentoExtras !== "CORTESIA"
+                    ? formaPagamentoExtras
+                    : undefined,
               },
             });
 
@@ -820,7 +854,9 @@ export function CorrecoesServicoPage() {
                       <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
                         <Scissors className="h-4 w-4 shrink-0 text-gold" />
                         <span className="min-w-0 [overflow-wrap:anywhere]">
-                          {atendimento.servico.nome}
+                          {atendimento.itens.length > 1
+                            ? atendimento.itens.map((item) => item.nomeServico).join(" + ")
+                            : atendimento.servico.nome}
                         </span>
                       </div>
 
@@ -846,16 +882,36 @@ export function CorrecoesServicoPage() {
                     </div>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => abrirEdicao(atendimento)}
-                    className="h-11 w-full rounded-xl lg:w-auto"
-                  >
-                    <Pencil className="mr-2 h-4 w-4" />
-                    Editar atendimento
-                  </Button>
+                  <div className="flex flex-col gap-2 lg:w-auto">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => abrirEdicao(atendimento)}
+                      className="h-11 w-full rounded-xl lg:w-auto"
+                    >
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Editar atendimento
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-expanded={servicosAbertosId === atendimento.id}
+                      onClick={() =>
+                        setServicosAbertosId((atual) => (atual === atendimento.id ? null : atendimento.id))
+                      }
+                      className="h-11 w-full rounded-xl lg:w-auto"
+                    >
+                      <Scissors className="mr-2 h-4 w-4" />
+                      Serviços do atendimento
+                    </Button>
+                  </div>
                 </div>
+
+                {servicosAbertosId === atendimento.id && (
+                  <div className="mt-4">
+                    <ServicosAtendimento agendamentoId={atendimento.id} onAlterado={() => void carregarTudo()} />
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -1207,7 +1263,7 @@ export function CorrecoesServicoPage() {
                       setValor(event.target.value);
                       setErro("");
                     }}
-                    disabled={formaPagamento === "ASSINATURA"}
+                    disabled={formaPagamento === "ASSINATURA" && !assinaturaComExtras}
                     inputMode="decimal"
                     placeholder="0,00"
                     className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm outline-none transition focus:border-gold disabled:cursor-not-allowed disabled:opacity-60"
@@ -1222,9 +1278,31 @@ export function CorrecoesServicoPage() {
                   </p>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     O sistema procurará um ciclo de assinatura do cliente
-                    válido na data informada e descontará 1 corte. O valor do
-                    atendimento fica em R$ 0,00.
+                    válido na data informada e descontará 1 corte.
+                    {assinaturaComExtras
+                      ? " A assinatura cobre o serviço agendado; informe acima o valor recebido pelos serviços extras (" + formatarMoeda(extrasEditado) + " no catálogo)."
+                      : " O valor do atendimento fica em R$ 0,00."}
                   </p>
+                  {assinaturaComExtras && (
+                    <label className="mt-3 block space-y-2">
+                      <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                        Pagamento dos extras
+                      </span>
+                      <select
+                        value={formaPagamentoExtras}
+                        onChange={(event) => setFormaPagamentoExtras(event.target.value as FormaPagamento)}
+                        className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus:border-gold"
+                      >
+                        {formasPagamento
+                          .filter((forma) => forma.value !== "ASSINATURA" && forma.value !== "CORTESIA")
+                          .map((forma) => (
+                            <option key={forma.value} value={forma.value}>
+                              {forma.label}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               )}
             </div>

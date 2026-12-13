@@ -124,6 +124,7 @@ model Servico {
   agendamentos          Agendamento[]
   cupons                CupomServico[]
   regrasComissao        RegraComissao[]
+  itensAtendimento      ItemAtendimento[]
 
   @@index([ativo])
 }
@@ -150,6 +151,7 @@ model Profissional {
 
   regrasComissao    RegraComissao[]
   itensVendidos     ItemVendaProduto[]
+  itensAtendimento  ItemAtendimento[]
   apuracoes         ApuracaoFinanceira[]
   lancamentos       LancamentoDistribuicao[]
   pagamentosRepasse PagamentoRepasse[]
@@ -280,6 +282,9 @@ model Agendamento {
   servico      Servico              @relation(fields: [servicoId], references: [id], onDelete: Restrict)
   usoCupom     UsoCupom?
   apuracoes    ApuracaoFinanceira[]
+  // Serviços realizados na visita. Vazio em registros antigos: o serviço
+  // principal (servicoId) é o item implícito. Ver ItemAtendimento.
+  itens        ItemAtendimento[]
 
   precoOriginalCentavos Int?
   descontoCupomCentavos Int?
@@ -316,6 +321,99 @@ model Agendamento {
   @@index([status, reminderSentAt, inicio])
   @@index([cupomCodigo])
   @@index([identificacaoPendente, inicio])
+}
+
+enum OrigemItemAtendimento {
+  // Serviço agendado (o mesmo de Agendamento.servicoId).
+  AGENDADO
+  // Serviço incluído durante ou após o atendimento.
+  EXTRA
+}
+
+enum StatusItemAtendimento {
+  ATIVO
+  // Exclusão lógica: o registro permanece para rastreabilidade.
+  REMOVIDO
+}
+
+// Como o valor de um extra removido após a conclusão foi tratado.
+enum TratamentoRemocaoItem {
+  // Remoção antes da conclusão: nada foi cobrado.
+  SEM_VALOR
+  // O valor foi devolvido ao cliente (confirmado pelo administrador).
+  DEVOLVIDO_AO_CLIENTE
+  // Ajuste contábil: o valor registrado não chegou a ser recebido.
+  NAO_RECEBIDO
+}
+
+// Serviço realizado em uma visita (Agendamento). A visita continua sendo o
+// Agendamento; cada item guarda o snapshot de preço, duração e custo do
+// catálogo no momento da inclusão e a parte do valor recebido alocada a ele.
+//
+// Retrocompatibilidade: atendimentos sem itens têm o serviço principal
+// implícito (Agendamento.servicoId e valores do agendamento). O item
+// AGENDADO só é materializado quando o primeiro extra é incluído.
+// Invariante (quando há itens): soma de valorRecebidoCentavos dos itens
+// ATIVOS = Agendamento.valorPagoCentavos.
+model ItemAtendimento {
+  id             String                @id @default(cuid())
+  agendamentoId  String
+  servicoId      String
+  // Mesmo profissional do atendimento (sem divisão entre barbeiros).
+  profissionalId String
+  origem         OrigemItemAtendimento
+  status         StatusItemAtendimento @default(ATIVO)
+
+  // Snapshot do catálogo na inclusão: alterações posteriores não mudam o histórico.
+  nomeServico           String
+  precoUnitarioCentavos Int
+  duracaoMinutos        Int
+  custoVariavelCentavos Int?
+  quantidade            Int    @default(1)
+  // Desconto comercial do item (cupom do principal ou rateio do recebido).
+  descontoCentavos      Int    @default(0)
+  // Valor previsto do item = preço × quantidade − desconto.
+  valorFinalCentavos    Int
+
+  // Parte do valor recebido alocada a este item. Nulo até o pagamento.
+  valorRecebidoCentavos Int?
+  // Item coberto pelo benefício da assinatura (somente o serviço principal).
+  cobertoAssinatura     Boolean         @default(false)
+  // Forma de pagamento do item (ex.: extras pagos de um assinante, pagamento
+  // complementar após a conclusão). Nulo = a do agendamento.
+  formaPagamento        FormaPagamento?
+  pagoEm                DateTime?
+
+  // Minutos acrescentados à reserva por este item (0 = não estendeu a agenda).
+  minutosAgendaAdicionados Int @default(0)
+
+  incluidoPorUsuarioId  String?
+  incluidoEm            DateTime @default(now())
+  incluidoAposConclusao Boolean  @default(false)
+  motivoInclusao        String?
+
+  removidoPorUsuarioId String?
+  removidoEm           DateTime?
+  motivoRemocao        String?
+  tratamentoRemocao    TratamentoRemocaoItem?
+
+  // Evita inclusão duplicada (clique repetido, reenvio).
+  chaveIdempotencia String? @unique
+  // Preenchida (= agendamentoId) somente no item AGENDADO: garante um único
+  // serviço principal materializado por atendimento.
+  chavePrincipal    String? @unique
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  agendamento  Agendamento          @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+  servico      Servico              @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+  profissional Profissional         @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  apuracoes    ApuracaoFinanceira[]
+
+  @@index([agendamentoId, status])
+  @@index([servicoId])
+  @@index([profissionalId])
 }
 
 model BloqueioAgenda {
@@ -992,6 +1090,9 @@ model ApuracaoFinanceira {
   id             String             @id @default(cuid())
   origem         OrigemApuracao
   agendamentoId  String?
+  // Preenchido nas apurações de serviços extras (chave ATENDIMENTO_EXTRA:{id}).
+  // Nulo no serviço principal (chave ATENDIMENTO:{agendamentoId}).
+  itemAtendimentoId String?
   itemVendaId    String?
   tipoItem       TipoItemFinanceiro
   servicoId      String?
@@ -1034,6 +1135,7 @@ model ApuracaoFinanceira {
   criadoPorUsuarioId String?
 
   agendamento  Agendamento?             @relation(fields: [agendamentoId], references: [id], onDelete: Restrict)
+  itemAtendimento ItemAtendimento?      @relation(fields: [itemAtendimentoId], references: [id], onDelete: Restrict)
   itemVenda    ItemVendaProduto?        @relation(fields: [itemVendaId], references: [id], onDelete: Restrict)
   profissional Profissional             @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
   cliente      Usuario?                 @relation(fields: [clienteId], references: [id], onDelete: Restrict)
@@ -1044,7 +1146,9 @@ model ApuracaoFinanceira {
   @@index([profissionalId, dataCompetencia])
   @@index([clienteId])
   @@index([agendamentoId])
+  @@index([itemAtendimentoId])
   @@index([itemVendaId])
+  @@index([status, id])
 }
 
 enum PapelLancamento {

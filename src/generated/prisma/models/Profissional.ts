@@ -227,6 +227,7 @@ export type ProfissionalWhereInput = {
   bloqueios?: Prisma.BloqueioAgendaListRelationFilter
   regrasComissao?: Prisma.RegraComissaoListRelationFilter
   itensVendidos?: Prisma.ItemVendaProdutoListRelationFilter
+  itensAtendimento?: Prisma.ItemAtendimentoListRelationFilter
   apuracoes?: Prisma.ApuracaoFinanceiraListRelationFilter
   lancamentos?: Prisma.LancamentoDistribuicaoListRelationFilter
   pagamentosRepasse?: Prisma.PagamentoRepasseListRelationFilter
@@ -248,6 +249,7 @@ export type ProfissionalOrderByWithRelationInput = {
   bloqueios?: Prisma.BloqueioAgendaOrderByRelationAggregateInput
   regrasComissao?: Prisma.RegraComissaoOrderByRelationAggregateInput
   itensVendidos?: Prisma.ItemVendaProdutoOrderByRelationAggregateInput
+  itensAtendimento?: Prisma.ItemAtendimentoOrderByRelationAggregateInput
   apuracoes?: Prisma.ApuracaoFinanceiraOrderByRelationAggregateInput
   lancamentos?: Prisma.LancamentoDistribuicaoOrderByRelationAggregateInput
   pagamentosRepasse?: Prisma.PagamentoRepasseOrderByRelationAggregateInput
@@ -272,6 +274,7 @@ export type ProfissionalWhereUniqueInput = Prisma.AtLeast<{
   bloqueios?: Prisma.BloqueioAgendaListRelationFilter
   regrasComissao?: Prisma.RegraComissaoListRelationFilter
   itensVendidos?: Prisma.ItemVendaProdutoListRelationFilter
+  itensAtendimento?: Prisma.ItemAtendimentoListRelationFilter
   apuracoes?: Prisma.ApuracaoFinanceiraListRelationFilter
   lancamentos?: Prisma.LancamentoDistribuicaoListRelationFilter
   pagamentosRepasse?: Prisma.PagamentoRepasseListRelationFilter
@@ -324,6 +327,7 @@ export type ProfissionalCreateInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -344,6 +348,7 @@ export type ProfissionalUncheckedCreateInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -364,6 +369,7 @@ export type ProfissionalUpdateInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -384,6 +390,7 @@ export type ProfissionalUncheckedUpdateInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -522,6 +529,20 @@ export type ProfissionalUpdateOneRequiredWithoutAgendamentosNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProfissionalUpdateToOneWithWhereWithoutAgendamentosInput, Prisma.ProfissionalUpdateWithoutAgendamentosInput>, Prisma.ProfissionalUncheckedUpdateWithoutAgendamentosInput>
 }
 
+export type ProfissionalCreateNestedOneWithoutItensAtendimentoInput = {
+  create?: Prisma.XOR<Prisma.ProfissionalCreateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedCreateWithoutItensAtendimentoInput>
+  connectOrCreate?: Prisma.ProfissionalCreateOrConnectWithoutItensAtendimentoInput
+  connect?: Prisma.ProfissionalWhereUniqueInput
+}
+
+export type ProfissionalUpdateOneRequiredWithoutItensAtendimentoNestedInput = {
+  create?: Prisma.XOR<Prisma.ProfissionalCreateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedCreateWithoutItensAtendimentoInput>
+  connectOrCreate?: Prisma.ProfissionalCreateOrConnectWithoutItensAtendimentoInput
+  upsert?: Prisma.ProfissionalUpsertWithoutItensAtendimentoInput
+  connect?: Prisma.ProfissionalWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProfissionalUpdateToOneWithWhereWithoutItensAtendimentoInput, Prisma.ProfissionalUpdateWithoutItensAtendimentoInput>, Prisma.ProfissionalUncheckedUpdateWithoutItensAtendimentoInput>
+}
+
 export type ProfissionalCreateNestedOneWithoutBloqueiosInput = {
   create?: Prisma.XOR<Prisma.ProfissionalCreateWithoutBloqueiosInput, Prisma.ProfissionalUncheckedCreateWithoutBloqueiosInput>
   connectOrCreate?: Prisma.ProfissionalCreateOrConnectWithoutBloqueiosInput
@@ -626,6 +647,7 @@ export type ProfissionalCreateWithoutUsuarioInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -645,6 +667,7 @@ export type ProfissionalUncheckedCreateWithoutUsuarioInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -680,6 +703,7 @@ export type ProfissionalUpdateWithoutUsuarioInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -699,6 +723,7 @@ export type ProfissionalUncheckedUpdateWithoutUsuarioInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -718,6 +743,7 @@ export type ProfissionalCreateWithoutAgendamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -737,6 +763,7 @@ export type ProfissionalUncheckedCreateWithoutAgendamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -772,6 +799,7 @@ export type ProfissionalUpdateWithoutAgendamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -788,6 +816,103 @@ export type ProfissionalUncheckedUpdateWithoutAgendamentosInput = {
   agendamentoPublico?: Prisma.BoolFieldUpdateOperationsInput | boolean
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
+  lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
+  pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
+}
+
+export type ProfissionalCreateWithoutItensAtendimentoInput = {
+  id?: string
+  nome: string
+  telefone?: string | null
+  descricao?: string | null
+  fotoUrl?: string | null
+  ativo?: boolean
+  agendamentoPublico?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  usuario?: Prisma.UsuarioCreateNestedOneWithoutProfissionalInput
+  agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutProfissionalInput
+  bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
+  regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
+  itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
+  lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
+  pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
+}
+
+export type ProfissionalUncheckedCreateWithoutItensAtendimentoInput = {
+  id?: string
+  usuarioId?: string | null
+  nome: string
+  telefone?: string | null
+  descricao?: string | null
+  fotoUrl?: string | null
+  ativo?: boolean
+  agendamentoPublico?: boolean
+  criadoEm?: Date | string
+  atualizadoEm?: Date | string
+  agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutProfissionalInput
+  bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
+  regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
+  lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
+  pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
+}
+
+export type ProfissionalCreateOrConnectWithoutItensAtendimentoInput = {
+  where: Prisma.ProfissionalWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProfissionalCreateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedCreateWithoutItensAtendimentoInput>
+}
+
+export type ProfissionalUpsertWithoutItensAtendimentoInput = {
+  update: Prisma.XOR<Prisma.ProfissionalUpdateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedUpdateWithoutItensAtendimentoInput>
+  create: Prisma.XOR<Prisma.ProfissionalCreateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedCreateWithoutItensAtendimentoInput>
+  where?: Prisma.ProfissionalWhereInput
+}
+
+export type ProfissionalUpdateToOneWithWhereWithoutItensAtendimentoInput = {
+  where?: Prisma.ProfissionalWhereInput
+  data: Prisma.XOR<Prisma.ProfissionalUpdateWithoutItensAtendimentoInput, Prisma.ProfissionalUncheckedUpdateWithoutItensAtendimentoInput>
+}
+
+export type ProfissionalUpdateWithoutItensAtendimentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fotoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  agendamentoPublico?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  usuario?: Prisma.UsuarioUpdateOneWithoutProfissionalNestedInput
+  agendamentos?: Prisma.AgendamentoUpdateManyWithoutProfissionalNestedInput
+  bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
+  regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
+  itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
+  lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
+  pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
+}
+
+export type ProfissionalUncheckedUpdateWithoutItensAtendimentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  usuarioId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nome?: Prisma.StringFieldUpdateOperationsInput | string
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  descricao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fotoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  agendamentoPublico?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  atualizadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutProfissionalNestedInput
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -810,6 +935,7 @@ export type ProfissionalCreateWithoutBloqueiosInput = {
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -829,6 +955,7 @@ export type ProfissionalUncheckedCreateWithoutBloqueiosInput = {
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -864,6 +991,7 @@ export type ProfissionalUpdateWithoutBloqueiosInput = {
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -883,6 +1011,7 @@ export type ProfissionalUncheckedUpdateWithoutBloqueiosInput = {
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -902,6 +1031,7 @@ export type ProfissionalCreateWithoutItensVendidosInput = {
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutProfissionalInput
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -921,6 +1051,7 @@ export type ProfissionalUncheckedCreateWithoutItensVendidosInput = {
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutProfissionalInput
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -956,6 +1087,7 @@ export type ProfissionalUpdateWithoutItensVendidosInput = {
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutProfissionalNestedInput
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -975,6 +1107,7 @@ export type ProfissionalUncheckedUpdateWithoutItensVendidosInput = {
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutProfissionalNestedInput
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -994,6 +1127,7 @@ export type ProfissionalCreateWithoutRegrasComissaoInput = {
   agendamentos?: Prisma.AgendamentoCreateNestedManyWithoutProfissionalInput
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
@@ -1013,6 +1147,7 @@ export type ProfissionalUncheckedCreateWithoutRegrasComissaoInput = {
   agendamentos?: Prisma.AgendamentoUncheckedCreateNestedManyWithoutProfissionalInput
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
@@ -1048,6 +1183,7 @@ export type ProfissionalUpdateWithoutRegrasComissaoInput = {
   agendamentos?: Prisma.AgendamentoUpdateManyWithoutProfissionalNestedInput
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
@@ -1067,6 +1203,7 @@ export type ProfissionalUncheckedUpdateWithoutRegrasComissaoInput = {
   agendamentos?: Prisma.AgendamentoUncheckedUpdateManyWithoutProfissionalNestedInput
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
@@ -1087,6 +1224,7 @@ export type ProfissionalCreateWithoutApuracoesInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
 }
@@ -1106,6 +1244,7 @@ export type ProfissionalUncheckedCreateWithoutApuracoesInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
 }
@@ -1141,6 +1280,7 @@ export type ProfissionalUpdateWithoutApuracoesInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
 }
@@ -1160,6 +1300,7 @@ export type ProfissionalUncheckedUpdateWithoutApuracoesInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
 }
@@ -1179,6 +1320,7 @@ export type ProfissionalCreateWithoutLancamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseCreateNestedManyWithoutProfissionalInput
 }
@@ -1198,6 +1340,7 @@ export type ProfissionalUncheckedCreateWithoutLancamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedCreateNestedManyWithoutProfissionalInput
 }
@@ -1233,6 +1376,7 @@ export type ProfissionalUpdateWithoutLancamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUpdateManyWithoutProfissionalNestedInput
 }
@@ -1252,6 +1396,7 @@ export type ProfissionalUncheckedUpdateWithoutLancamentosInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   pagamentosRepasse?: Prisma.PagamentoRepasseUncheckedUpdateManyWithoutProfissionalNestedInput
 }
@@ -1271,6 +1416,7 @@ export type ProfissionalCreateWithoutPagamentosRepasseInput = {
   bloqueios?: Prisma.BloqueioAgendaCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoCreateNestedManyWithoutProfissionalInput
 }
@@ -1290,6 +1436,7 @@ export type ProfissionalUncheckedCreateWithoutPagamentosRepasseInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedCreateNestedManyWithoutProfissionalInput
   regrasComissao?: Prisma.RegraComissaoUncheckedCreateNestedManyWithoutProfissionalInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedCreateNestedManyWithoutProfissionalInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedCreateNestedManyWithoutProfissionalInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedCreateNestedManyWithoutProfissionalInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedCreateNestedManyWithoutProfissionalInput
 }
@@ -1325,6 +1472,7 @@ export type ProfissionalUpdateWithoutPagamentosRepasseInput = {
   bloqueios?: Prisma.BloqueioAgendaUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUpdateManyWithoutProfissionalNestedInput
 }
@@ -1344,6 +1492,7 @@ export type ProfissionalUncheckedUpdateWithoutPagamentosRepasseInput = {
   bloqueios?: Prisma.BloqueioAgendaUncheckedUpdateManyWithoutProfissionalNestedInput
   regrasComissao?: Prisma.RegraComissaoUncheckedUpdateManyWithoutProfissionalNestedInput
   itensVendidos?: Prisma.ItemVendaProdutoUncheckedUpdateManyWithoutProfissionalNestedInput
+  itensAtendimento?: Prisma.ItemAtendimentoUncheckedUpdateManyWithoutProfissionalNestedInput
   apuracoes?: Prisma.ApuracaoFinanceiraUncheckedUpdateManyWithoutProfissionalNestedInput
   lancamentos?: Prisma.LancamentoDistribuicaoUncheckedUpdateManyWithoutProfissionalNestedInput
 }
@@ -1358,6 +1507,7 @@ export type ProfissionalCountOutputType = {
   bloqueios: number
   regrasComissao: number
   itensVendidos: number
+  itensAtendimento: number
   apuracoes: number
   lancamentos: number
   pagamentosRepasse: number
@@ -1368,6 +1518,7 @@ export type ProfissionalCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   bloqueios?: boolean | ProfissionalCountOutputTypeCountBloqueiosArgs
   regrasComissao?: boolean | ProfissionalCountOutputTypeCountRegrasComissaoArgs
   itensVendidos?: boolean | ProfissionalCountOutputTypeCountItensVendidosArgs
+  itensAtendimento?: boolean | ProfissionalCountOutputTypeCountItensAtendimentoArgs
   apuracoes?: boolean | ProfissionalCountOutputTypeCountApuracoesArgs
   lancamentos?: boolean | ProfissionalCountOutputTypeCountLancamentosArgs
   pagamentosRepasse?: boolean | ProfissionalCountOutputTypeCountPagamentosRepasseArgs
@@ -1414,6 +1565,13 @@ export type ProfissionalCountOutputTypeCountItensVendidosArgs<ExtArgs extends ru
 /**
  * ProfissionalCountOutputType without action
  */
+export type ProfissionalCountOutputTypeCountItensAtendimentoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ItemAtendimentoWhereInput
+}
+
+/**
+ * ProfissionalCountOutputType without action
+ */
 export type ProfissionalCountOutputTypeCountApuracoesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ApuracaoFinanceiraWhereInput
 }
@@ -1449,6 +1607,7 @@ export type ProfissionalSelect<ExtArgs extends runtime.Types.Extensions.Internal
   bloqueios?: boolean | Prisma.Profissional$bloqueiosArgs<ExtArgs>
   regrasComissao?: boolean | Prisma.Profissional$regrasComissaoArgs<ExtArgs>
   itensVendidos?: boolean | Prisma.Profissional$itensVendidosArgs<ExtArgs>
+  itensAtendimento?: boolean | Prisma.Profissional$itensAtendimentoArgs<ExtArgs>
   apuracoes?: boolean | Prisma.Profissional$apuracoesArgs<ExtArgs>
   lancamentos?: boolean | Prisma.Profissional$lancamentosArgs<ExtArgs>
   pagamentosRepasse?: boolean | Prisma.Profissional$pagamentosRepasseArgs<ExtArgs>
@@ -1503,6 +1662,7 @@ export type ProfissionalInclude<ExtArgs extends runtime.Types.Extensions.Interna
   bloqueios?: boolean | Prisma.Profissional$bloqueiosArgs<ExtArgs>
   regrasComissao?: boolean | Prisma.Profissional$regrasComissaoArgs<ExtArgs>
   itensVendidos?: boolean | Prisma.Profissional$itensVendidosArgs<ExtArgs>
+  itensAtendimento?: boolean | Prisma.Profissional$itensAtendimentoArgs<ExtArgs>
   apuracoes?: boolean | Prisma.Profissional$apuracoesArgs<ExtArgs>
   lancamentos?: boolean | Prisma.Profissional$lancamentosArgs<ExtArgs>
   pagamentosRepasse?: boolean | Prisma.Profissional$pagamentosRepasseArgs<ExtArgs>
@@ -1523,6 +1683,7 @@ export type $ProfissionalPayload<ExtArgs extends runtime.Types.Extensions.Intern
     bloqueios: Prisma.$BloqueioAgendaPayload<ExtArgs>[]
     regrasComissao: Prisma.$RegraComissaoPayload<ExtArgs>[]
     itensVendidos: Prisma.$ItemVendaProdutoPayload<ExtArgs>[]
+    itensAtendimento: Prisma.$ItemAtendimentoPayload<ExtArgs>[]
     apuracoes: Prisma.$ApuracaoFinanceiraPayload<ExtArgs>[]
     lancamentos: Prisma.$LancamentoDistribuicaoPayload<ExtArgs>[]
     pagamentosRepasse: Prisma.$PagamentoRepassePayload<ExtArgs>[]
@@ -1937,6 +2098,7 @@ export interface Prisma__ProfissionalClient<T, Null = never, ExtArgs extends run
   bloqueios<T extends Prisma.Profissional$bloqueiosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$bloqueiosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BloqueioAgendaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   regrasComissao<T extends Prisma.Profissional$regrasComissaoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$regrasComissaoArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RegraComissaoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   itensVendidos<T extends Prisma.Profissional$itensVendidosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$itensVendidosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ItemVendaProdutoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  itensAtendimento<T extends Prisma.Profissional$itensAtendimentoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$itensAtendimentoArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ItemAtendimentoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   apuracoes<T extends Prisma.Profissional$apuracoesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$apuracoesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApuracaoFinanceiraPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   lancamentos<T extends Prisma.Profissional$lancamentosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$lancamentosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LancamentoDistribuicaoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pagamentosRepasse<T extends Prisma.Profissional$pagamentosRepasseArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Profissional$pagamentosRepasseArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PagamentoRepassePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2492,6 +2654,30 @@ export type Profissional$itensVendidosArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.ItemVendaProdutoScalarFieldEnum | Prisma.ItemVendaProdutoScalarFieldEnum[]
+}
+
+/**
+ * Profissional.itensAtendimento
+ */
+export type Profissional$itensAtendimentoArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ItemAtendimento
+   */
+  select?: Prisma.ItemAtendimentoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ItemAtendimento
+   */
+  omit?: Prisma.ItemAtendimentoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ItemAtendimentoInclude<ExtArgs> | null
+  where?: Prisma.ItemAtendimentoWhereInput
+  orderBy?: Prisma.ItemAtendimentoOrderByWithRelationInput | Prisma.ItemAtendimentoOrderByWithRelationInput[]
+  cursor?: Prisma.ItemAtendimentoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ItemAtendimentoScalarFieldEnum | Prisma.ItemAtendimentoScalarFieldEnum[]
 }
 
 /**

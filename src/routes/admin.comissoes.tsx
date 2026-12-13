@@ -28,7 +28,9 @@ import {
   classeRotulo,
 } from "@/components/financeiro/ui";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PainelDiagnosticoComissoes } from "@/components/financeiro/RegularizacaoPendencias";
 import {
+  adminListarAuditoriaFinanceira,
   adminObterConfiguracaoFinanceira,
   adminSalvarBeneficiario,
   adminSalvarCustoVariavelServico,
@@ -50,7 +52,14 @@ import {
   textoParaCentavos,
 } from "@/lib/formatacao";
 
+const ABAS = ["comissoes", "distribuicao", "beneficiarios", "custos", "historico"] as const;
+type Aba = (typeof ABAS)[number];
+
 export const Route = createFileRoute("/admin/comissoes")({
+  // Aba aberta (atalhos do diagnóstico em Repasses apontam para a aba certa).
+  validateSearch: (search: Record<string, unknown>): { aba?: Aba } => ({
+    aba: ABAS.includes(search.aba as Aba) ? (search.aba as Aba) : undefined,
+  }),
   component: AdminComissoesPage,
 });
 
@@ -78,6 +87,8 @@ function AdminComissoesPage() {
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [feedback, setFeedback] = useState<Retorno | null>(null);
+  const { aba } = Route.useSearch();
+  const navigate = Route.useNavigate();
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -131,6 +142,10 @@ function AdminComissoesPage() {
         </div>
       )}
 
+      <div className="mb-6">
+        <PainelDiagnosticoComissoes atualizarEm={config} />
+      </div>
+
       {config && config.pendencias > 0 && (
         <div className="mb-6">
           <Aviso tipo="atencao">
@@ -153,7 +168,11 @@ function AdminComissoesPage() {
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando configurações...
         </div>
       ) : config ? (
-        <Tabs defaultValue="comissoes" className="min-w-0">
+        <Tabs
+          value={aba ?? "comissoes"}
+          onValueChange={(v) => void navigate({ search: { aba: v as Aba }, replace: true })}
+          className="min-w-0"
+        >
           <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
             <TabsTrigger value="comissoes">Comissões</TabsTrigger>
             <TabsTrigger value="distribuicao">Distribuição</TabsTrigger>
@@ -175,7 +194,7 @@ function AdminComissoesPage() {
             <SecaoCustos config={config} executar={executar} />
           </TabsContent>
           <TabsContent value="historico">
-            <SecaoHistorico config={config} />
+            <SecaoHistorico atendimentosSemApuracao={config.atendimentosSemApuracao} />
           </TabsContent>
         </Tabs>
       ) : null}
@@ -897,26 +916,110 @@ function resumirJson(valor: unknown): string {
     .join(" · ");
 }
 
-function SecaoHistorico({ config }: { config: Config }) {
+const ROTULO_ACAO: Record<string, string> = {
+  CRIACAO: "Criação",
+  ALTERACAO: "Alteração",
+  REMOCAO: "Remoção",
+  NOVA_VERSAO: "Nova versão",
+  REGULARIZACAO: "Regularização de pendência",
+  PAGAMENTO: "Pagamento",
+};
+
+type Auditoria = Awaited<ReturnType<typeof adminListarAuditoriaFinanceira>>;
+
+/**
+ * Histórico completo (nada é apagado), com filtro por tipo e evento e
+ * paginação. Regularizações e repasses aparecem separados das alterações de
+ * regras pelo filtro de evento.
+ */
+function SecaoHistorico({ atendimentosSemApuracao }: { atendimentosSemApuracao: number }) {
+  const listar = useServerFn(adminListarAuditoriaFinanceira);
+  const [entidade, setEntidade] = useState("");
+  const [acao, setAcao] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [dados, setDados] = useState<Auditoria | null>(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+    setErro("");
+    listar({ data: { entidade, acao, pagina } })
+      .then((d) => ativo && setDados(d))
+      .catch((e) => {
+        console.error(e);
+        if (ativo) setErro("Não foi possível carregar o histórico.");
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [listar, entidade, acao, pagina]);
+
+  const acoes = useMemo(
+    () => [...new Set((dados?.eventos ?? []).filter((e) => !entidade || e.entidade === entidade).map((e) => e.acao))],
+    [dados, entidade],
+  );
+
   return (
     <Painel
       titulo="Histórico de alterações"
       icone={History}
-      descricao={`Últimas ${config.auditoria.length} alterações de regras, beneficiários, custos e repasses. ${config.atendimentosSemApuracao} atendimento(s) concluído(s) antes desta versão permanecem sem comissão apurada (sem cálculo retroativo).`}
+      descricao={`Todas as alterações de regras, beneficiários, custos, regularizações e repasses, da mais recente para a mais antiga. ${atendimentosSemApuracao} atendimento(s) concluído(s) antes desta versão permanecem sem comissão apurada (sem cálculo retroativo).`}
       semPadding
     >
-      {config.auditoria.length === 0 ? (
-        <EstadoVazio icone={History} titulo="Nenhuma alteração registrada" />
+      <div className="grid gap-3 border-b border-border px-4 py-3 sm:grid-cols-3 sm:px-6">
+        <label className="min-w-0 space-y-1.5">
+          <span className={classeRotulo}>Tipo</span>
+          <select
+            value={entidade}
+            onChange={(e) => {
+              setEntidade(e.target.value);
+              setAcao("");
+              setPagina(1);
+            }}
+            className={classeCampo}
+          >
+            <option value="">Todos</option>
+            {Object.entries(ROTULO_ENTIDADE).map(([valor, rotulo]) => (
+              <option key={valor} value={valor}>{rotulo}</option>
+            ))}
+          </select>
+        </label>
+        <label className="min-w-0 space-y-1.5">
+          <span className={classeRotulo}>Evento</span>
+          <select
+            value={acao}
+            onChange={(e) => {
+              setAcao(e.target.value);
+              setPagina(1);
+            }}
+            className={classeCampo}
+          >
+            <option value="">Todos</option>
+            {acoes.map((a) => (
+              <option key={a} value={a}>{ROTULO_ACAO[a] ?? a}</option>
+            ))}
+          </select>
+        </label>
+        <p className="self-end text-xs text-muted-foreground">
+          {dados ? `${dados.total} registro(s) · página ${dados.pagina} de ${dados.totalPaginas}` : "Carregando..."}
+        </p>
+      </div>
+
+      {erro && <div className="p-4"><Aviso tipo="erro">{erro}</Aviso></div>}
+
+      {dados && dados.registros.length === 0 ? (
+        <EstadoVazio icone={History} titulo="Nenhum registro para estes filtros" />
       ) : (
         <ul className="divide-y divide-border">
-          {config.auditoria.map((a) => (
+          {(dados?.registros ?? []).map((a) => (
             <li key={a.id} className="px-4 py-3 text-sm sm:px-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Etiqueta tom="ouro">{ROTULO_ENTIDADE[a.entidade] ?? a.entidade}</Etiqueta>
                 <span className="text-xs text-muted-foreground">
-                  {a.acao} · {formatarDataHora(a.criadoEm)} · por {a.usuarioNome}
+                  {ROTULO_ACAO[a.acao] ?? a.acao} · {formatarDataHora(a.criadoEm)} · por {a.usuarioNome}
                 </span>
               </div>
+              {a.observacao && <p className="mt-1.5 text-xs [overflow-wrap:anywhere]">{a.observacao}</p>}
               <p className="mt-1.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 <span className="text-foreground">Antes:</span> {resumirJson(a.antes)}
               </p>
@@ -926,6 +1029,22 @@ function SecaoHistorico({ config }: { config: Config }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {dados && dados.totalPaginas > 1 && (
+        <div className="flex items-center justify-between border-t border-border px-4 py-3 sm:px-6">
+          <button type="button" className={classeBotaoSecundario} disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
+            Anterior
+          </button>
+          <button
+            type="button"
+            className={classeBotaoSecundario}
+            disabled={pagina >= dados.totalPaginas}
+            onClick={() => setPagina((p) => p + 1)}
+          >
+            Próxima
+          </button>
+        </div>
       )}
     </Painel>
   );

@@ -34,8 +34,13 @@ import {
   adminObterSaldosRepasse,
   adminRegistrarRepasse,
   adminRegularizarApuracao,
-  adminRegularizarTodasPendencias,
 } from "@/lib/api/comissoes.functions";
+import {
+  ListaMotivos,
+  PainelDiagnosticoComissoes,
+  RegularizacaoGlobal,
+} from "@/components/financeiro/RegularizacaoPendencias";
+import type { GrupoMotivo } from "@/lib/diagnostico-comissoes";
 import { formatarBps } from "@/lib/financeiro-calculo";
 import {
   ROTULO_FORMA_PAGAMENTO,
@@ -100,7 +105,7 @@ function AdminRepassesPage() {
   const obterSaldos = useServerFn(adminObterSaldosRepasse);
   const listarRepasses = useServerFn(adminListarRepasses);
   const regularizar = useServerFn(adminRegularizarApuracao);
-  const regularizarTodas = useServerFn(adminRegularizarTodasPendencias);
+  const [versaoDados, setVersaoDados] = useState(0);
 
   const [periodo, setPeriodo] = useState<PeriodoSelecionado>(() => periodoRapido("mesAtual"));
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
@@ -110,7 +115,7 @@ function AdminRepassesPage() {
   const [repasses, setRepasses] = useState<Repasses | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [feedback, setFeedback] = useState<{ sucesso: boolean; mensagem: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ sucesso: boolean; mensagem: string; motivos?: GrupoMotivo[] } | null>(null);
   const [processando, setProcessando] = useState(false);
   const requisicao = useRef(0);
 
@@ -135,6 +140,7 @@ function AdminRepassesPage() {
       setDados(a);
       setSaldos(s);
       setRepasses(r);
+      setVersaoDados((v) => v + 1);
     } catch (error) {
       console.error(error);
       if (id === requisicao.current) setErro("Não foi possível carregar as apurações.");
@@ -147,7 +153,7 @@ function AdminRepassesPage() {
     void carregar();
   }, [carregar]);
 
-  async function acao(fn: () => Promise<{ sucesso: boolean; mensagem: string }>) {
+  async function acao(fn: () => Promise<{ sucesso: boolean; mensagem: string; motivos?: GrupoMotivo[] }>) {
     setProcessando(true);
     setFeedback(null);
     try {
@@ -207,7 +213,14 @@ function AdminRepassesPage() {
       </FiltroPeriodo>
 
       {erro && <div className="mb-6"><Aviso tipo="erro">{erro}</Aviso></div>}
-      {feedback && <div className="mb-6"><Aviso tipo={feedback.sucesso ? "sucesso" : "erro"}>{feedback.mensagem}</Aviso></div>}
+      {feedback && (
+        <div className="mb-6">
+          <Aviso tipo={feedback.sucesso ? "sucesso" : feedback.motivos ? "atencao" : "erro"}>
+            {feedback.mensagem}
+            {feedback.motivos && <ListaMotivos motivos={feedback.motivos} />}
+          </Aviso>
+        </div>
+      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Indicador rotulo="Base de cálculo" icone={Receipt} valor={resumo ? formatarMoedaCentavos(resumo.valorEfetivoCentavos) : "…"}
@@ -218,30 +231,32 @@ function AdminRepassesPage() {
           descricao="Sem regra configurada: sem comissão definitiva." />
       </div>
 
-      {resumo && resumo.pendencias > 0 && (
-        <div className="mb-6">
-          <Aviso tipo="atencao">
-            <span className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Há transações pendentes de definição financeira. Configure as regras e regularize: o
-                cálculo usará as regras vigentes na data da regularização e ficará registrado.
-              </span>
-              <button
-                type="button"
-                disabled={processando}
-                onClick={() => {
-                  if (window.confirm("Regularizar todas as pendências com as regras vigentes agora?")) {
-                    void acao(() => regularizarTodas());
-                  }
-                }}
-                className={`${classeBotaoPrimario} shrink-0`}
-              >
-                Regularizar todas
-              </button>
+      <div className="mb-6">
+        <PainelDiagnosticoComissoes atualizarEm={versaoDados} />
+      </div>
+
+      <div className="mb-6">
+        <Aviso tipo="info">
+          <span className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Transações sem regra ficam pendentes de definição financeira. Configure as regras e regularize: o cálculo
+              usa as regras vigentes na data da regularização e fica registrado no histórico. A regularização global
+              considera todo o sistema, não apenas o período e os filtros desta tela.
             </span>
-          </Aviso>
-        </div>
-      )}
+            <RegularizacaoGlobal
+              filtros={{
+                dataInicial: periodo.dataInicial,
+                dataFinal: periodo.dataFinal,
+                profissionalId: filtros.profissionalId,
+                tipoItem: filtros.tipoItem,
+                servicoId: filtros.servicoId,
+                produtoId: filtros.produtoId,
+              }}
+              onConcluir={() => void carregar()}
+            />
+          </span>
+        </Aviso>
+      </div>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-2">
         <Painel titulo="Resumo por beneficiário" icone={BadgeDollarSign} semPadding

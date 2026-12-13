@@ -304,6 +304,57 @@ export type EnumOrigemAgendamentoNullableWithAggregatesFilter<$PrismaModel = nev
   _max?: Prisma.NestedEnumOrigemAgendamentoNullableFilter<$PrismaModel>
 }
 
+export type EnumOrigemItemAtendimentoFilter<$PrismaModel = never> = {
+  equals?: $Enums.OrigemItemAtendimento | Prisma.EnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel> | $Enums.OrigemItemAtendimento
+}
+
+export type EnumStatusItemAtendimentoFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatusItemAtendimento | Prisma.EnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel> | $Enums.StatusItemAtendimento
+}
+
+export type EnumTratamentoRemocaoItemNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.TratamentoRemocaoItem | Prisma.EnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  in?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel> | $Enums.TratamentoRemocaoItem | null
+}
+
+export type EnumOrigemItemAtendimentoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OrigemItemAtendimento | Prisma.EnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumOrigemItemAtendimentoWithAggregatesFilter<$PrismaModel> | $Enums.OrigemItemAtendimento
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel>
+}
+
+export type EnumStatusItemAtendimentoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatusItemAtendimento | Prisma.EnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatusItemAtendimentoWithAggregatesFilter<$PrismaModel> | $Enums.StatusItemAtendimento
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel>
+}
+
+export type EnumTratamentoRemocaoItemNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TratamentoRemocaoItem | Prisma.EnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  in?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumTratamentoRemocaoItemNullableWithAggregatesFilter<$PrismaModel> | $Enums.TratamentoRemocaoItem | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel>
+}
+
 export type EnumStatusSolicitacaoAssinaturaFilter<$PrismaModel = never> = {
   equals?: $Enums.StatusSolicitacaoAssinatura | Prisma.EnumStatusSolicitacaoAssinaturaFieldRefInput<$PrismaModel>
   in?: $Enums.StatusSolicitacaoAssinatura[] | Prisma.ListEnumStatusSolicitacaoAssinaturaFieldRefInput<$PrismaModel>
@@ -992,6 +1043,57 @@ export type NestedEnumOrigemAgendamentoNullableWithAggregatesFilter<$PrismaModel
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedEnumOrigemAgendamentoNullableFilter<$PrismaModel>
   _max?: Prisma.NestedEnumOrigemAgendamentoNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumOrigemItemAtendimentoFilter<$PrismaModel = never> = {
+  equals?: $Enums.OrigemItemAtendimento | Prisma.EnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel> | $Enums.OrigemItemAtendimento
+}
+
+export type NestedEnumStatusItemAtendimentoFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatusItemAtendimento | Prisma.EnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel> | $Enums.StatusItemAtendimento
+}
+
+export type NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.TratamentoRemocaoItem | Prisma.EnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  in?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel> | $Enums.TratamentoRemocaoItem | null
+}
+
+export type NestedEnumOrigemItemAtendimentoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OrigemItemAtendimento | Prisma.EnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.OrigemItemAtendimento[] | Prisma.ListEnumOrigemItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumOrigemItemAtendimentoWithAggregatesFilter<$PrismaModel> | $Enums.OrigemItemAtendimento
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOrigemItemAtendimentoFilter<$PrismaModel>
+}
+
+export type NestedEnumStatusItemAtendimentoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StatusItemAtendimento | Prisma.EnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  in?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StatusItemAtendimento[] | Prisma.ListEnumStatusItemAtendimentoFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStatusItemAtendimentoWithAggregatesFilter<$PrismaModel> | $Enums.StatusItemAtendimento
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStatusItemAtendimentoFilter<$PrismaModel>
+}
+
+export type NestedEnumTratamentoRemocaoItemNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TratamentoRemocaoItem | Prisma.EnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  in?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.TratamentoRemocaoItem[] | Prisma.ListEnumTratamentoRemocaoItemFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumTratamentoRemocaoItemNullableWithAggregatesFilter<$PrismaModel> | $Enums.TratamentoRemocaoItem | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTratamentoRemocaoItemNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumStatusSolicitacaoAssinaturaFilter<$PrismaModel = never> = {
