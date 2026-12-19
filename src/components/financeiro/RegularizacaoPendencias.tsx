@@ -30,25 +30,38 @@ import {
   type SituacaoRegularizacao,
   type TotaisLote,
 } from "@/lib/diagnostico-comissoes";
+import { formatarMoedaCentavos } from "@/lib/formatacao";
 
-/** Aba de /admin/comissoes onde cada problema é corrigido. */
+/** Onde cada problema é corrigido em /admin/comissoes. */
 const ABA_DESTINO: Record<
   DestinoCorrecao,
-  { aba: "comissoes" | "distribuicao" | "beneficiarios" | "custos"; rotulo: string }
+  { aba?: "comissoes" | "distribuicao" | "beneficiarios" | "custos"; configurar?: true; rotulo: string }
 > = {
-  COMISSOES: { aba: "comissoes", rotulo: "Abrir Comissões" },
+  COMISSOES: { aba: "comissoes", rotulo: "Definir comissão" },
   DISTRIBUICAO: { aba: "distribuicao", rotulo: "Abrir Distribuição" },
   BENEFICIARIOS: { aba: "beneficiarios", rotulo: "Abrir Beneficiários" },
   CUSTOS: { aba: "custos", rotulo: "Abrir Custos de serviços" },
+  ASSISTENTE: { configurar: true, rotulo: "Configurar agora" },
 };
 
-export function AtalhoCorrecao({ destino }: { destino: DestinoCorrecao }) {
+/** Atalho que abre a configuração certa (aba, profissional ou assistente). */
+export function AtalhoCorrecao({
+  destino,
+  profissionalId,
+}: {
+  destino: DestinoCorrecao;
+  profissionalId?: string;
+}) {
   const alvo = ABA_DESTINO[destino];
   return (
     <Link
       to="/admin/comissoes"
-      search={{ aba: alvo.aba }}
-      className="text-xs text-gold underline underline-offset-2"
+      search={{
+        ...(alvo.aba ? { aba: alvo.aba } : {}),
+        ...(alvo.configurar ? { configurar: true } : {}),
+        ...(profissionalId && destino === "COMISSOES" ? { profissional: profissionalId } : {}),
+      }}
+      className="text-xs font-medium text-gold underline underline-offset-2"
     >
       {alvo.rotulo}
     </Link>
@@ -68,13 +81,13 @@ export function ListaMotivos({ motivos }: { motivos: GrupoMotivo[] }) {
           <span className="flex flex-wrap items-center gap-2">
             <strong className="text-foreground">{m.titulo}</strong>
             <Etiqueta tom="ouro">{m.quantidade} transação(ões)</Etiqueta>
-            <AtalhoCorrecao destino={m.destino} />
+            <AtalhoCorrecao destino={m.destino} profissionalId={m.profissionalId} />
           </span>
           <span className="mt-1 block text-muted-foreground [overflow-wrap:anywhere]">
-            {m.mensagem}
+            {m.mensagem} {m.impacto}
           </span>
           <span className="mt-0.5 block text-muted-foreground [overflow-wrap:anywhere]">
-            {m.orientacao}
+            Como resolver: {m.orientacao}
           </span>
         </li>
       ))}
@@ -82,15 +95,29 @@ export function ListaMotivos({ motivos }: { motivos: GrupoMotivo[] }) {
   );
 }
 
-type Diagnostico = Awaited<ReturnType<typeof adminDiagnosticoComissoes>>;
+export type Diagnostico = Awaited<ReturnType<typeof adminDiagnosticoComissoes>>;
 
-/** Diagnóstico da configuração e das pendências (somente leitura). */
-export function PainelDiagnosticoComissoes({ atualizarEm }: { atualizarEm?: unknown }) {
+/**
+ * Diagnóstico da configuração e das pendências (somente leitura).
+ * Com `dados`, exibe o diagnóstico recebido (a página controla a recarga);
+ * sem, busca sozinho sempre que `atualizarEm` muda.
+ */
+export function PainelDiagnosticoComissoes({
+  atualizarEm,
+  dados: dadosExternos,
+  recolhido = false,
+}: {
+  atualizarEm?: unknown;
+  dados?: Diagnostico | null;
+  recolhido?: boolean;
+}) {
   const obter = useServerFn(adminDiagnosticoComissoes);
-  const [dados, setDados] = useState<Diagnostico | null>(null);
+  const [dadosInternos, setDados] = useState<Diagnostico | null>(null);
   const [erro, setErro] = useState("");
+  const controlado = dadosExternos !== undefined;
 
   useEffect(() => {
+    if (controlado) return;
     let ativo = true;
     setErro("");
     obter()
@@ -102,7 +129,9 @@ export function PainelDiagnosticoComissoes({ atualizarEm }: { atualizarEm?: unkn
     return () => {
       ativo = false;
     };
-  }, [obter, atualizarEm]);
+  }, [obter, atualizarEm, controlado]);
+
+  const dados = controlado ? dadosExternos : dadosInternos;
 
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!dados) return null;
@@ -122,19 +151,17 @@ export function PainelDiagnosticoComissoes({ atualizarEm }: { atualizarEm?: unkn
     );
   }
 
-  return (
-    <Painel
-      titulo="Diagnóstico de comissões"
-      icone={Stethoscope}
-      descricao="Avaliado com as regras vigentes agora, pelo mesmo critério do cálculo: a regra específica do item prevalece sobre a padrão."
-    >
+  const conteudo = (
+    <>
       {p.total > 0 && (
         <div className="mb-4 text-sm">
           <p>
-            <strong>{p.total}</strong> pendência(s) de apuração no sistema
-            {dados.pendenciasAvaliadasLimite ? " (diagnóstico das 5000 primeiras)" : ""}:{" "}
-            <strong>{p.regularizaveis}</strong> já podem ser regularizadas;{" "}
-            <strong>{p.total - p.regularizaveis}</strong> continuam bloqueadas pelos motivos abaixo.
+            <strong>{p.total}</strong> transação(ões) aguardando divisão
+            {dados.pendenciasAvaliadasLimite ? " (diagnóstico das 5000 primeiras)" : ""}, somando{" "}
+            <strong>{formatarMoedaCentavos(p.valorTotalCentavos)}</strong>:{" "}
+            <strong>{p.regularizaveis}</strong> já podem ser regularizadas
+            {p.regularizaveis > 0 ? ` (${formatarMoedaCentavos(p.valorRegularizavelCentavos)})` : ""};{" "}
+            <strong>{p.bloqueadas}</strong> ainda dependem de configuração.
           </p>
           <ListaMotivos motivos={p.motivos} />
         </div>
@@ -143,37 +170,18 @@ export function PainelDiagnosticoComissoes({ atualizarEm }: { atualizarEm?: unkn
       {bloqueios.length > 0 && (
         <div className="mb-4">
           <p className="flex items-center gap-2 text-sm font-medium text-destructive">
-            <ShieldAlert className="h-4 w-4" /> Configuração que impede apurações
+            <ShieldAlert className="h-4 w-4" /> Falta configurar (transações ficam pendentes)
           </p>
-          <ul className="mt-2 space-y-2">
-            {bloqueios.map((a, i) => (
-              <li key={i} className="rounded-xl border border-destructive/40 px-3 py-2 text-xs">
-                <span className="flex flex-wrap items-center gap-2">
-                  <strong>{a.titulo}</strong> <AtalhoCorrecao destino={a.destino} />
-                </span>
-                <span className="mt-1 block text-muted-foreground">{a.detalhe}</span>
-              </li>
-            ))}
-          </ul>
+          <ListaAlertas alertas={bloqueios} destaque />
         </div>
       )}
 
       {alertas.length > 0 && (
         <div>
           <p className="flex items-center gap-2 text-sm font-medium text-gold">
-            <AlertTriangle className="h-4 w-4" /> Configuração geral incompleta (não bloqueia regras
-            específicas)
+            <AlertTriangle className="h-4 w-4" /> Recomendações
           </p>
-          <ul className="mt-2 space-y-2">
-            {alertas.map((a, i) => (
-              <li key={i} className="rounded-xl border border-border px-3 py-2 text-xs">
-                <span className="flex flex-wrap items-center gap-2">
-                  <strong>{a.titulo}</strong> <AtalhoCorrecao destino={a.destino} />
-                </span>
-                <span className="mt-1 block text-muted-foreground">{a.detalhe}</span>
-              </li>
-            ))}
-          </ul>
+          <ListaAlertas alertas={alertas} />
         </div>
       )}
 
@@ -183,7 +191,59 @@ export function PainelDiagnosticoComissoes({ atualizarEm }: { atualizarEm?: unkn
           continuam sem apuração. Não há cálculo retroativo e a regularização não os inclui.
         </p>
       )}
+    </>
+  );
+
+  if (recolhido) {
+    return (
+      <details className="group rounded-2xl border border-border bg-surface">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm sm:px-6">
+          <Stethoscope className="h-4 w-4 text-gold" />
+          <span className="font-medium">Detalhes do diagnóstico</span>
+          <span className="text-xs text-muted-foreground">
+            ({bloqueios.length + alertas.length} aviso(s){p.total > 0 ? ` · ${p.total} pendência(s)` : ""})
+          </span>
+          <span className="ml-auto text-xs text-gold group-open:hidden">Ver</span>
+          <span className="ml-auto hidden text-xs text-gold group-open:inline">Ocultar</span>
+        </summary>
+        <div className="border-t border-border p-4 sm:p-6">{conteudo}</div>
+      </details>
+    );
+  }
+
+  return (
+    <Painel
+      titulo="Diagnóstico de comissões"
+      icone={Stethoscope}
+      descricao="Avaliado com as regras de hoje, pelo mesmo critério do cálculo: a regra de um item específico prevalece sobre a padrão."
+    >
+      {conteudo}
     </Painel>
+  );
+}
+
+function ListaAlertas({
+  alertas,
+  destaque = false,
+}: {
+  alertas: Diagnostico["geral"];
+  destaque?: boolean;
+}) {
+  return (
+    <ul className="mt-2 space-y-2">
+      {alertas.map((a, i) => (
+        <li
+          key={`${a.titulo}-${i}`}
+          className={`rounded-xl border px-3 py-2 text-xs ${destaque ? "border-destructive/40" : "border-border"}`}
+        >
+          <span className="flex flex-wrap items-center gap-2">
+            <strong>{a.titulo}</strong> <AtalhoCorrecao destino={a.destino} profissionalId={a.profissionalId} />
+          </span>
+          <span className="mt-1 block text-muted-foreground">{a.detalhe}</span>
+          <span className="mt-0.5 block text-muted-foreground">Como resolver: {a.acao}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -237,16 +297,16 @@ const TEXTO_SITUACAO: Record<
   SEM_PENDENCIAS: { tipo: "info", texto: "Não havia pendências para regularizar." },
   SUCESSO_COMPLETO: {
     tipo: "sucesso",
-    texto: "Todas as pendências encontradas foram regularizadas.",
+    texto: "Pronto! Todas as pendências foram regularizadas e já aparecem em Apurações e repasses.",
   },
   SUCESSO_PARCIAL: {
     tipo: "atencao",
-    texto: "Regularização parcial: parte das pendências continua aguardando configuração.",
+    texto: "Regularização parcial: as transações prontas foram regularizadas; as demais continuam aguardando configuração (motivos abaixo).",
   },
   NENHUMA_REGULARIZADA: {
     tipo: "atencao",
     texto:
-      "Nenhuma pendência foi regularizada: a configuração ainda não permite apurá-las. Nada foi alterado nelas.",
+      "Nenhuma pendência foi regularizada: a configuração ainda não permite dividi-las. Nada foi alterado nelas.",
   },
   ERRO_TECNICO: {
     tipo: "erro",
@@ -254,28 +314,46 @@ const TEXTO_SITUACAO: Record<
   },
 };
 
+type Contagem = Awaited<ReturnType<typeof adminContarPendencias>>;
+
 /**
- * Botão "Regularizar todas as pendências do sistema" com confirmação prévia
- * (escopo, quantidade, regras usadas) e execução em lotes com cursor.
+ * Regularização em lote com confirmação prévia (quantidade, valores,
+ * regras usadas e motivos das que continuam bloqueadas) e execução em
+ * lotes com cursor e barra de progresso.
+ *
+ * Sem `filtros`, oferece somente o escopo global (todas as pendências).
  */
 export function RegularizacaoGlobal({
   filtros,
   onConcluir,
+  rotulo = "Regularizar todas as pendências do sistema",
+  className,
 }: {
-  filtros: FiltrosRegularizacao;
+  filtros?: FiltrosRegularizacao;
   onConcluir: () => void;
+  rotulo?: string;
+  className?: string;
 }) {
   const contar = useServerFn(adminContarPendencias);
   const regularizarLote = useServerFn(adminRegularizarPendenciasLote);
   const [aberto, setAberto] = useState(false);
-  const [contagem, setContagem] = useState<{ global: number; filtradas: number | null } | null>(
-    null,
-  );
+  const [contagem, setContagem] = useState<Contagem | null>(null);
   const [erroContagem, setErroContagem] = useState("");
   const [escopo, setEscopo] = useState<"GLOBAL" | "FILTRADO">("GLOBAL");
   const [progresso, setProgresso] = useState<Progresso | null>(null);
   const executando = useRef(false);
   const [emExecucao, setEmExecucao] = useState(false);
+  // A tela é atualizada ao fechar o resultado: atualizar antes faria este
+  // botão sumir (não há mais o que regularizar) junto com o resultado.
+  const atualizarAoFechar = useRef(false);
+
+  const fechar = useCallback(() => {
+    setAberto(false);
+    if (atualizarAoFechar.current) {
+      atualizarAoFechar.current = false;
+      onConcluir();
+    }
+  }, [onConcluir]);
 
   const abrir = useCallback(async () => {
     setAberto(true);
@@ -291,13 +369,14 @@ export function RegularizacaoGlobal({
     }
   }, [contar, filtros]);
 
+  const previa = contagem ? (escopo === "GLOBAL" ? contagem.previaGlobal : contagem.previaFiltro) : null;
+
   async function executar() {
-    if (executando.current || !contagem) return;
+    if (executando.current || !contagem || !previa) return;
     executando.current = true;
     setEmExecucao(true);
 
-    const encontradas = escopo === "GLOBAL" ? contagem.global : (contagem.filtradas ?? 0);
-    let atual = PROGRESSO_INICIAL(encontradas);
+    let atual = PROGRESSO_INICIAL(previa.total);
     setProgresso(atual);
     let cursor: string | null = null;
 
@@ -341,7 +420,7 @@ export function RegularizacaoGlobal({
     } finally {
       executando.current = false;
       setEmExecucao(false);
-      onConcluir();
+      atualizarAoFechar.current = true;
     }
   }
 
@@ -349,84 +428,116 @@ export function RegularizacaoGlobal({
     progresso && (progresso.concluido || progresso.interrompido)
       ? classificarRegularizacao(progresso)
       : null;
+  const percentual =
+    progresso && progresso.encontradas > 0
+      ? Math.min(100, Math.round((progresso.processadas / progresso.encontradas) * 100))
+      : situacao
+        ? 100
+        : 0;
 
   return (
     <>
       <button
         type="button"
         onClick={() => void abrir()}
-        className={`${classeBotaoPrimario} shrink-0`}
+        className={className ?? `${classeBotaoPrimario} shrink-0`}
       >
-        Regularizar todas as pendências do sistema
+        {rotulo}
       </button>
 
-      <Dialog open={aberto} onOpenChange={(v) => !emExecucao && setAberto(v)}>
+      <Dialog open={aberto} onOpenChange={(v) => !emExecucao && (v ? setAberto(true) : fechar())}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Regularizar todas as pendências do sistema</DialogTitle>
+            <DialogTitle>Regularizar pendências</DialogTitle>
             <DialogDescription>
-              Recalcula as transações pendentes de configuração usando as regras de comissão e
-              distribuição vigentes hoje. Pendências que continuarem sem regra não são alteradas.
+              Divide as transações pendentes usando as comissões e a distribuição configuradas hoje.
+              As que ainda não tiverem configuração ficam como estão.
             </DialogDescription>
           </DialogHeader>
 
           {erroContagem && <Aviso tipo="erro">{erroContagem}</Aviso>}
           {!contagem && !erroContagem && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Contando pendências...
+              <Loader2 className="h-4 w-4 animate-spin" /> Verificando pendências...
             </p>
           )}
 
-          {contagem && !progresso && (
+          {contagem && previa && !progresso && (
             <div className="space-y-3 text-sm">
+              {filtros && (
+                <fieldset className="space-y-2">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="radio"
+                      name="escopo"
+                      checked={escopo === "GLOBAL"}
+                      onChange={() => setEscopo("GLOBAL")}
+                      className="mt-1 accent-[var(--gold)]"
+                    />
+                    <span>Todas as pendências do sistema ({contagem.global})</span>
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="radio"
+                      name="escopo"
+                      disabled={contagem.filtradas === null}
+                      checked={escopo === "FILTRADO"}
+                      onChange={() => setEscopo("FILTRADO")}
+                      className="mt-1 accent-[var(--gold)]"
+                    />
+                    <span>
+                      Somente as do período e filtros atuais (
+                      {contagem.filtradas ?? "período inválido"})
+                    </span>
+                  </label>
+                </fieldset>
+              )}
+
+              <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 rounded-xl border border-border p-3 tabular-nums">
+                <dt className="text-muted-foreground">Transações pendentes</dt>
+                <dd className="text-right">{previa.total}</dd>
+                <dt className="text-muted-foreground">Prontas para regularizar</dt>
+                <dd className="text-right font-medium text-foreground">{previa.regularizaveis}</dd>
+                <dt className="text-muted-foreground">Valor das prontas</dt>
+                <dd className="text-right font-medium text-foreground">
+                  {formatarMoedaCentavos(previa.valorRegularizavelCentavos)}
+                </dd>
+                <dt className="text-muted-foreground">Ainda dependem de configuração</dt>
+                <dd className="text-right">{previa.bloqueadas}</dd>
+              </dl>
+
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>
-                  Escopo global: <strong className="text-foreground">{contagem.global}</strong>{" "}
-                  pendência(s) em todo o sistema, de qualquer período e profissional.
-                </li>
-                <li>Os filtros da tela não restringem a opção global.</li>
-                <li>
-                  São usadas as regras vigentes agora; a data da regularização fica registrada no
-                  histórico.
-                </li>
-                <li>Pagamentos e repasses já realizados não são alterados.</li>
+                <li>Serão usadas as regras vigentes hoje; a data da regularização fica no histórico.</li>
+                <li>Pagamentos e repasses já registrados não são alterados.</li>
+                <li>Repetir a operação não duplica valores: o que já foi regularizado é ignorado.</li>
+                {escopo === "GLOBAL" && filtros && <li>Os filtros da tela não restringem a opção global.</li>}
               </ul>
 
-              <fieldset className="space-y-2">
-                <label className="flex items-start gap-2">
-                  <input
-                    type="radio"
-                    name="escopo"
-                    checked={escopo === "GLOBAL"}
-                    onChange={() => setEscopo("GLOBAL")}
-                    className="mt-1 accent-[var(--gold)]"
-                  />
-                  <span>Todas as pendências do sistema ({contagem.global})</span>
-                </label>
-                <label className="flex items-start gap-2">
-                  <input
-                    type="radio"
-                    name="escopo"
-                    disabled={contagem.filtradas === null}
-                    checked={escopo === "FILTRADO"}
-                    onChange={() => setEscopo("FILTRADO")}
-                    className="mt-1 accent-[var(--gold)]"
-                  />
-                  <span>
-                    Somente as do período e filtros atuais (
-                    {contagem.filtradas ?? "período inválido"})
-                  </span>
-                </label>
-              </fieldset>
+              {previa.bloqueadas > 0 && (
+                <div>
+                  <p className="font-medium">Por que algumas continuam pendentes</p>
+                  <ListaMotivos motivos={previa.motivos} />
+                </div>
+              )}
             </div>
           )}
 
           {progresso && (
             <div className="space-y-3 text-sm">
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percentual}
+                aria-label="Progresso da regularização"
+                className="h-2 w-full overflow-hidden rounded-full bg-border"
+              >
+                <div className="h-full bg-gold transition-all" style={{ width: `${percentual}%` }} />
+              </div>
               {!situacao && (
                 <p className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Processando em lotes... não feche
-                  esta janela.
+                  <Loader2 className="h-4 w-4 animate-spin" /> Processando {progresso.processadas} de{" "}
+                  {progresso.encontradas}... não feche esta janela.
                 </p>
               )}
               {situacao && (
@@ -437,18 +548,28 @@ export function RegularizacaoGlobal({
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
                 <dt className="text-muted-foreground">Encontradas</dt>
                 <dd>{progresso.encontradas}</dd>
-                <dt className="text-muted-foreground">Processadas</dt>
-                <dd>{progresso.processadas}</dd>
                 <dt className="text-muted-foreground">Regularizadas</dt>
                 <dd>{progresso.regularizadas}</dd>
                 <dt className="text-muted-foreground">Continuam pendentes</dt>
                 <dd>{progresso.aindaPendentes}</dd>
-                <dt className="text-muted-foreground">Já processadas por outra operação</dt>
-                <dd>{progresso.jaProcessadas}</dd>
-                <dt className="text-muted-foreground">Falhas técnicas</dt>
-                <dd>{progresso.falhas}</dd>
-                <dt className="text-muted-foreground">Não processadas</dt>
-                <dd>{progresso.restantes}</dd>
+                {progresso.jaProcessadas > 0 && (
+                  <>
+                    <dt className="text-muted-foreground">Já processadas por outra operação</dt>
+                    <dd>{progresso.jaProcessadas}</dd>
+                  </>
+                )}
+                {progresso.falhas > 0 && (
+                  <>
+                    <dt className="text-muted-foreground">Falhas técnicas</dt>
+                    <dd>{progresso.falhas}</dd>
+                  </>
+                )}
+                {progresso.restantes > 0 && (
+                  <>
+                    <dt className="text-muted-foreground">Não processadas</dt>
+                    <dd>{progresso.restantes}</dd>
+                  </>
+                )}
               </dl>
 
               {progresso.motivos.length > 0 && (
@@ -478,20 +599,20 @@ export function RegularizacaoGlobal({
               type="button"
               className={classeBotaoSecundario}
               disabled={emExecucao}
-              onClick={() => setAberto(false)}
+              onClick={fechar}
             >
               {progresso ? "Fechar" : "Cancelar"}
             </button>
-            {contagem && !progresso && (
+            {contagem && previa && !progresso && (
               <button
                 type="button"
                 className={classeBotaoPrimario}
-                disabled={
-                  emExecucao || (escopo === "GLOBAL" ? contagem.global === 0 : !contagem.filtradas)
-                }
+                disabled={emExecucao || previa.total === 0 || previa.regularizaveis === 0}
                 onClick={() => void executar()}
               >
-                Confirmar regularização
+                {previa.regularizaveis > 0
+                  ? `Regularizar ${previa.regularizaveis} transação(ões)`
+                  : "Nada pronto para regularizar"}
               </button>
             )}
           </DialogFooter>

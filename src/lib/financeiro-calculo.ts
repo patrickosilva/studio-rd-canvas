@@ -478,7 +478,11 @@ export type CodigoPendencia =
   | "DISTRIBUICAO_INVALIDA"
   | "BASE_INVALIDA";
 
-export type PendenciaRegra = { codigo: CodigoPendencia; mensagem: string };
+/**
+ * `profissionalId` acompanha os motivos ligados à comissão de um profissional,
+ * para que o atalho de correção abra diretamente a configuração dele.
+ */
+export type PendenciaRegra = { codigo: CodigoPendencia; mensagem: string; profissionalId?: string };
 
 /**
  * Diagnóstico puro das regras aplicáveis a um item (mesmo critério da
@@ -508,6 +512,7 @@ export function diagnosticarRegrasItem(params: {
     pendencias.push({
       codigo: "SEM_COMISSAO",
       mensagem: `${params.profissional.nome} não possui comissão de ${rotuloTipo} configurada (nem padrão nem específica para este item).`,
+      profissionalId: params.profissional.id,
     });
   }
 
@@ -540,14 +545,20 @@ export function diagnosticarRegrasItem(params: {
           comissao.regra.percentualBps +
           params.distribuicao.parcelas.reduce((s, p) => s + p.percentualBps, 0);
 
+        const codigo: CodigoPendencia =
+          !Number.isInteger(params.baseCalculoCentavos) || params.baseCalculoCentavos < 0
+            ? "BASE_INVALIDA"
+            : comprometido > BPS_TOTAL
+              ? "PERCENTUAIS_INCOMPATIVEIS"
+              : "DISTRIBUICAO_INVALIDA";
+
         pendencias.push({
-          codigo:
-            !Number.isInteger(params.baseCalculoCentavos) || params.baseCalculoCentavos < 0
-              ? "BASE_INVALIDA"
-              : comprometido > BPS_TOTAL
-                ? "PERCENTUAIS_INCOMPATIVEIS"
-                : "DISTRIBUICAO_INVALIDA",
-          mensagem: distribuicao.motivo,
+          codigo,
+          mensagem:
+            codigo === "PERCENTUAIS_INCOMPATIVEIS"
+              ? `${params.profissional.nome}: ${distribuicao.motivo}`
+              : distribuicao.motivo,
+          ...(codigo === "PERCENTUAIS_INCOMPATIVEIS" ? { profissionalId: params.profissional.id } : {}),
         });
       }
     }

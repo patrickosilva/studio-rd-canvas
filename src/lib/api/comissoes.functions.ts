@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { BPS_TOTAL, formatarBps, validarRegraDistribuicao, type CodigoPendencia } from "../financeiro-calculo";
+import { BPS_TOTAL, type CodigoPendencia } from "../financeiro-calculo";
 import {
   obterLimitesConsultaUtc,
   somarDias,
@@ -12,6 +12,7 @@ import {
   agruparMotivos,
   diagnosticarConfiguracaoGeral,
   diagnosticarPendencias,
+  type RegrasAtuais,
 } from "../diagnostico-comissoes";
 
 /*
@@ -21,15 +22,21 @@ import {
  */
 
 async function deps() {
-  const [{ prisma }, permissoes, apuracao, auditoria] = await Promise.all([
+  const [{ prisma }, permissoes, apuracao, auditoria, configuracao] = await Promise.all([
     import("../prisma.server"),
     import("../permissoes.server"),
     import("../apuracao-financeira.server"),
     import("../auditoria.server"),
+    import("../configuracao-financeira.server"),
   ]);
 
-  return { prisma, ...permissoes, ...apuracao, ...auditoria };
+  return { prisma, ...permissoes, ...apuracao, ...auditoria, ...configuracao };
 }
+
+/** Erro de validação do assistente: lançado dentro da transação para desfazer tudo. */
+class ErroAssistente extends Error {}
+
+const MENSAGEM_CONCORRENCIA = "A configuração foi alterada ao mesmo tempo por outra pessoa. Nada foi salvo; confira e tente novamente.";
 
 const ENTIDADES_AUDITADAS = [
   "RegraComissao",
@@ -46,10 +53,6 @@ const bpsSchema = z
   .int("Percentual inválido.")
   .min(0, "O percentual não pode ser negativo.")
   .max(BPS_TOTAL, "O percentual não pode passar de 100%.");
-
-function chaveRegraComissao(profissionalId: string, tipoItem: string, itemId?: string | null) {
-  return `${profissionalId}:${tipoItem}:${itemId || "PADRAO"}`;
-}
 
 // ---------------------------------------------------------------------------
 // Configuração (leitura)
@@ -109,12 +112,12 @@ export const adminObterConfiguracaoFinanceira = createServerFn({ method: "GET" }
           versao: true,
           vigenteDesde: true,
           observacao: true,
-          beneficiarioRestante: { select: { id: true, nome: true, tipo: true } },
+          beneficiarioRestante: { select: { id: true, nome: true, tipo: true, ativo: true } },
           parcelas: {
             orderBy: { percentualBps: "desc" },
             select: {
               percentualBps: true,
-              beneficiario: { select: { id: true, nome: true, tipo: true } },
+              beneficiario: { select: { id: true, nome: true, tipo: true, ativo: true } },
             },
           },
         },
@@ -144,6 +147,15 @@ export const adminObterConfiguracaoFinanceira = createServerFn({ method: "GET" }
       }),
     ]);
 
+    const [pendenciasAgrupadas, transacoesProdutos] = await Promise.all([
+      prisma.apuracaoFinanceira.groupBy({
+        by: ["profissionalId", "tipoItem"],
+        where: { status: "PENDENTE_CONFIGURACAO", chaveAtiva: { not: null } },
+        _count: { _all: true },
+      }),
+      prisma.apuracaoFinanceira.count({ where: { tipoItem: "PRODUTO" } }),
+    ]);
+
     const idsUsuarios = [...new Set(auditoria.map((a) => a.usuarioId).filter(Boolean))] as string[];
     const usuarios = idsUsuarios.length
       ? await prisma.usuario.findMany({
@@ -166,6 +178,13 @@ export const adminObterConfiguracaoFinanceira = createServerFn({ method: "GET" }
       beneficiarios,
       regrasDistribuicao,
       pendencias,
+      pendenciasPorProfissional: pendenciasAgrupadas.map((g) => ({
+        profissionalId: g.profissionalId,
+        tipoItem: g.tipoItem,
+        quantidade: g._count._all,
+      })),
+      // Produtos ativos ou já vendidos: só então a configuração de produtos é oferecida.
+      produtosEmUso: produtos.length + transacoesProdutos,
       atendimentosSemApuracao: semApuracao,
       auditoria: auditoria.map((a) => ({
         ...a,
@@ -194,8 +213,9 @@ const salvarRegraComissaoSchema = z
 export const adminSalvarRegraComissao = createServerFn({ method: "POST" })
   .validator(salvarRegraComissaoSchema)
   .handler(async ({ data }) => {
-    const { prisma, exigirDono, registrarAuditoria } = await deps();
-    const usuario = await exigirDono();
+    const d = await deps();
+    const { prisma } = d;
+    const usuario = await d.exigirDono();
 
     const itemId = data.tipoItem === "SERVICO" ? data.servicoId : data.produtoId;
 
@@ -216,89 +236,44 @@ export const adminSalvarRegraComissao = createServerFn({ method: "POST" })
       return { sucesso: false as const, mensagem: "Serviço ou produto não encontrado." };
     }
 
-    if (data.percentualBps !== null) {
-      const distribuicao = await prisma.regraDistribuicao.findFirst({
-        where: { tipoItem: data.tipoItem, chaveAtiva: { not: null } },
-        select: { parcelas: { select: { percentualBps: true } } },
-      });
-
-      const parcelas = distribuicao?.parcelas.reduce((s, p) => s + p.percentualBps, 0) ?? 0;
-
-      if (data.percentualBps + parcelas > BPS_TOTAL) {
-        return {
-          sucesso: false as const,
-          mensagem: `Com ${formatarBps(data.percentualBps)} de comissão, a soma com as parcelas fixas da distribuição (${formatarBps(
-            parcelas,
-          )}) passaria de 100%. Máximo permitido: ${formatarBps(BPS_TOTAL - parcelas)}.`,
-        };
-      }
-    }
-
-    const chave = chaveRegraComissao(profissional.id, data.tipoItem, itemId);
-    const descricao = `${profissional.nome} · ${data.tipoItem === "SERVICO" ? "Serviços" : "Produtos"} · ${
-      item ? item.nome : "Padrão"
-    }`;
-
     try {
       const resultado = await prisma.$transaction(async (tx) => {
-        const atual = await tx.regraComissao.findUnique({
-          where: { chaveAtiva: chave },
-          select: { id: true, percentualBps: true },
-        });
-
-        if ((atual?.percentualBps ?? null) === data.percentualBps) {
-          return "SEM_ALTERACAO" as const;
-        }
-
-        const agora = new Date();
-
-        if (atual) {
-          await tx.regraComissao.update({
-            where: { id: atual.id },
-            data: { vigenteAte: agora, chaveAtiva: null, encerradoPorUsuarioId: usuario.id },
-          });
-        }
-
         if (data.percentualBps !== null) {
-          await tx.regraComissao.create({
-            data: {
-              profissionalId: profissional.id,
-              tipoItem: data.tipoItem,
-              servicoId: data.tipoItem === "SERVICO" ? (itemId ?? null) : null,
-              produtoId: data.tipoItem === "PRODUTO" ? (itemId ?? null) : null,
-              percentualBps: data.percentualBps,
-              vigenteDesde: agora,
-              chaveAtiva: chave,
-              criadoPorUsuarioId: usuario.id,
-            },
-          });
+          const erro = d.erroComissaoComParcelas(data.percentualBps, await d.parcelasVigentesBps(tx, data.tipoItem));
+
+          if (erro) {
+            return { erro };
+          }
         }
 
-        await registrarAuditoria(tx, {
-          entidade: "RegraComissao",
-          entidadeId: chave,
-          acao: data.percentualBps === null ? "REMOCAO" : atual ? "ALTERACAO" : "CRIACAO",
-          usuarioId: usuario.id,
-          antes: atual ? { regra: descricao, percentual: formatarBps(atual.percentualBps) } : null,
-          depois:
-            data.percentualBps === null
-              ? null
-              : { regra: descricao, percentual: formatarBps(data.percentualBps) },
-        });
-
-        return "SALVO" as const;
+        return {
+          situacao: await d.aplicarRegraComissao(tx, {
+            profissional,
+            tipoItem: data.tipoItem,
+            item: itemId && item ? item : null,
+            percentualBps: data.percentualBps,
+            usuarioId: usuario.id,
+            agora: new Date(),
+          }),
+        };
       });
+
+      if ("erro" in resultado && resultado.erro) {
+        return { sucesso: false as const, mensagem: resultado.erro };
+      }
 
       return {
         sucesso: true as const,
         mensagem:
-          resultado === "SEM_ALTERACAO"
-            ? "Nenhuma alteração."
-            : "Regra salva. Vale para transações efetivadas a partir de agora; as anteriores não mudam.",
+          resultado.situacao === "SEM_ALTERACAO"
+            ? "Nenhuma alteração: o percentual já era esse."
+            : data.percentualBps === null
+              ? "Comissão removida. Os próximos itens sem outra regra ficarão pendentes."
+              : "Comissão salva. Vale a partir de agora; pendências antigas podem ser regularizadas com ela.",
       };
     } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
-        return { sucesso: false as const, mensagem: "A regra foi alterada ao mesmo tempo por outra pessoa. Recarregue." };
+      if (d.erroConcorrenciaRegra(error)) {
+        return { sucesso: false as const, mensagem: MENSAGEM_CONCORRENCIA };
       }
 
       throw error;
@@ -390,123 +365,36 @@ const salvarRegraDistribuicaoSchema = z.object({
 export const adminSalvarRegraDistribuicao = createServerFn({ method: "POST" })
   .validator(salvarRegraDistribuicaoSchema)
   .handler(async ({ data }) => {
-    const { prisma, exigirDono, registrarAuditoria } = await deps();
-    const usuario = await exigirDono();
-
-    const parcelas = data.parcelas.filter((p) => p.percentualBps > 0);
-    const validacao = validarRegraDistribuicao(parcelas, data.beneficiarioRestanteId);
-
-    if (!validacao.valida) {
-      return { sucesso: false as const, mensagem: validacao.erros.join(" ") };
-    }
-
-    if (parcelas.some((p) => p.beneficiarioId === data.beneficiarioRestanteId)) {
-      return {
-        sucesso: false as const,
-        mensagem: "Quem recebe o restante não pode ter também uma parcela fixa.",
-      };
-    }
-
-    const ids = [...new Set([...parcelas.map((p) => p.beneficiarioId), data.beneficiarioRestanteId])];
-    const beneficiarios = await prisma.beneficiarioFinanceiro.findMany({
-      where: { id: { in: ids }, ativo: true },
-      select: { id: true, nome: true },
-    });
-
-    if (beneficiarios.length !== ids.length) {
-      return { sucesso: false as const, mensagem: "Algum beneficiário não existe ou está inativo." };
-    }
-
-    // A regra precisa comportar a maior comissão vigente de cada profissional ativo.
-    const comissoes = await prisma.regraComissao.findMany({
-      where: { chaveAtiva: { not: null }, tipoItem: data.tipoItem, profissional: { ativo: true } },
-      select: { percentualBps: true, profissional: { select: { nome: true } } },
-    });
-
-    const excedentes = comissoes.filter(
-      (c) => c.percentualBps + validacao.percentualParcelasBps > BPS_TOTAL,
-    );
-
-    if (excedentes.length > 0) {
-      const nomes = [...new Set(excedentes.map((c) => `${c.profissional.nome} (${formatarBps(c.percentualBps)})`))];
-
-      return {
-        sucesso: false as const,
-        mensagem: `As parcelas somam ${formatarBps(validacao.percentualParcelasBps)} e não comportam a comissão de: ${nomes.join(
-          ", ",
-        )}. Máximo de parcelas fixas possível: ${formatarBps(
-          BPS_TOTAL - Math.max(...comissoes.map((c) => c.percentualBps)),
-        )}.`,
-      };
-    }
-
-    const nomes = new Map(beneficiarios.map((b) => [b.id, b.nome]));
+    const d = await deps();
+    const usuario = await d.exigirDono();
 
     try {
-      await prisma.$transaction(async (tx) => {
-        const atual = await tx.regraDistribuicao.findUnique({
-          where: { chaveAtiva: data.tipoItem },
-          select: {
-            id: true,
-            versao: true,
-            beneficiarioRestante: { select: { nome: true } },
-            parcelas: { select: { percentualBps: true, beneficiario: { select: { nome: true } } } },
-          },
-        });
+      const resultado = await d.prisma.$transaction(async (tx) => {
+        const validacao = await d.validarNovaDistribuicao(tx, data);
 
-        const ultima = await tx.regraDistribuicao.findFirst({
-          where: { tipoItem: data.tipoItem },
-          orderBy: { versao: "desc" },
-          select: { versao: true },
-        });
-
-        const agora = new Date();
-
-        if (atual) {
-          await tx.regraDistribuicao.update({
-            where: { id: atual.id },
-            data: { vigenteAte: agora, chaveAtiva: null, encerradoPorUsuarioId: usuario.id },
-          });
+        if (!validacao.ok) {
+          return { erro: validacao.mensagem };
         }
 
-        const nova = await tx.regraDistribuicao.create({
-          data: {
-            tipoItem: data.tipoItem,
-            versao: (ultima?.versao ?? 0) + 1,
-            beneficiarioRestanteId: data.beneficiarioRestanteId,
-            vigenteDesde: agora,
-            chaveAtiva: data.tipoItem,
-            observacao: data.observacao || null,
-            criadoPorUsuarioId: usuario.id,
-            parcelas: { create: parcelas },
-          },
-          select: { id: true, versao: true },
+        await d.aplicarRegraDistribuicao(tx, {
+          tipoItem: data.tipoItem,
+          parcelas: validacao.parcelas,
+          beneficiarioRestanteId: data.beneficiarioRestanteId,
+          nomes: validacao.nomes,
+          observacao: data.observacao || null,
+          usuarioId: usuario.id,
+          agora: new Date(),
         });
 
-        await registrarAuditoria(tx, {
-          entidade: "RegraDistribuicao",
-          entidadeId: nova.id,
-          acao: atual ? "NOVA_VERSAO" : "CRIACAO",
-          usuarioId: usuario.id,
-          antes: atual
-            ? {
-                tipo: data.tipoItem,
-                versao: atual.versao,
-                parcelas: atual.parcelas.map((p) => `${p.beneficiario.nome}: ${formatarBps(p.percentualBps)}`),
-                restante: atual.beneficiarioRestante.nome,
-              }
-            : null,
-          depois: {
-            tipo: data.tipoItem,
-            versao: nova.versao,
-            parcelas: parcelas.map((p) => `${nomes.get(p.beneficiarioId)}: ${formatarBps(p.percentualBps)}`),
-            restante: nomes.get(data.beneficiarioRestanteId) ?? "",
-          },
-        });
+        return { erro: null };
       });
+
+      if (resultado.erro) {
+        return { sucesso: false as const, mensagem: resultado.erro };
+      }
     } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
-        return { sucesso: false as const, mensagem: "A regra foi alterada ao mesmo tempo por outra pessoa. Recarregue." };
+      if (d.erroConcorrenciaRegra(error)) {
+        return { sucesso: false as const, mensagem: MENSAGEM_CONCORRENCIA };
       }
 
       throw error;
@@ -514,9 +402,186 @@ export const adminSalvarRegraDistribuicao = createServerFn({ method: "POST" })
 
     return {
       sucesso: true as const,
-      mensagem: "Distribuição salva. Vale para transações efetivadas a partir de agora.",
+      mensagem: "Distribuição salva. Vale a partir de agora; pendências antigas podem ser regularizadas com ela.",
     };
   });
+
+// ---------------------------------------------------------------------------
+// Assistente de configuração (tudo numa única transação)
+// ---------------------------------------------------------------------------
+
+const assistenteSchema = z.object({
+  // Beneficiário a cadastrar agora (ex.: a própria barbearia).
+  novoBeneficiario: z
+    .object({
+      nome: z.string().trim().min(2, "Informe o nome.").max(100),
+      tipo: z.enum(["BARBEARIA", "PROPRIETARIO", "ADMINISTRADOR", "SOCIO", "OUTRO"]),
+    })
+    .optional()
+    .nullable(),
+  // Quem recebe o restante, por tipo: id de beneficiário ou "NOVO" (o
+  // cadastrado acima). Tipos omitidos não são alterados.
+  restante: z.object({
+    SERVICO: z.string().trim().max(60).optional().nullable(),
+    PRODUTO: z.string().trim().max(60).optional().nullable(),
+  }),
+  // Comissões padrão a definir (somente as alteradas). Nunca remove regra.
+  comissoes: z
+    .array(z.object({ profissionalId: z.string().trim().min(1).max(60), tipoItem: tipoItemSchema, percentualBps: bpsSchema }))
+    .max(400),
+});
+
+/**
+ * Salva a configuração básica informada no assistente: beneficiário,
+ * destino do restante (sem parcelas fixas) e comissões padrão. Tudo ou nada.
+ * Não inventa valores: grava somente o que o administrador informou.
+ */
+export const adminConfigurarAssistente = createServerFn({ method: "POST" })
+  .validator(assistenteSchema)
+  .handler(async ({ data }) => {
+    const d = await deps();
+    const usuario = await d.exigirDono();
+    const tipos = (["SERVICO", "PRODUTO"] as const).filter((t) => data.restante[t]);
+
+    if (tipos.some((t) => data.restante[t] === "NOVO") && !data.novoBeneficiario) {
+      return { sucesso: false as const, mensagem: "Informe o nome do beneficiário a cadastrar." };
+    }
+
+    if (!data.novoBeneficiario && tipos.length === 0 && data.comissoes.length === 0) {
+      return { sucesso: false as const, mensagem: "Nada para salvar." };
+    }
+
+    const chaves = new Set<string>();
+
+    for (const c of data.comissoes) {
+      const chave = `${c.profissionalId}:${c.tipoItem}`;
+      if (chaves.has(chave)) {
+        return { sucesso: false as const, mensagem: "Há comissões repetidas para o mesmo profissional." };
+      }
+      chaves.add(chave);
+    }
+
+    try {
+      const resultado = await d.prisma.$transaction(async (tx) => {
+        const agora = new Date();
+        const resumo = { beneficiario: null as string | null, distribuicoes: 0, comissoes: 0 };
+        let novoId: string | null = null;
+
+        if (data.novoBeneficiario) {
+          const b = await d.obterOuCriarBeneficiario(tx, { ...data.novoBeneficiario, usuarioId: usuario.id });
+          novoId = b.id;
+          if (b.criado) resumo.beneficiario = b.nome;
+        }
+
+        for (const tipo of tipos) {
+          const escolhido = data.restante[tipo] === "NOVO" ? novoId : (data.restante[tipo] as string);
+
+          if (!escolhido) {
+            throw new ErroAssistente("Escolha quem recebe o valor restante.");
+          }
+
+          const vigente = await tx.regraDistribuicao.findUnique({
+            where: { chaveAtiva: tipo },
+            select: { beneficiarioRestanteId: true, parcelas: { select: { id: true } } },
+          });
+
+          // Repetição do assistente com a mesma escolha: nada a fazer.
+          if (vigente && vigente.beneficiarioRestanteId === escolhido && vigente.parcelas.length === 0) {
+            continue;
+          }
+
+          if (vigente) {
+            throw new ErroAssistente(`A distribuição de ${tipo === "SERVICO" ? "serviços" : "produtos"} já está configurada. Para alterá-la, use a aba Distribuição.`);
+          }
+
+          const validacao = await d.validarNovaDistribuicao(tx, {
+            tipoItem: tipo,
+            parcelas: [],
+            beneficiarioRestanteId: escolhido,
+          });
+
+          if (!validacao.ok) {
+            throw new ErroAssistente(validacao.mensagem);
+          }
+
+          await d.aplicarRegraDistribuicao(tx, {
+            tipoItem: tipo,
+            parcelas: [],
+            beneficiarioRestanteId: escolhido,
+            nomes: validacao.nomes,
+            observacao: "Configurada pelo assistente: o restante fica com o beneficiário escolhido.",
+            usuarioId: usuario.id,
+            agora,
+          });
+          resumo.distribuicoes += 1;
+        }
+
+        if (data.comissoes.length > 0) {
+          const ids = [...new Set(data.comissoes.map((c) => c.profissionalId))];
+          const profissionais = await tx.profissional.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, nome: true },
+          });
+          const porId = new Map(profissionais.map((p) => [p.id, p]));
+          const parcelas = {
+            SERVICO: await d.parcelasVigentesBps(tx, "SERVICO"),
+            PRODUTO: await d.parcelasVigentesBps(tx, "PRODUTO"),
+          };
+
+          for (const c of data.comissoes) {
+            const profissional = porId.get(c.profissionalId);
+
+            if (!profissional) {
+              throw new ErroAssistente("Profissional não encontrado.");
+            }
+
+            const erro = d.erroComissaoComParcelas(c.percentualBps, parcelas[c.tipoItem]);
+
+            if (erro) {
+              throw new ErroAssistente(`${profissional.nome}: ${erro}`);
+            }
+
+            const situacao = await d.aplicarRegraComissao(tx, {
+              profissional,
+              tipoItem: c.tipoItem,
+              item: null,
+              percentualBps: c.percentualBps,
+              usuarioId: usuario.id,
+              agora,
+            });
+
+            if (situacao === "SALVO") resumo.comissoes += 1;
+          }
+        }
+
+        return resumo;
+      });
+
+      const partes = [
+        resultado.beneficiario ? `beneficiário “${resultado.beneficiario}”` : null,
+        resultado.distribuicoes ? `${resultado.distribuicoes} distribuição(ões)` : null,
+        resultado.comissoes ? `${resultado.comissoes} comissão(ões)` : null,
+      ].filter(Boolean);
+
+      return {
+        sucesso: true as const,
+        mensagem: partes.length ? `Configuração salva: ${partes.join(", ")}.` : "Nenhuma alteração: tudo já estava assim.",
+      };
+    } catch (error) {
+      if (error instanceof ErroAssistente) {
+        return { sucesso: false as const, mensagem: `${error.message} Nada foi salvo.` };
+      }
+
+      if (d.erroConcorrenciaRegra(error)) {
+        return { sucesso: false as const, mensagem: MENSAGEM_CONCORRENCIA };
+      }
+
+      console.error("[Assistente de comissões] falha ao salvar", error);
+      return { sucesso: false as const, mensagem: "Não foi possível salvar agora. Nada foi alterado; tente novamente." };
+    }
+  });
+
+
 
 // ---------------------------------------------------------------------------
 // Custo variável de serviços
@@ -867,22 +932,116 @@ function filtroPendencias(escopo: EscopoRegularizacao) {
   };
 }
 
-/** Quantidades exibidas antes da confirmação (global e do filtro atual). */
+type Prisma = Deps["prisma"];
+
+/**
+ * Regras vigentes agora, no formato do diagnóstico. Mesmo critério do motor
+ * (apuracao-financeira.server): o beneficiário do restante é usado mesmo se
+ * estiver inativo, pois a regra vigente continua valendo no cálculo.
+ */
+async function carregarRegrasAtuais(prisma: Prisma) {
+  const [regrasComissao, distribuicoes] = await Promise.all([
+    prisma.regraComissao.findMany({
+      where: { chaveAtiva: { not: null } },
+      select: { id: true, profissionalId: true, tipoItem: true, servicoId: true, produtoId: true, percentualBps: true },
+    }),
+    prisma.regraDistribuicao.findMany({
+      where: { chaveAtiva: { not: null } },
+      select: {
+        tipoItem: true,
+        beneficiarioRestante: { select: { id: true, nome: true, ativo: true } },
+        parcelas: { select: { percentualBps: true, beneficiario: { select: { id: true, nome: true, ativo: true } } } },
+      },
+    }),
+  ]);
+
+  const comissoesPorProfissional = new Map<string, typeof regrasComissao>();
+
+  for (const regra of regrasComissao) {
+    const lista = comissoesPorProfissional.get(regra.profissionalId) ?? [];
+    lista.push(regra);
+    comissoesPorProfissional.set(regra.profissionalId, lista);
+  }
+
+  const regras: RegrasAtuais = {
+    comissoesPorProfissional,
+    distribuicao: Object.fromEntries(
+      distribuicoes.map((d) => [
+        d.tipoItem,
+        {
+          parcelas: d.parcelas.map((p) => ({
+            beneficiarioId: p.beneficiario.id,
+            nome: p.beneficiario.nome,
+            percentualBps: p.percentualBps,
+          })),
+          restante: { beneficiarioId: d.beneficiarioRestante.id, nome: d.beneficiarioRestante.nome },
+        },
+      ]),
+    ),
+  };
+
+  const beneficiariosInativosEmUso = [
+    ...new Set(
+      distribuicoes.flatMap((d) => [
+        ...(d.beneficiarioRestante.ativo ? [] : [d.beneficiarioRestante.nome]),
+        ...d.parcelas.filter((p) => !p.beneficiario.ativo).map((p) => p.beneficiario.nome),
+      ]),
+    ),
+  ];
+
+  return { regras, beneficiariosInativosEmUso };
+}
+
+const LIMITE_DIAGNOSTICO = 5000;
+
+async function carregarPendencias(prisma: Prisma, where: ReturnType<typeof filtroPendencias>) {
+  return prisma.apuracaoFinanceira.findMany({
+    where,
+    orderBy: { id: "asc" },
+    take: LIMITE_DIAGNOSTICO,
+    select: {
+      id: true,
+      tipoItem: true,
+      servicoId: true,
+      produtoId: true,
+      baseCalculoCentavos: true,
+      profissional: { select: { id: true, nome: true } },
+    },
+  });
+}
+
+/**
+ * Prévia exibida antes da confirmação (global e do filtro atual): quantas
+ * pendências existem, quantas já podem ser regularizadas com as regras de
+ * hoje, os valores envolvidos e os motivos das que continuam bloqueadas.
+ */
 export const adminContarPendencias = createServerFn({ method: "GET" })
   .validator(z.object({ filtros: filtrosPendenciaSchema.optional() }))
   .handler(async ({ data }) => {
     const { prisma, exigirDono } = await deps();
     await exigirDono();
 
-    const global = await prisma.apuracaoFinanceira.count({ where: filtroPendencias({ escopo: "GLOBAL" }) });
-    const filtradas =
-      data.filtros && validarPeriodoFinanceiro(data.filtros.dataInicial, data.filtros.dataFinal).valido
-        ? await prisma.apuracaoFinanceira.count({
-            where: filtroPendencias({ escopo: "FILTRADO", filtros: data.filtros }),
-          })
-        : null;
+    const filtroValido =
+      data.filtros && validarPeriodoFinanceiro(data.filtros.dataInicial, data.filtros.dataFinal).valido;
 
-    return { global, filtradas };
+    const [{ regras }, pendentesGlobal, pendentesFiltro] = await Promise.all([
+      carregarRegrasAtuais(prisma),
+      carregarPendencias(prisma, filtroPendencias({ escopo: "GLOBAL" })),
+      filtroValido
+        ? carregarPendencias(prisma, filtroPendencias({ escopo: "FILTRADO", filtros: data.filtros }))
+        : Promise.resolve(null),
+    ]);
+
+    const previaGlobal = diagnosticarPendencias(pendentesGlobal, regras);
+    const previaFiltro = pendentesFiltro ? diagnosticarPendencias(pendentesFiltro, regras) : null;
+
+    return {
+      global: previaGlobal.total,
+      filtradas: previaFiltro?.total ?? null,
+      previaGlobal,
+      previaFiltro,
+      limiteAtingido: pendentesGlobal.length === LIMITE_DIAGNOSTICO,
+    };
   });
 
 /** Tamanho de cada consulta e tempo máximo de uma chamada (limite do ambiente). */
@@ -991,69 +1150,42 @@ export const adminDiagnosticoComissoes = createServerFn({ method: "GET" }).handl
   const { prisma, exigirDono } = await deps();
   await exigirDono();
 
-  const [profissionais, regrasComissao, distribuicoes, beneficiariosAtivos, pendentes, semApuracao] =
+  const [profissionais, { regras, beneficiariosInativosEmUso }, beneficiariosAtivos, pendentes, semApuracao, produtosEmUso] =
     await Promise.all([
       prisma.profissional.findMany({ select: { id: true, nome: true, ativo: true } }),
-      prisma.regraComissao.findMany({
-        where: { chaveAtiva: { not: null } },
-        select: { id: true, profissionalId: true, tipoItem: true, servicoId: true, produtoId: true, percentualBps: true },
-      }),
-      prisma.regraDistribuicao.findMany({
-        where: { chaveAtiva: { not: null } },
-        select: {
-          tipoItem: true,
-          beneficiarioRestante: { select: { id: true, nome: true, ativo: true } },
-          parcelas: { select: { percentualBps: true, beneficiario: { select: { id: true, nome: true } } } },
-        },
-      }),
+      carregarRegrasAtuais(prisma),
       prisma.beneficiarioFinanceiro.count({ where: { ativo: true } }),
-      prisma.apuracaoFinanceira.findMany({
-        where: { status: "PENDENTE_CONFIGURACAO", chaveAtiva: { not: null } },
-        orderBy: { id: "asc" },
-        take: 5000,
-        select: {
-          id: true,
-          tipoItem: true,
-          servicoId: true,
-          produtoId: true,
-          baseCalculoCentavos: true,
-          profissional: { select: { id: true, nome: true } },
-        },
-      }),
+      carregarPendencias(prisma, filtroPendencias({ escopo: "GLOBAL" })),
       prisma.agendamento.count({ where: { status: "CONCLUIDO", apuracoes: { none: {} } } }),
+      Promise.all([
+        prisma.produto.count({ where: { ativo: true } }),
+        prisma.apuracaoFinanceira.count({ where: { tipoItem: "PRODUTO" } }),
+      ]).then(([a, b]) => a + b),
     ]);
 
-  const comissoesPorProfissional = new Map<string, typeof regrasComissao>();
+  const pendenciasPorProfissional = new Map<string, { profissionalId: string; tipoItem: "SERVICO" | "PRODUTO"; quantidade: number }>();
 
-  for (const regra of regrasComissao) {
-    const lista = comissoesPorProfissional.get(regra.profissionalId) ?? [];
-    lista.push(regra);
-    comissoesPorProfissional.set(regra.profissionalId, lista);
+  for (const p of pendentes) {
+    const chave = `${p.profissional.id}:${p.tipoItem}`;
+    const atual = pendenciasPorProfissional.get(chave) ?? { profissionalId: p.profissional.id, tipoItem: p.tipoItem, quantidade: 0 };
+    atual.quantidade += 1;
+    pendenciasPorProfissional.set(chave, atual);
   }
 
-  const regras = {
-    comissoesPorProfissional,
-    distribuicao: Object.fromEntries(
-      distribuicoes.map((d) => [
-        d.tipoItem,
-        {
-          parcelas: d.parcelas.map((p) => ({
-            beneficiarioId: p.beneficiario.id,
-            nome: p.beneficiario.nome,
-            percentualBps: p.percentualBps,
-          })),
-          restante: d.beneficiarioRestante.ativo
-            ? { beneficiarioId: d.beneficiarioRestante.id, nome: d.beneficiarioRestante.nome }
-            : null,
-        },
-      ]),
-    ),
-  };
+  const diagnostico = diagnosticarPendencias(pendentes, regras);
 
   return {
-    geral: diagnosticarConfiguracaoGeral({ profissionais, regras, beneficiariosAtivos }),
-    pendencias: diagnosticarPendencias(pendentes, regras),
-    pendenciasAvaliadasLimite: pendentes.length === 5000,
+    geral: diagnosticarConfiguracaoGeral({
+      profissionais,
+      regras,
+      beneficiariosAtivos,
+      usaProdutos: produtosEmUso > 0,
+      pendenciasPorTipo: { SERVICO: diagnostico.porTipo.SERVICO.total, PRODUTO: diagnostico.porTipo.PRODUTO.total },
+      pendenciasPorProfissional: [...pendenciasPorProfissional.values()],
+      beneficiariosInativosEmUso,
+    }),
+    pendencias: diagnostico,
+    pendenciasAvaliadasLimite: pendentes.length === LIMITE_DIAGNOSTICO,
     atendimentosSemApuracao: semApuracao,
   };
 });

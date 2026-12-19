@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  AlertTriangle,
+  CheckCircle2,
   History,
   Landmark,
   Loader2,
@@ -10,6 +10,7 @@ import {
   Plus,
   RefreshCw,
   Scissors,
+  Settings2,
   Trash2,
   UsersRound,
   Wrench,
@@ -28,8 +29,14 @@ import {
   classeRotulo,
 } from "@/components/financeiro/ui";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PainelDiagnosticoComissoes } from "@/components/financeiro/RegularizacaoPendencias";
 import {
+  PainelDiagnosticoComissoes,
+  RegularizacaoGlobal,
+  type Diagnostico,
+} from "@/components/financeiro/RegularizacaoPendencias";
+import { AssistenteConfiguracao, NOME_BARBEARIA } from "@/components/financeiro/AssistenteConfiguracao";
+import {
+  adminDiagnosticoComissoes,
   adminListarAuditoriaFinanceira,
   adminObterConfiguracaoFinanceira,
   adminSalvarBeneficiario,
@@ -37,6 +44,7 @@ import {
   adminSalvarRegraComissao,
   adminSalvarRegraDistribuicao,
 } from "@/lib/api/comissoes.functions";
+import { avaliarConfiguracao, type SituacaoConfiguracao } from "@/lib/diagnostico-comissoes";
 import {
   BPS_TOTAL,
   DESCRICAO_BASE_CALCULO,
@@ -55,10 +63,17 @@ import {
 const ABAS = ["comissoes", "distribuicao", "beneficiarios", "custos", "historico"] as const;
 type Aba = (typeof ABAS)[number];
 
+type BuscaComissoes = { aba?: Aba; profissional?: string; configurar?: boolean };
+
 export const Route = createFileRoute("/admin/comissoes")({
-  // Aba aberta (atalhos do diagnóstico em Repasses apontam para a aba certa).
-  validateSearch: (search: Record<string, unknown>): { aba?: Aba } => ({
+  // Atalhos do diagnóstico abrem a aba certa, o profissional certo ou o assistente.
+  validateSearch: (search: Record<string, unknown>): BuscaComissoes => ({
     aba: ABAS.includes(search.aba as Aba) ? (search.aba as Aba) : undefined,
+    profissional:
+      typeof search.profissional === "string" && /^[\w-]{1,60}$/.test(search.profissional)
+        ? search.profissional
+        : undefined,
+    configurar: search.configurar === true || search.configurar === "true" ? true : undefined,
   }),
   component: AdminComissoesPage,
 });
@@ -81,43 +96,83 @@ function bpsParaTexto(bps: number | null | undefined): string {
 
 type Retorno = { sucesso: boolean; mensagem: string };
 
+function situacaoDe(config: Config): SituacaoConfiguracao {
+  return avaliarConfiguracao({
+    profissionais: config.profissionais,
+    regrasComissao: config.regrasComissao,
+    beneficiarios: config.beneficiarios,
+    distribuicoes: config.regrasDistribuicao,
+    pendenciasPorProfissional: config.pendenciasPorProfissional,
+    produtosAtivos: config.produtosEmUso,
+  });
+}
+
 function AdminComissoesPage() {
   const carregar = useServerFn(adminObterConfiguracaoFinanceira);
+  const carregarDiagnostico = useServerFn(adminDiagnosticoComissoes);
   const [config, setConfig] = useState<Config | null>(null);
+  const [diagnostico, setDiagnostico] = useState<Diagnostico | null>(null);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [feedback, setFeedback] = useState<Retorno | null>(null);
-  const { aba } = Route.useSearch();
+  const [assistenteAberto, setAssistenteAberto] = useState(false);
+  const { aba, profissional, configurar } = Route.useSearch();
   const navigate = Route.useNavigate();
 
+  // Configuração e diagnóstico são recarregados juntos após qualquer gravação:
+  // avisos, indicadores e pendências refletem sempre o que está salvo.
   const recarregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
     try {
-      setConfig(await carregar());
+      const [c, d] = await Promise.all([carregar(), carregarDiagnostico().catch(() => null)]);
+      setConfig(c);
+      setDiagnostico(d);
     } catch (error) {
       console.error(error);
-      setErro("Não foi possível carregar as configurações financeiras.");
+      setErro("Não foi possível carregar as configurações financeiras. Verifique a conexão e use Atualizar.");
     } finally {
       setCarregando(false);
     }
-  }, [carregar]);
+  }, [carregar, carregarDiagnostico]);
 
   useEffect(() => {
     void recarregar();
   }, [recarregar]);
 
-  async function executar(acao: () => Promise<Retorno>) {
-    setFeedback(null);
+  const situacao = useMemo(() => (config ? situacaoDe(config) : null), [config]);
+
+  // ?configurar=true (atalhos do diagnóstico) abre o assistente.
+  useEffect(() => {
+    if (configurar && config) {
+      setAssistenteAberto(true);
+      void navigate({ search: (s: BuscaComissoes) => ({ ...s, configurar: undefined }), replace: true });
+    }
+  }, [configurar, config, navigate]);
+
+  // Atalhos: posiciona a tela no profissional ou na aba indicada.
+  useEffect(() => {
+    if (!config) return;
+    const alvo = profissional ? `comissao-${profissional}` : aba ? "abas-comissoes" : null;
+    if (!alvo) return;
+    const t = window.setTimeout(() => {
+      document.getElementById(alvo)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [aba, profissional, config]);
+
+  async function executar(acao: () => Promise<Retorno>, opcoes: { local?: boolean } = {}): Promise<Retorno> {
+    if (!opcoes.local) setFeedback(null);
     try {
       const r = await acao();
-      setFeedback(r);
+      if (!opcoes.local) setFeedback(r);
       if (r.sucesso) await recarregar();
-      return r.sucesso;
+      return r;
     } catch (error) {
       console.error(error);
-      setFeedback({ sucesso: false, mensagem: "Não foi possível salvar. Tente novamente." });
-      return false;
+      const r = { sucesso: false, mensagem: "Não foi possível salvar (falha de comunicação). Nada foi alterado; tente novamente." };
+      if (!opcoes.local) setFeedback(r);
+      return r;
     }
   }
 
@@ -125,12 +180,20 @@ function AdminComissoesPage() {
     <div className={classePagina}>
       <PageHeader
         title="Comissões e distribuição"
-        subtitle="Defina quanto cada profissional recebe e como o restante de cada venda e atendimento é distribuído. Alterações valem só para transações futuras."
+        subtitle="Defina quanto cada profissional recebe e quem fica com o restante de cada atendimento e venda. Alterações valem a partir de agora."
         actions={
-          <button type="button" onClick={() => void recarregar()} className={classeBotaoSecundario} disabled={carregando}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${carregando ? "animate-spin" : ""}`} />
-            Atualizar
-          </button>
+          <>
+            {config && (
+              <button type="button" onClick={() => setAssistenteAberto(true)} className={classeBotaoSecundario}>
+                <Settings2 className="mr-2 h-4 w-4" />
+                Assistente
+              </button>
+            )}
+            <button type="button" onClick={() => void recarregar()} className={classeBotaoSecundario} disabled={carregando}>
+              <RefreshCw className={`mr-2 h-4 w-4 ${carregando ? "animate-spin" : ""}`} />
+              Atualizar
+            </button>
+          </>
         }
       />
 
@@ -142,24 +205,15 @@ function AdminComissoesPage() {
         </div>
       )}
 
-      <div className="mb-6">
-        <PainelDiagnosticoComissoes atualizarEm={config} />
-      </div>
-
-      {config && config.pendencias > 0 && (
-        <div className="mb-6">
-          <Aviso tipo="atencao">
-            <span className="inline-flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                {config.pendencias} transação(ões) aguardam configuração de comissão ou distribuição.
-                As operações não foram bloqueadas.{" "}
-                <Link to="/admin/repasses" className="underline">
-                  Regularizar pendências
-                </Link>
-              </span>
-            </span>
-          </Aviso>
+      {config && situacao && (
+        <div className="mb-6 space-y-4">
+          <CartaoSituacao
+            situacao={situacao}
+            diagnostico={diagnostico}
+            onConfigurar={() => setAssistenteAberto(true)}
+            onRegularizado={() => void recarregar()}
+          />
+          <PainelDiagnosticoComissoes dados={diagnostico} recolhido />
         </div>
       )}
 
@@ -167,11 +221,12 @@ function AdminComissoesPage() {
         <div className="flex min-h-40 items-center justify-center text-sm text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando configurações...
         </div>
-      ) : config ? (
+      ) : config && situacao ? (
         <Tabs
+          id="abas-comissoes"
           value={aba ?? "comissoes"}
           onValueChange={(v) => void navigate({ search: { aba: v as Aba }, replace: true })}
-          className="min-w-0"
+          className="min-w-0 scroll-mt-6"
         >
           <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
             <TabsTrigger value="comissoes">Comissões</TabsTrigger>
@@ -182,7 +237,7 @@ function AdminComissoesPage() {
           </TabsList>
 
           <TabsContent value="comissoes">
-            <SecaoComissoes config={config} executar={executar} />
+            <SecaoComissoes config={config} situacao={situacao} destacado={profissional} executar={executar} />
           </TabsContent>
           <TabsContent value="distribuicao">
             <SecaoDistribuicao config={config} executar={executar} />
@@ -198,23 +253,123 @@ function AdminComissoesPage() {
           </TabsContent>
         </Tabs>
       ) : null}
+
+      {config && situacao && (
+        <AssistenteConfiguracao
+          aberto={assistenteAberto}
+          onAbertoChange={setAssistenteAberto}
+          config={config}
+          situacao={situacao}
+          diagnostico={diagnostico}
+          onSalvo={recarregar}
+          onIrParaDistribuicao={() => {
+            setAssistenteAberto(false);
+            void navigate({ search: { aba: "distribuicao" }, replace: true });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * Cartão principal: diz em linguagem simples o que falta, o impacto e a ação.
+ * Some (vira confirmação) quando tudo está configurado e sem pendências.
+ */
+function CartaoSituacao({
+  situacao,
+  diagnostico,
+  onConfigurar,
+  onRegularizado,
+}: {
+  situacao: SituacaoConfiguracao;
+  diagnostico: Diagnostico | null;
+  onConfigurar: () => void;
+  onRegularizado: () => void;
+}) {
+  const p = diagnostico?.pendencias;
+
+  if (!situacao.completa) {
+    return (
+      <section className="rounded-2xl border border-gold/50 bg-gold-soft/20 p-4 sm:p-6" aria-labelledby="titulo-situacao">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <h2 id="titulo-situacao" className="font-display text-lg">Configuração necessária</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Enquanto isso não for definido, os atendimentos continuam normalmente, mas a divisão dos
+              valores fica pendente
+              {p && p.total > 0 ? ` (${p.total} transação(ões) aguardando agora, ${formatarMoedaCentavos(p.valorTotalCentavos)})` : ""}.
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {situacao.faltando.map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
+                  <span className="[overflow-wrap:anywhere]">{f}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" onClick={onConfigurar} className={`${classeBotaoPrimario} shrink-0`}>
+            <Settings2 className="mr-2 h-4 w-4" />
+            Configurar comissões e distribuição
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (p && p.regularizaveis > 0) {
+    return (
+      <section className="rounded-2xl border border-gold/50 bg-gold-soft/20 p-4 sm:p-6" aria-labelledby="titulo-situacao">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 id="titulo-situacao" className="font-display text-lg">
+              {p.regularizaveis} transação(ões) prontas para regularizar
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              A configuração está completa. Falta aplicar as regras às transações que ficaram pendentes
+              ({formatarMoedaCentavos(p.valorRegularizavelCentavos)}).
+              {p.bloqueadas > 0 ? ` ${p.bloqueadas} ainda dependem de algum ajuste (veja os detalhes abaixo).` : ""}
+            </p>
+          </div>
+          <RegularizacaoGlobal rotulo="Regularizar pendências" onConcluir={onRegularizado} />
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <Aviso tipo="sucesso">
+      <span className="inline-flex items-start gap-2">
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          Comissões e distribuição configuradas.
+          {p && p.total > 0
+            ? ` ${p.total} transação(ões) ainda dependem de algum ajuste: veja os detalhes do diagnóstico.`
+            : " Nenhuma transação pendente."}
+        </span>
+      </span>
+    </Aviso>
   );
 }
 
 type PropsSecao = {
   config: Config;
-  executar: (acao: () => Promise<Retorno>) => Promise<boolean>;
+  executar: (acao: () => Promise<Retorno>, opcoes?: { local?: boolean }) => Promise<Retorno>;
 };
 
 // ---------------------------------------------------------------------------
 // Comissões por profissional
 // ---------------------------------------------------------------------------
 
-function SecaoComissoes({ config, executar }: PropsSecao) {
-  const profissionais = config.profissionais.filter(
-    (p) => p.ativo || config.regrasComissao.some((r) => r.profissionalId === p.id),
-  );
+function SecaoComissoes({
+  config,
+  situacao,
+  destacado,
+  executar,
+}: PropsSecao & { situacao: SituacaoConfiguracao; destacado?: string }) {
+  // Ativos, inativos com pendências e inativos que ainda têm regras.
+  const profissionais = situacao.profissionais;
 
   if (profissionais.length === 0) {
     return (
@@ -226,18 +381,71 @@ function SecaoComissoes({ config, executar }: PropsSecao) {
     );
   }
 
+  const irPara = (id: string) =>
+    document.getElementById(`comissao-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const textoBps = (bps: number | null) =>
+    bps === null ? <span className="text-gold">Não definida</span> : formatarBps(bps);
+
   return (
     <div className="space-y-4">
+      <Painel
+        titulo="Resumo das comissões"
+        icone={Percent}
+        semPadding
+        descricao="Comissão padrão de cada profissional. “Não definida” é diferente de 0%: sem definição, as transações ficam aguardando."
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="text-xs text-muted-foreground">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 text-left font-normal">Profissional</th>
+                <th className="px-3 py-2 text-left font-normal">Serviços</th>
+                {situacao.usaProdutos && <th className="px-3 py-2 text-left font-normal">Produtos</th>}
+                <th className="px-3 py-2 text-left font-normal">Tipo</th>
+                <th className="px-3 py-2 text-left font-normal">Pendências</th>
+                <th className="px-3 py-2 text-right font-normal"><span className="sr-only">Ação</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {profissionais.map((p) => {
+                const pendentes = p.pendencias.SERVICO + p.pendencias.PRODUTO;
+                return (
+                  <tr key={p.id}>
+                    <td className="max-w-[200px] px-4 py-2 [overflow-wrap:anywhere]">
+                      {p.nome} {!p.ativo && <Etiqueta tom="vermelho">Inativo</Etiqueta>}
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">{textoBps(p.servicoBps)}</td>
+                    {situacao.usaProdutos && <td className="px-3 py-2 tabular-nums">{textoBps(p.produtoBps)}</td>}
+                    <td className="px-3 py-2 text-xs text-muted-foreground">
+                      {p.especificas > 0 ? `Padrão + ${p.especificas} por item` : "Padrão"}
+                    </td>
+                    <td className="px-3 py-2">
+                      {pendentes > 0 ? <Etiqueta tom="ouro">{pendentes}</Etiqueta> : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <button type="button" onClick={() => irPara(p.id)} className="text-xs font-medium text-gold underline underline-offset-2">
+                        {p.faltaServico || p.faltaProduto ? "Configurar" : "Editar"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Painel>
+
       <Aviso tipo="info">
-        Base de cálculo: {DESCRICAO_BASE_CALCULO} Regra específica de um serviço ou produto
-        prevalece sobre a padrão. Sem regra, a transação fica pendente (sem inventar percentual) e
-        pode ser regularizada depois.
+        Base de cálculo: {DESCRICAO_BASE_CALCULO} Uma regra para um serviço ou produto específico
+        prevalece sobre a padrão. Sem regra, a transação fica aguardando (nenhum percentual é
+        inventado) e pode ser regularizada depois.
       </Aviso>
       <div className="grid gap-4 xl:grid-cols-2">
         {profissionais.map((profissional) => (
           <CardComissaoProfissional
             key={profissional.id}
             profissional={profissional}
+            destacado={destacado === profissional.id}
             config={config}
             executar={executar}
           />
@@ -249,9 +457,10 @@ function SecaoComissoes({ config, executar }: PropsSecao) {
 
 function CardComissaoProfissional({
   profissional,
+  destacado,
   config,
   executar,
-}: PropsSecao & { profissional: Config["profissionais"][number] }) {
+}: PropsSecao & { profissional: SituacaoConfiguracao["profissionais"][number]; destacado: boolean }) {
   const salvar = useServerFn(adminSalvarRegraComissao);
   const regras = config.regrasComissao.filter((r) => r.profissionalId === profissional.id);
   const padrao = (tipo: TipoItem) => regras.find((r) => r.tipoItem === tipo && !r.servicoId && !r.produtoId);
@@ -263,13 +472,19 @@ function CardComissaoProfissional({
   const [novoItem, setNovoItem] = useState("");
   const [novoTexto, setNovoTexto] = useState("");
   const [erroLocal, setErroLocal] = useState("");
+  const [retorno, setRetorno] = useState<Retorno | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const servicoSalvo = padrao("SERVICO")?.percentualBps ?? null;
+  const produtoSalvo = padrao("PRODUTO")?.percentualBps ?? null;
 
+  // Reflete o valor salvo somente quando ELE muda: salvar outro profissional
+  // não apaga o que foi digitado (e ainda não salvo) neste cartão.
   useEffect(() => {
-    setServicoTexto(bpsParaTexto(padrao("SERVICO")?.percentualBps));
-    setProdutoTexto(bpsParaTexto(padrao("PRODUTO")?.percentualBps));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config]);
+    setServicoTexto(bpsParaTexto(servicoSalvo));
+  }, [servicoSalvo]);
+  useEffect(() => {
+    setProdutoTexto(bpsParaTexto(produtoSalvo));
+  }, [produtoSalvo]);
 
   const nomeItem = (r: (typeof regras)[number]) =>
     r.servicoId
@@ -286,43 +501,59 @@ function CardComissaoProfissional({
     const vazio = params.texto.trim() === "";
     const bps = vazio ? null : percentualTextoParaBps(params.texto);
 
+    setRetorno(null);
+
     if (!vazio && bps === null) {
       setErroLocal("Percentual inválido: use um número de 0 a 100, com até 2 casas decimais.");
       return false;
     }
 
-    if (vazio && !window.confirm("Remover esta regra? Novas transações ficarão pendentes até haver outra regra.")) {
+    if (vazio && params.servicoId == null && params.produtoId == null && (params.tipoItem === "SERVICO" ? servicoSalvo : produtoSalvo) === null) {
+      setErroLocal("Informe um percentual (0 é aceito).");
+      return false;
+    }
+
+    if (vazio && !window.confirm("Remover esta comissão? Novas transações sem outra regra ficarão aguardando definição.")) {
       return false;
     }
 
     setSalvando(true);
-    const ok = await executar(() =>
-      salvar({
-        data: {
-          profissionalId: profissional.id,
-          tipoItem: params.tipoItem,
-          servicoId: params.servicoId ?? null,
-          produtoId: params.produtoId ?? null,
-          percentualBps: bps,
-        },
-      }),
+    const r = await executar(
+      () =>
+        salvar({
+          data: {
+            profissionalId: profissional.id,
+            tipoItem: params.tipoItem,
+            servicoId: params.servicoId ?? null,
+            produtoId: params.produtoId ?? null,
+            percentualBps: bps,
+          },
+        }),
+      { local: true },
     );
+    setRetorno(r);
     setSalvando(false);
-    return ok;
+    return r.sucesso;
   }
 
   const itensDisponiveis = novoTipo === "SERVICO" ? config.servicos : config.produtos;
+  const ehAdministrador = config.profissionais.find((p) => p.id === profissional.id)?.ehAdministrador;
+  const pendentes = profissional.pendencias.SERVICO + profissional.pendencias.PRODUTO;
 
   return (
+    <div id={`comissao-${profissional.id}`} className={`scroll-mt-6 rounded-2xl ${destacado ? "ring-2 ring-gold" : ""}`}>
     <Painel
       titulo={profissional.nome}
       icone={Percent}
       descricao={
         <span className="flex flex-wrap gap-1.5">
-          {!profissional.ativo && <Etiqueta tom="vermelho">Inativo</Etiqueta>}
-          {profissional.ehAdministrador && <Etiqueta>Conta administrativa que também atende</Etiqueta>}
-          {!padrao("SERVICO") && <Etiqueta tom="ouro">Sem comissão padrão de serviços</Etiqueta>}
-          {!padrao("PRODUTO") && <Etiqueta tom="ouro">Sem comissão padrão de produtos</Etiqueta>}
+          {!profissional.ativo && <Etiqueta tom="vermelho">Inativo (continua inativo)</Etiqueta>}
+          {ehAdministrador && <Etiqueta>Conta administrativa que também atende</Etiqueta>}
+          {pendentes > 0 && <Etiqueta tom="ouro">{pendentes} transação(ões) aguardando</Etiqueta>}
+          {servicoSalvo === null && <Etiqueta tom="ouro">Comissão de serviços não definida</Etiqueta>}
+          {produtoSalvo === null && (profissional.pendencias.PRODUTO > 0 || config.produtosEmUso > 0) && (
+            <Etiqueta tom={profissional.pendencias.PRODUTO > 0 ? "ouro" : "neutro"}>Comissão de produtos não definida</Etiqueta>
+          )}
         </span>
       }
     >
@@ -344,7 +575,8 @@ function CardComissaoProfissional({
                   inputMode="decimal"
                   value={valor}
                   onChange={(e) => setValor(e.target.value)}
-                  placeholder="Não definido"
+                  placeholder="—"
+                  title="Não definida (diferente de 0%)"
                   className={`${classeCampo} pr-8`}
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
@@ -453,8 +685,14 @@ function CardComissaoProfissional({
           </button>
         </div>
         {erroLocal && <p role="alert" className="mt-2 text-xs text-destructive">{erroLocal}</p>}
+        {retorno && (
+          <div className="mt-3">
+            <Aviso tipo={retorno.sucesso ? "sucesso" : "erro"}>{retorno.mensagem}</Aviso>
+          </div>
+        )}
       </div>
     </Painel>
+    </div>
   );
 }
 
@@ -464,27 +702,90 @@ function CardComissaoProfissional({
 
 function SecaoDistribuicao({ config, executar }: PropsSecao) {
   const ativos = config.beneficiarios.filter((b) => b.ativo);
+  const usaProdutos = config.produtosEmUso > 0;
 
   if (ativos.length === 0) {
     return (
-      <Painel titulo="Distribuição financeira" icone={Landmark}>
-        <EstadoVazio icone={Landmark} titulo="Cadastre os beneficiários primeiro">
-          Crie na aba Beneficiários quem participa dos valores (ex.: a própria barbearia, o
-          proprietário, sócios). Ter acesso de administrador não gera participação automática.
-        </EstadoVazio>
+      <Painel
+        titulo="Distribuição financeira"
+        icone={Landmark}
+        descricao="Primeiro, cadastre quem recebe o valor que sobra após a comissão. Normalmente é a própria barbearia."
+      >
+        <FormNovoBeneficiario config={config} executar={executar} rotuloBotao="Cadastrar e continuar" />
       </Painel>
     );
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <EditorDistribuicao tipo="SERVICO" config={config} executar={executar} />
-      <EditorDistribuicao tipo="PRODUTO" config={config} executar={executar} />
+    <div className="space-y-4">
+      <div className="grid gap-4 xl:grid-cols-2">
+        <EditorDistribuicao tipo="SERVICO" config={config} executar={executar} />
+        <EditorDistribuicao tipo="PRODUTO" config={config} executar={executar} opcional={!usaProdutos} />
+      </div>
+      <details className="rounded-2xl border border-border bg-surface">
+        <summary className="cursor-pointer px-4 py-3 text-sm text-gold sm:px-6">+ Cadastrar outro beneficiário (sócio, proprietário...)</summary>
+        <div className="border-t border-border p-4 sm:p-6">
+          <FormNovoBeneficiario config={config} executar={executar} rotuloBotao="Cadastrar" />
+        </div>
+      </details>
     </div>
   );
 }
 
-function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: TipoItem }) {
+/** Cadastro rápido de beneficiário; sugere a barbearia quando ela ainda não existe. */
+function FormNovoBeneficiario({
+  config,
+  executar,
+  rotuloBotao,
+}: PropsSecao & { rotuloBotao: string }) {
+  const salvar = useServerFn(adminSalvarBeneficiario);
+  const existeBarbearia = config.beneficiarios.some((b) => b.ativo && b.tipo === "BARBEARIA");
+  const [nome, setNome] = useState(existeBarbearia ? "" : NOME_BARBEARIA);
+  const [tipo, setTipo] = useState(existeBarbearia ? "SOCIO" : "BARBEARIA");
+  const [salvando, setSalvando] = useState(false);
+  const [retorno, setRetorno] = useState<Retorno | null>(null);
+
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSalvando(true);
+        const r = await executar(() => salvar({ data: { nome, tipo: tipo as "BARBEARIA", ativo: true } }), { local: true });
+        setSalvando(false);
+        setRetorno(r);
+        if (r.sucesso) setNome("");
+      }}
+    >
+      <label className="min-w-0 space-y-1.5">
+        <span className={classeRotulo}>Nome</span>
+        <input value={nome} onChange={(e) => setNome(e.target.value)} required minLength={2} maxLength={100} className={classeCampo} />
+      </label>
+      <label className="min-w-0 space-y-1.5">
+        <span className={classeRotulo}>Tipo</span>
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={classeCampo}>
+          {Object.entries(ROTULO_TIPO_BENEFICIARIO).map(([valor, rotulo]) => (
+            <option key={valor} value={valor}>{rotulo}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={salvando} className={classeBotaoPrimario}>
+        {salvando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {rotuloBotao}
+      </button>
+      <p className="text-xs text-muted-foreground sm:col-span-3">
+        A parte do tipo “Barbearia” fica no caixa (retida) e não entra em repasses.
+      </p>
+      {retorno && (
+        <div className="sm:col-span-3">
+          <Aviso tipo={retorno.sucesso ? "sucesso" : "erro"}>{retorno.mensagem}</Aviso>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function EditorDistribuicao({ tipo, config, executar, opcional = false }: PropsSecao & { tipo: TipoItem; opcional?: boolean }) {
   const salvar = useServerFn(adminSalvarRegraDistribuicao);
   const vigente = config.regrasDistribuicao.find((r) => r.tipoItem === tipo) ?? null;
   const beneficiarios = config.beneficiarios.filter((b) => b.ativo);
@@ -494,13 +795,17 @@ function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: Tip
       parcelas: vigente?.parcelas.map((p) => ({ beneficiarioId: p.beneficiario.id, texto: bpsParaTexto(p.percentualBps) })) ?? [],
       restanteId: vigente?.beneficiarioRestante.id ?? "",
     }),
-    [vigente],
+    // Só uma nova versão salva redefine o formulário: recarregar após salvar
+    // a outra distribuição não apaga o que foi digitado aqui.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [vigente?.id],
   );
 
   const [parcelas, setParcelas] = useState(estadoInicial().parcelas);
   const [restanteId, setRestanteId] = useState(estadoInicial().restanteId);
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [retorno, setRetorno] = useState<Retorno | null>(null);
 
   useEffect(() => {
     const inicial = estadoInicial();
@@ -556,7 +861,9 @@ function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: Tip
       descricao={
         vigente
           ? `Versão ${vigente.versao} vigente desde ${formatarDataHora(vigente.vigenteDesde)}.`
-          : "Ainda não configurada: transações deste tipo ficarão pendentes."
+          : opcional
+            ? "Opcional: só é necessária se a barbearia vender produtos. Serviços não dependem dela."
+            : "Ainda não configurada: transações deste tipo ficam aguardando até você salvar."
       }
     >
       <p className="text-sm text-muted-foreground">
@@ -712,11 +1019,14 @@ function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: Tip
           onClick={async () => {
             if (!window.confirm("Salvar nova versão da distribuição? Ela vale apenas para transações efetivadas a partir de agora.")) return;
             setSalvando(true);
-            await executar(() =>
-              salvar({ data: { tipoItem: tipo, parcelas: validas, beneficiarioRestanteId: restanteId, observacao } }),
+            setRetorno(null);
+            const r = await executar(
+              () => salvar({ data: { tipoItem: tipo, parcelas: validas, beneficiarioRestanteId: restanteId, observacao } }),
+              { local: true },
             );
             setSalvando(false);
-            setObservacao("");
+            setRetorno(r);
+            if (r.sucesso) setObservacao("");
           }}
           className={classeBotaoPrimario}
         >
@@ -735,6 +1045,11 @@ function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: Tip
           Descartar alterações
         </button>
       </div>
+      {retorno && (
+        <div className="mt-3">
+          <Aviso tipo={retorno.sucesso ? "sucesso" : "erro"}>{retorno.mensagem}</Aviso>
+        </div>
+      )}
     </Painel>
   );
 }
@@ -745,8 +1060,6 @@ function EditorDistribuicao({ tipo, config, executar }: PropsSecao & { tipo: Tip
 
 function SecaoBeneficiarios({ config, executar }: PropsSecao) {
   const salvar = useServerFn(adminSalvarBeneficiario);
-  const [nome, setNome] = useState("");
-  const [tipo, setTipo] = useState("BARBEARIA");
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">
@@ -755,31 +1068,7 @@ function SecaoBeneficiarios({ config, executar }: PropsSecao) {
         icone={Plus}
         descricao="Beneficiários financeiros são independentes dos perfis de acesso: uma conta de administrador não recebe participação automaticamente."
       >
-        <form
-          className="space-y-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const ok = await executar(() => salvar({ data: { nome, tipo: tipo as "BARBEARIA", ativo: true } }));
-            if (ok) setNome("");
-          }}
-        >
-          <div>
-            <label className={classeRotulo} htmlFor="benef-nome">Nome</label>
-            <input id="benef-nome" value={nome} onChange={(e) => setNome(e.target.value)} required minLength={2} maxLength={100} className={`mt-1.5 ${classeCampo}`} />
-          </div>
-          <div>
-            <label className={classeRotulo} htmlFor="benef-tipo">Tipo</label>
-            <select id="benef-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={`mt-1.5 ${classeCampo}`}>
-              {Object.entries(ROTULO_TIPO_BENEFICIARIO).map(([valor, rotulo]) => (
-                <option key={valor} value={valor}>{rotulo}</option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-muted-foreground">
-              A parte do tipo “Barbearia” fica no caixa (retida) e não entra em repasses.
-            </p>
-          </div>
-          <button type="submit" className={classeBotaoPrimario}>Cadastrar</button>
-        </form>
+        <FormNovoBeneficiario config={config} executar={executar} rotuloBotao="Cadastrar" />
       </Painel>
 
       <Painel titulo="Beneficiários" icone={Landmark} semPadding>
