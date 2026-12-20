@@ -213,10 +213,10 @@ export function NotificadorNativo() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-xs rounded-2xl border border-border bg-surface p-4 shadow-xl">
-      <p className="text-sm font-medium">
-        Ativar notificações
-      </p>
+    // No celular o aviso fica no fluxo da página (acima do conteúdo) para não
+    // cobrir cartões e botões; a partir de sm continua flutuando no canto.
+    <div className="mx-4 mt-4 rounded-2xl border border-border bg-surface p-4 shadow-xl sm:fixed sm:bottom-4 sm:right-4 sm:z-50 sm:m-0 sm:max-w-xs">
+      <p className="text-sm font-medium">Ativar notificações</p>
 
       <p className="mt-1 text-xs text-muted-foreground">
         Receba avisos de novos agendamentos no canto da tela.

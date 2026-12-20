@@ -13,16 +13,21 @@ import {
 
 export type PeriodoSelecionado = IntervaloDatasFinanceiro & { tipo: TipoPeriodoFinanceiro };
 
-const ROTULOS: Record<TipoPeriodoFinanceiro, string> = {
+export type TipoPeriodoRapido = Exclude<TipoPeriodoFinanceiro, "personalizado">;
+
+const ROTULOS_PERIODO: Record<TipoPeriodoFinanceiro, string> = {
   hoje: "Hoje",
+  ontem: "Ontem",
   semanaAtual: "Semana atual",
   ultimos7: "Últimos 7 dias",
+  ultimos30: "Últimos 30 dias",
   mesAtual: "Mês atual",
   mesAnterior: "Mês anterior",
   personalizado: "Personalizado",
 };
 
-const RAPIDOS: Exclude<TipoPeriodoFinanceiro, "personalizado">[] = [
+/** Atalhos padrão (telas existentes: Despesas, Vendas, LTV/CAC...). */
+const RAPIDOS_PADRAO: TipoPeriodoRapido[] = [
   "hoje",
   "semanaAtual",
   "ultimos7",
@@ -30,9 +35,7 @@ const RAPIDOS: Exclude<TipoPeriodoFinanceiro, "personalizado">[] = [
   "mesAnterior",
 ];
 
-export function periodoRapido(
-  tipo: Exclude<TipoPeriodoFinanceiro, "personalizado">,
-): PeriodoSelecionado {
+export function periodoRapido(tipo: TipoPeriodoRapido): PeriodoSelecionado {
   return { tipo, ...calcularPeriodoRapido(tipo, hojeSaoPaulo()) };
 }
 
@@ -44,11 +47,14 @@ export function FiltroPeriodo({
   periodo,
   onAlterar,
   carregando = false,
+  opcoes = RAPIDOS_PADRAO,
   children,
 }: {
   periodo: PeriodoSelecionado;
   onAlterar: (periodo: PeriodoSelecionado) => void;
   carregando?: boolean;
+  /** Atalhos exibidos (o personalizado está sempre disponível). */
+  opcoes?: TipoPeriodoRapido[];
   children?: React.ReactNode;
 }) {
   const [aberto, setAberto] = useState(periodo.tipo === "personalizado");
@@ -75,8 +81,8 @@ export function FiltroPeriodo({
 
   return (
     <section className="mb-6 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <div className="flex flex-wrap gap-2">
-        {RAPIDOS.map((tipo) => (
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        {opcoes.map((tipo) => (
           <button
             key={tipo}
             type="button"
@@ -86,13 +92,13 @@ export function FiltroPeriodo({
               setErro("");
               onAlterar(periodoRapido(tipo));
             }}
-            className={`rounded-full border px-4 py-2 text-sm transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition ${
               ativo === tipo
                 ? "border-gold bg-gold-soft text-gold"
                 : "border-border bg-background text-muted-foreground hover:bg-surface-elevated"
             }`}
           >
-            {ROTULOS[tipo]}
+            {ROTULOS_PERIODO[tipo]}
           </button>
         ))}
 
@@ -104,7 +110,7 @@ export function FiltroPeriodo({
             setAberto(true);
             setRascunho({ dataInicial: periodo.dataInicial, dataFinal: periodo.dataFinal });
           }}
-          className={`inline-flex items-center rounded-full border px-4 py-2 text-sm transition ${
+          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-4 py-2 text-sm transition ${
             ativo === "personalizado"
               ? "border-gold bg-gold-soft text-gold"
               : "border-border bg-background text-muted-foreground hover:bg-surface-elevated"
@@ -155,7 +161,7 @@ export function FiltroPeriodo({
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-sm">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Período</span>
-        <span className="font-medium text-gold">{ROTULOS[periodo.tipo]}</span>
+        <span className="font-medium text-gold">{ROTULOS_PERIODO[periodo.tipo]}</span>
         <span className="text-muted-foreground">{formatarIntervaloDatas(periodo)}</span>
         {carregando && <span className="text-xs text-muted-foreground">Carregando...</span>}
       </div>

@@ -43,6 +43,8 @@ export type AtendimentoParaIndicadores = {
   precoTabelaCentavos: number;
   /** Existe apuração ativa (comissão calculada) para este atendimento. */
   temApuracao: boolean;
+  /** Início do atendimento (data de competência). Usado na evolução do período. */
+  data?: Date | string;
   /**
    * Serviços ativos da visita (principal + extras). Vazio/ausente = somente
    * o serviço agendado (registros anteriores aos extras). A soma de
@@ -53,6 +55,8 @@ export type AtendimentoParaIndicadores = {
 
 export type ItemAtendimentoParaIndicadores = {
   servicoId: string;
+  /** AGENDADO (serviço principal) ou EXTRA. Ausente = tratado como principal. */
+  origem?: "AGENDADO" | "EXTRA" | string;
   nome: string;
   /** Preço de tabela congelado × quantidade. */
   valorOriginalCentavos: number;
@@ -73,6 +77,8 @@ export type ItemVendaParaIndicadores = {
   descontoCentavos: number;
   totalCentavos: number;
   statusVenda: "CONCLUIDA" | "CANCELADA" | "ESTORNADA" | string;
+  /** Data da venda. Usada na evolução do período. */
+  data?: Date | string;
 };
 
 export type LancamentoParaIndicadores = {
@@ -92,6 +98,8 @@ export type ApuracaoParaIndicadores = {
   valorEfetivoCentavos: number;
   custoDiretoCentavos: number | null;
   lancamentos: LancamentoParaIndicadores[];
+  /** Data de competência. Usada na evolução do período. */
+  dataCompetencia?: Date | string;
 };
 
 export type EntradaIndicadores = {
@@ -104,7 +112,7 @@ export type EntradaIndicadores = {
   /** Repasses efetivamente pagos ao profissional no período (data do pagamento). */
   repasses: { profissionalId: string; valorCentavos: number }[];
   /** Receitas sem profissional responsável (pagamentos de assinatura). */
-  pagamentosAssinatura: { valorCentavos: number }[];
+  pagamentosAssinatura: { valorCentavos: number; data?: Date | string }[];
   /** false quando o recorte é de um único profissional. */
   incluirNaoAtribuido: boolean;
 };
@@ -155,6 +163,26 @@ export function descontoItens(itens: ItemAtendimentoParaIndicadores[]): number {
   );
 }
 
+/** Parte do valor recebido de uma visita que corresponde a serviços extras. */
+export function receitaExtrasVisita(a: AtendimentoParaIndicadores): number {
+  return (a.itens ?? []).reduce(
+    (soma, item) => (item.origem === "EXTRA" ? soma + (item.valorRecebidoCentavos ?? 0) : soma),
+    0,
+  );
+}
+
+/**
+ * Desconto comercial de uma visita concluída: por item quando a visita tem
+ * itens (principal + extras), senão pelo critério do serviço único. Usada no
+ * individual E no consolidado, para que o desconto seja contado uma única vez
+ * e pela mesma regra nos dois recortes.
+ */
+export function descontoVisita(a: AtendimentoParaIndicadores): number {
+  const itens = a.itens ?? [];
+
+  return itens.length > 0 ? descontoItens(itens) : descontoAtendimento(a);
+}
+
 type Totais = {
   atendimentosRealizados: number;
   atendimentosPorAssinatura: number;
@@ -162,6 +190,7 @@ type Totais = {
   atendimentosPerdidos: number;
   receitaServicosCentavos: number;
   receitaProdutosCentavos: number;
+  receitaExtrasCentavos: number;
   descontosCentavos: number;
   /** Vendas canceladas/estornadas no período (já fora da receita). */
   vendasEstornadasCentavos: number;
@@ -177,6 +206,7 @@ type Totais = {
   custosDiretosCentavos: number;
   itensSemCusto: number;
   apuracoesPendentes: number;
+  valorSemDefinicaoCentavos: number;
   atendimentosSemApuracao: number;
   quantidadeProdutos: number;
 };
@@ -189,6 +219,7 @@ function totaisVazios(): Totais {
     atendimentosPerdidos: 0,
     receitaServicosCentavos: 0,
     receitaProdutosCentavos: 0,
+    receitaExtrasCentavos: 0,
     descontosCentavos: 0,
     vendasEstornadasCentavos: 0,
     previstoEmAbertoCentavos: 0,
@@ -203,6 +234,7 @@ function totaisVazios(): Totais {
     custosDiretosCentavos: 0,
     itensSemCusto: 0,
     apuracoesPendentes: 0,
+    valorSemDefinicaoCentavos: 0,
     atendimentosSemApuracao: 0,
     quantidadeProdutos: 0,
   };
@@ -226,6 +258,8 @@ export type IndicadoresProfissional = {
   clientesAtendidos: number;
   receita: {
     servicosCentavos: number;
+    /** Parte da receita de serviços que veio de serviços extras (já incluída em servicosCentavos). */
+    extrasCentavos: number;
     produtosCentavos: number;
     /** Antes dos descontos comerciais. */
     brutoCentavos: number;
@@ -259,7 +293,12 @@ export type IndicadoresProfissional = {
   margemContribuicao: { valorCentavos: number | null; motivoIndisponivel: string | null };
   servicos: { servicoId: string; nome: string; quantidade: number; receitaCentavos: number }[];
   produtos: { produtoId: string; nome: string; quantidade: number; receitaCentavos: number }[];
-  pendencias: { apuracoesPendentes: number; atendimentosSemApuracao: number };
+  pendencias: {
+    apuracoesPendentes: number;
+    /** Valor das transações sem regra configurada (sem comissão nem distribuição definidas). */
+    valorSemDefinicaoCentavos: number;
+    atendimentosSemApuracao: number;
+  };
 };
 
 export type ResultadoIndicadores = {
@@ -270,10 +309,16 @@ export type ResultadoIndicadores = {
     receitaProdutosCentavos: number;
     receitaNaoAtribuidaCentavos: number;
     receitaTotalCentavos: number;
+    /** Parte da receita de serviços vinda de extras (já incluída em receitaServicosCentavos). */
+    receitaExtrasCentavos: number;
     descontosCentavos: number;
     comissoesGeradasCentavos: number;
     comissoesPagasCentavos: number;
     comissoesPendentesCentavos: number;
+    comissoesACompensarCentavos: number;
+    participacaoBarbeariaCentavos: number;
+    participacaoDemaisCentavos: number;
+    valorSemDefinicaoCentavos: number;
     restanteAposComissoesCentavos: number;
     atendimentosRealizados: number;
     clientesAtendidos: number;
@@ -286,6 +331,7 @@ export type ResultadoIndicadores = {
     ok: boolean;
     diferencaReceitaCentavos: number;
     diferencaComissoesCentavos: number;
+    diferencaDescontosCentavos: number;
   };
 };
 
@@ -357,7 +403,8 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
 
       r.atendimentosRealizados += 1;
       r.receitaServicosCentavos += valor;
-      r.descontosCentavos += itens.length > 0 ? descontoItens(itens) : descontoAtendimento(a);
+      r.receitaExtrasCentavos += receitaExtrasVisita(a);
+      r.descontosCentavos += descontoVisita(a);
       if (a.formaPagamento === "ASSINATURA") r.atendimentosPorAssinatura += 1;
       if (!a.temApuracao) r.atendimentosSemApuracao += 1;
       registrarCliente(a.profissionalId, a.clienteId);
@@ -423,7 +470,10 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
   for (const ap of entrada.apuracoes) {
     const r = t(ap.profissionalId);
 
-    if (ap.status === "PENDENTE_CONFIGURACAO") r.apuracoesPendentes += 1;
+    if (ap.status === "PENDENTE_CONFIGURACAO") {
+      r.apuracoesPendentes += 1;
+      r.valorSemDefinicaoCentavos += ap.valorEfetivoCentavos;
+    }
 
     if (ap.custoDiretoCentavos === null) {
       if (ap.valorEfetivoCentavos > 0) r.itensSemCusto += 1;
@@ -485,6 +535,7 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
       clientesAtendidos: clientes.get(id)?.size ?? 0,
       receita: {
         servicosCentavos: r.receitaServicosCentavos,
+        extrasCentavos: r.receitaExtrasCentavos,
         produtosCentavos: r.receitaProdutosCentavos,
         brutoCentavos: liquido + r.descontosCentavos,
         descontosCentavos: r.descontosCentavos,
@@ -526,6 +577,7 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
         .sort((a, b) => b.receitaCentavos - a.receitaCentavos),
       pendencias: {
         apuracoesPendentes: r.apuracoesPendentes,
+        valorSemDefinicaoCentavos: r.valorSemDefinicaoCentavos,
         atendimentosSemApuracao: r.atendimentosSemApuracao,
       },
     };
@@ -554,6 +606,9 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
     ap.lancamentos.filter((l) => l.status !== "ESTORNADO"),
   );
   const comissoes = lancamentosAtivos.filter((l) => l.papel === "COMISSAO_PROFISSIONAL");
+  const participacoesAtivas = lancamentosAtivos.filter((l) => l.papel !== "COMISSAO_PROFISSIONAL");
+  const somar = (lista: { valorCentavos: number }[]) =>
+    lista.reduce((s, l) => s + l.valorCentavos, 0);
   const comissoesGeradas = comissoes.reduce((s, l) => s + l.valorCentavos, 0);
   const receitaTotal = receitaServicos + receitaProdutos + receitaNaoAtribuida;
   const clientesConsolidados = new Set(
@@ -565,6 +620,10 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
   const somaReceitaPartes =
     profissionais.reduce((s, p) => s + p.receita.liquidoCentavos, 0) + receitaNaoAtribuida;
   const somaComissoesPartes = profissionais.reduce((s, p) => s + p.comissoes.geradasCentavos, 0);
+  const descontosConsolidados =
+    concluidos.reduce((s, a) => s + descontoVisita(a), 0) +
+    itensConcluidos.reduce((s, i) => s + i.descontoCentavos, 0);
+  const somaDescontosPartes = profissionais.reduce((s, p) => s + p.receita.descontosCentavos, 0);
 
   return {
     profissionais,
@@ -574,9 +633,8 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
       receitaProdutosCentavos: receitaProdutos,
       receitaNaoAtribuidaCentavos: receitaNaoAtribuida,
       receitaTotalCentavos: receitaTotal,
-      descontosCentavos:
-        concluidos.reduce((s, a) => s + descontoAtendimento(a), 0) +
-        itensConcluidos.reduce((s, i) => s + i.descontoCentavos, 0),
+      receitaExtrasCentavos: concluidos.reduce((s, a) => s + receitaExtrasVisita(a), 0),
+      descontosCentavos: descontosConsolidados,
       comissoesGeradasCentavos: comissoesGeradas,
       comissoesPagasCentavos: comissoes
         .filter((l) => l.status === "PAGO")
@@ -584,14 +642,30 @@ export function calcularIndicadoresFinanceiros(entrada: EntradaIndicadores): Res
       comissoesPendentesCentavos: comissoes
         .filter((l) => l.status === "PENDENTE")
         .reduce((s, l) => s + l.valorCentavos, 0),
+      comissoesACompensarCentavos: somar(entrada.comissoesACompensar),
+      participacaoBarbeariaCentavos: somar(
+        participacoesAtivas.filter((l) => l.tipoBeneficiario === "BARBEARIA"),
+      ),
+      participacaoDemaisCentavos: somar(
+        participacoesAtivas.filter((l) => l.tipoBeneficiario !== "BARBEARIA"),
+      ),
+      valorSemDefinicaoCentavos: somar(
+        entrada.apuracoes
+          .filter((ap) => ap.status === "PENDENTE_CONFIGURACAO")
+          .map((ap) => ({ valorCentavos: ap.valorEfetivoCentavos })),
+      ),
       restanteAposComissoesCentavos: receitaTotal - comissoesGeradas,
       atendimentosRealizados: concluidos.length,
       clientesAtendidos: clientesConsolidados.size,
     },
     conciliacao: {
-      ok: somaReceitaPartes === receitaTotal && somaComissoesPartes === comissoesGeradas,
+      ok:
+        somaReceitaPartes === receitaTotal &&
+        somaComissoesPartes === comissoesGeradas &&
+        somaDescontosPartes === descontosConsolidados,
       diferencaReceitaCentavos: receitaTotal - somaReceitaPartes,
       diferencaComissoesCentavos: comissoesGeradas - somaComissoesPartes,
+      diferencaDescontosCentavos: descontosConsolidados - somaDescontosPartes,
     },
   };
 }

@@ -21,6 +21,7 @@ import {
   definirGranularidade,
   formatarDataIso,
   formatarIntervaloDatas,
+  hojeSaoPaulo,
   type GranularidadeFinanceira,
   type IntervaloDatasFinanceiro,
   obterLimitesConsultaUtc,
@@ -155,6 +156,42 @@ describe("calcularPeriodoRapido", () => {
     assert.deepEqual(calcularPeriodoRapido("mesAnterior", "2028-03-31"), {
       dataInicial: "2028-02-01",
       dataFinal: "2028-02-29",
+    });
+  });
+
+  test("ontem e últimos 30 dias, inclusive viradas de mês e de ano", () => {
+    assert.deepEqual(calcularPeriodoRapido("ontem", "2026-03-01"), {
+      dataInicial: "2026-02-28",
+      dataFinal: "2026-02-28",
+    });
+    assert.deepEqual(calcularPeriodoRapido("ontem", "2027-01-01"), {
+      dataInicial: "2026-12-31",
+      dataFinal: "2026-12-31",
+    });
+    assert.deepEqual(calcularPeriodoRapido("ultimos30", "2026-12-20"), {
+      dataInicial: "2026-11-21",
+      dataFinal: "2026-12-20",
+    });
+    assert.deepEqual(calcularPeriodoRapido("ultimos30", "2028-03-10"), {
+      dataInicial: "2028-02-10",
+      dataFinal: "2028-03-10",
+    });
+    // 30 dias corridos, contando hoje.
+    const p = calcularPeriodoRapido("ultimos30", "2026-12-20");
+    assert.equal(validarPeriodoFinanceiro(p.dataInicial, p.dataFinal).valido, true);
+    assert.deepEqual(validarPeriodoFinanceiro(p.dataInicial, p.dataFinal), {
+      valido: true,
+      dias: 30,
+    });
+  });
+
+  test("ontem usa o calendário de São Paulo, não o UTC", () => {
+    // 01/03/2026 01:30 UTC = 28/02/2026 22:30 em São Paulo → "hoje" é 28/02, "ontem" 27/02.
+    const hoje = hojeSaoPaulo(new Date("2026-03-01T01:30:00Z"));
+    assert.equal(hoje, "2026-02-28");
+    assert.deepEqual(calcularPeriodoRapido("ontem", hoje), {
+      dataInicial: "2026-02-27",
+      dataFinal: "2026-02-27",
     });
   });
 });

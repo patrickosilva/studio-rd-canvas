@@ -528,3 +528,105 @@ describe("conciliação com muitos registros", () => {
     }
   });
 });
+
+describe("descontos consolidados com serviços extras", () => {
+  // Visita: Corte R$ 50 com cupom de R$ 10 (paga R$ 40) + Barba extra R$ 30.
+  // valorPagoCentavos do agendamento = 7000 (soma dos itens recebidos).
+  const visitaComExtraECupom = () =>
+    atendimento({
+      profissionalId: RICHARD.id,
+      precoOriginalCentavos: 5000,
+      precoTabelaCentavos: 5000,
+      valorPagoCentavos: 7000,
+      itens: [
+        {
+          servicoId: "srv_corte",
+          nome: "Corte",
+          valorOriginalCentavos: 5000,
+          valorFinalCentavos: 4000,
+          valorRecebidoCentavos: 4000,
+          cobertoAssinatura: false,
+        },
+        {
+          servicoId: "srv_barba",
+          nome: "Barba",
+          valorOriginalCentavos: 3000,
+          valorFinalCentavos: 3000,
+          valorRecebidoCentavos: 3000,
+          cobertoAssinatura: false,
+        },
+      ],
+    });
+
+  test("desconto do cupom no principal é contado uma única vez no individual e no consolidado", () => {
+    const r = calcularIndicadoresFinanceiros(entrada({ atendimentos: [visitaComExtraECupom()] }));
+    const p = de(r, RICHARD.id);
+
+    assert.equal(p.receita.descontosCentavos, 1000);
+    assert.equal(p.receita.brutoCentavos, 8000);
+    assert.equal(p.receita.liquidoCentavos, 7000);
+    assert.equal(r.consolidado.descontosCentavos, 1000);
+    assert.equal(r.conciliacao.diferencaDescontosCentavos, 0);
+    assert.equal(r.conciliacao.ok, true);
+  });
+
+  test("extra com desconto rateado e principal coberto por assinatura", () => {
+    const visita = atendimento({
+      profissionalId: JHON.id,
+      formaPagamento: "ASSINATURA",
+      precoOriginalCentavos: 5000,
+      precoTabelaCentavos: 5000,
+      valorPagoCentavos: 2500,
+      itens: [
+        {
+          servicoId: "srv_corte",
+          nome: "Corte",
+          valorOriginalCentavos: 5000,
+          valorFinalCentavos: 0,
+          valorRecebidoCentavos: 0,
+          cobertoAssinatura: true,
+        },
+        {
+          servicoId: "srv_barba",
+          nome: "Barba",
+          valorOriginalCentavos: 3000,
+          valorFinalCentavos: 2500,
+          valorRecebidoCentavos: 2500,
+          cobertoAssinatura: false,
+        },
+      ],
+    });
+    const r = calcularIndicadoresFinanceiros(entrada({ atendimentos: [visita] }));
+
+    // Cobertura da assinatura não é desconto; o abatimento de R$ 5 no extra é.
+    assert.equal(de(r, JHON.id).receita.descontosCentavos, 500);
+    assert.equal(r.consolidado.descontosCentavos, 500);
+  });
+
+  test("soma dos descontos individuais = consolidado (visitas com e sem itens, produtos)", () => {
+    const r = calcularIndicadoresFinanceiros(
+      entrada({
+        atendimentos: [
+          visitaComExtraECupom(),
+          atendimento({
+            profissionalId: JHON.id,
+            precoOriginalCentavos: 10000,
+            valorPagoCentavos: 9000,
+          }),
+        ],
+        itensVenda: [
+          item({
+            profissionalId: STUDIO.id,
+            subtotalCentavos: 5000,
+            descontoCentavos: 700,
+            totalCentavos: 4300,
+          }),
+        ],
+      }),
+    );
+    const soma = r.profissionais.reduce((s, p) => s + p.receita.descontosCentavos, 0);
+
+    assert.equal(soma, 1000 + 1000 + 700);
+    assert.equal(r.consolidado.descontosCentavos, soma);
+  });
+});

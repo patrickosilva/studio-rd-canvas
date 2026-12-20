@@ -110,8 +110,10 @@ const QUANTIDADE_ULTIMOS_MOVIMENTOS = 10;
 
 const ROTULOS_PERIODO: Record<TipoPeriodoFinanceiro, string> = {
   hoje: "Hoje",
+  ontem: "Ontem",
   semanaAtual: "Semana atual",
   ultimos7: "Últimos 7 dias",
+  ultimos30: "Últimos 30 dias",
   mesAtual: "Mês atual",
   mesAnterior: "Mês anterior",
   personalizado: "Personalizado",

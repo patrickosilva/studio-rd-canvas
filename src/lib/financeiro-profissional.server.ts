@@ -49,6 +49,7 @@ export async function carregarEntradaIndicadores(
           id: true,
           profissionalId: true,
           clienteId: true,
+          inicio: true,
           status: true,
           formaPagamento: true,
           valorPagoCentavos: true,
@@ -59,6 +60,7 @@ export async function carregarEntradaIndicadores(
             where: { status: "ATIVO" },
             select: {
               servicoId: true,
+              origem: true,
               nomeServico: true,
               precoUnitarioCentavos: true,
               quantidade: true,
@@ -81,7 +83,7 @@ export async function carregarEntradaIndicadores(
           subtotalCentavos: true,
           descontoCentavos: true,
           totalCentavos: true,
-          venda: { select: { status: true, clienteId: true } },
+          venda: { select: { status: true, clienteId: true, vendidoEm: true } },
         },
       }),
       prisma.apuracaoFinanceira.findMany({
@@ -94,6 +96,7 @@ export async function carregarEntradaIndicadores(
           profissionalId: true,
           tipoItem: true,
           status: true,
+          dataCompetencia: true,
           valorEfetivoCentavos: true,
           custoDiretoCentavos: true,
           lancamentos: {
@@ -131,7 +134,7 @@ export async function carregarEntradaIndicadores(
         ? Promise.resolve([])
         : prisma.pagamentoAssinatura.findMany({
             where: { pagoEm: { gte: inicio, lt: fimExclusivo } },
-            select: { valorCentavos: true },
+            select: { valorCentavos: true, pagoEm: true },
           }),
     ]);
 
@@ -149,8 +152,10 @@ export async function carregarEntradaIndicadores(
       precoOriginalCentavos: a.precoOriginalCentavos,
       precoTabelaCentavos: a.servico.precoCentavos,
       temApuracao: a.apuracoes.length > 0,
+      data: a.inicio,
       itens: a.itens.map((item) => ({
         servicoId: item.servicoId,
+        origem: item.origem,
         nome: item.nomeServico,
         valorOriginalCentavos: item.precoUnitarioCentavos * item.quantidade,
         valorFinalCentavos: item.valorFinalCentavos,
@@ -170,6 +175,7 @@ export async function carregarEntradaIndicadores(
       descontoCentavos: i.descontoCentavos,
       totalCentavos: i.totalCentavos,
       statusVenda: i.venda.status,
+      data: i.venda.vendidoEm,
     })),
     apuracoes: apuracoes.map((ap) => ({
       profissionalId: ap.profissionalId,
@@ -177,6 +183,7 @@ export async function carregarEntradaIndicadores(
       status: ap.status,
       valorEfetivoCentavos: ap.valorEfetivoCentavos,
       custoDiretoCentavos: ap.custoDiretoCentavos,
+      dataCompetencia: ap.dataCompetencia,
       lancamentos: ap.lancamentos.map((l) => ({
         papel: l.papel,
         status: l.status,
@@ -194,7 +201,10 @@ export async function carregarEntradaIndicadores(
       profissionalId: r.profissionalId as string,
       valorCentavos: r.valorCentavos,
     })),
-    pagamentosAssinatura: assinaturas,
+    pagamentosAssinatura: assinaturas.map((p) => ({
+      valorCentavos: p.valorCentavos,
+      data: p.pagoEm,
+    })),
     incluirNaoAtribuido: !profissionalId,
   };
 }

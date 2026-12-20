@@ -117,7 +117,7 @@ const items = [
     icon: DollarSign,
   },
   {
-    label: "Repasses",
+    label: "Comissões e repasses",
     to: "/admin/repasses",
     icon: HandCoins,
   },

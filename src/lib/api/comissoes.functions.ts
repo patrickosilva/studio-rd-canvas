@@ -14,6 +14,13 @@ import {
   diagnosticarPendencias,
   type RegrasAtuais,
 } from "../diagnostico-comissoes";
+import { calcularIndicadoresFinanceiros } from "../financeiro-profissional";
+import {
+  montarDistribuicao,
+  montarEvolucao,
+  montarResumoLancamentos,
+  montarSaldosRepasse,
+} from "../financeiro-visao-geral";
 
 /*
  * Comissões, distribuição financeira, apurações e repasses.
@@ -22,15 +29,17 @@ import {
  */
 
 async function deps() {
-  const [{ prisma }, permissoes, apuracao, auditoria, configuracao] = await Promise.all([
-    import("../prisma.server"),
-    import("../permissoes.server"),
-    import("../apuracao-financeira.server"),
-    import("../auditoria.server"),
-    import("../configuracao-financeira.server"),
-  ]);
+  const [{ prisma }, permissoes, apuracao, auditoria, configuracao, indicadores] =
+    await Promise.all([
+      import("../prisma.server"),
+      import("../permissoes.server"),
+      import("../apuracao-financeira.server"),
+      import("../auditoria.server"),
+      import("../configuracao-financeira.server"),
+      import("../financeiro-profissional.server"),
+    ]);
 
-  return { prisma, ...permissoes, ...apuracao, ...auditoria, ...configuracao };
+  return { prisma, ...permissoes, ...apuracao, ...auditoria, ...configuracao, ...indicadores };
 }
 
 /** Erro de validação do assistente: lançado dentro da transação para desfazer tudo. */
@@ -648,6 +657,9 @@ function validarPeriodo<T extends { dataInicial: string; dataFinal: string }>(
 
 const STATUS_LANCAMENTO = ["PENDENTE", "PAGO", "RETIDO", "ESTORNADO"] as const;
 
+/** Limita somente a lista detalhada; os totais são calculados no banco. */
+const LIMITE_LISTA_APURACOES = 1000;
+
 const listarApuracoesSchema = periodoBase
   .extend({
     profissionalId: z.string().trim().max(60).optional().or(z.literal("")),
@@ -679,133 +691,133 @@ export const adminListarApuracoes = createServerFn({ method: "GET" })
 
     const temFiltroLancamento = Object.keys(filtroLancamento).length > 0;
 
-    const apuracoes = await prisma.apuracaoFinanceira.findMany({
-      where: {
-        dataCompetencia: { gte: inicio, lt: fimExclusivo },
-        // Versões substituídas ficam no histórico, fora da listagem.
-        status: data.somentePendencias
-          ? "PENDENTE_CONFIGURACAO"
-          : { in: ["APURADA", "PENDENTE_CONFIGURACAO", "ESTORNADA"] },
-        ...(data.somentePendencias ? { chaveAtiva: { not: null } } : {}),
-        ...(data.profissionalId ? { profissionalId: data.profissionalId } : {}),
-        ...(data.tipoItem ? { tipoItem: data.tipoItem } : {}),
-        ...(data.servicoId ? { servicoId: data.servicoId } : {}),
-        ...(data.produtoId ? { produtoId: data.produtoId } : {}),
-        ...(temFiltroLancamento ? { lancamentos: { some: filtroLancamento } } : {}),
-      },
-      orderBy: { dataCompetencia: "desc" },
-      take: 1000,
-      select: {
-        id: true,
-        origem: true,
-        tipoItem: true,
-        descricaoItem: true,
-        quantidade: true,
-        valorOriginalCentavos: true,
-        descontoCentavos: true,
-        valorEfetivoCentavos: true,
-        baseCalculoCentavos: true,
-        custoDiretoCentavos: true,
-        formaPagamento: true,
-        dataCompetencia: true,
-        efetivadoEm: true,
-        status: true,
-        motivoPendencia: true,
-        percentualComissaoBps: true,
-        versao: true,
-        motivoEstorno: true,
-        snapshotRegras: true,
-        profissional: { select: { id: true, nome: true } },
-        cliente: { select: { nome: true } },
-        lancamentos: {
-          orderBy: { criadoEm: "asc" },
-          select: {
-            id: true,
-            papel: true,
-            nomeBeneficiario: true,
-            beneficiarioId: true,
-            profissionalId: true,
-            percentualBps: true,
-            valorCentavos: true,
-            status: true,
-            pagoEm: true,
-            compensadoEm: true,
+    const whereApuracao = {
+      dataCompetencia: { gte: inicio, lt: fimExclusivo },
+      // Versões substituídas ficam no histórico, fora da listagem.
+      status: data.somentePendencias
+        ? ("PENDENTE_CONFIGURACAO" as const)
+        : { in: ["APURADA" as const, "PENDENTE_CONFIGURACAO" as const, "ESTORNADA" as const] },
+      ...(data.somentePendencias ? { chaveAtiva: { not: null } } : {}),
+      ...(data.profissionalId ? { profissionalId: data.profissionalId } : {}),
+      ...(data.tipoItem ? { tipoItem: data.tipoItem } : {}),
+      ...(data.servicoId ? { servicoId: data.servicoId } : {}),
+      ...(data.produtoId ? { produtoId: data.produtoId } : {}),
+      ...(temFiltroLancamento ? { lancamentos: { some: filtroLancamento } } : {}),
+    };
+
+    // Lançamentos que atendem aos filtros (somente eles entram no resumo).
+    const whereLancamento = { apuracao: { is: whereApuracao }, ...filtroLancamento };
+
+    // Totais completos calculados no banco: não dependem do limite da lista.
+    const [
+      apuracoes,
+      totalApuracoes,
+      pendencias,
+      valores,
+      grupos,
+      aCompensar,
+      nomesProf,
+      nomesBenef,
+    ] = await Promise.all([
+      prisma.apuracaoFinanceira.findMany({
+        where: whereApuracao,
+        orderBy: { dataCompetencia: "desc" },
+        take: LIMITE_LISTA_APURACOES,
+        select: {
+          id: true,
+          origem: true,
+          tipoItem: true,
+          descricaoItem: true,
+          quantidade: true,
+          valorOriginalCentavos: true,
+          descontoCentavos: true,
+          valorEfetivoCentavos: true,
+          baseCalculoCentavos: true,
+          custoDiretoCentavos: true,
+          formaPagamento: true,
+          dataCompetencia: true,
+          efetivadoEm: true,
+          status: true,
+          motivoPendencia: true,
+          percentualComissaoBps: true,
+          versao: true,
+          motivoEstorno: true,
+          snapshotRegras: true,
+          profissional: { select: { id: true, nome: true } },
+          cliente: { select: { nome: true } },
+          lancamentos: {
+            orderBy: { criadoEm: "asc" },
+            select: {
+              id: true,
+              papel: true,
+              nomeBeneficiario: true,
+              beneficiarioId: true,
+              profissionalId: true,
+              percentualBps: true,
+              valorCentavos: true,
+              status: true,
+              pagoEm: true,
+              compensadoEm: true,
+            },
           },
         },
-      },
+      }),
+      prisma.apuracaoFinanceira.count({ where: whereApuracao }),
+      prisma.apuracaoFinanceira.count({
+        where: { AND: [whereApuracao, { status: "PENDENTE_CONFIGURACAO" }] },
+      }),
+      // Estornadas não compõem a base de cálculo.
+      prisma.apuracaoFinanceira.aggregate({
+        where: { AND: [whereApuracao, { status: { not: "ESTORNADA" } }] },
+        _sum: { valorEfetivoCentavos: true, descontoCentavos: true, valorOriginalCentavos: true },
+      }),
+      prisma.lancamentoDistribuicao.groupBy({
+        by: ["profissionalId", "beneficiarioId", "status"],
+        where: whereLancamento,
+        _sum: { valorCentavos: true },
+      }),
+      prisma.lancamentoDistribuicao.groupBy({
+        by: ["profissionalId", "beneficiarioId"],
+        where: {
+          AND: [
+            whereLancamento,
+            { status: "ESTORNADO", pagoEm: { not: null }, compensadoEm: null },
+          ],
+        },
+        _sum: { valorCentavos: true },
+      }),
+      prisma.profissional.findMany({ select: { id: true, nome: true } }),
+      prisma.beneficiarioFinanceiro.findMany({ select: { id: true, nome: true } }),
+    ]);
+
+    const porBeneficiario = montarResumoLancamentos({
+      grupos: grupos.map((g) => ({
+        profissionalId: g.profissionalId,
+        beneficiarioId: g.beneficiarioId,
+        status: g.status,
+        valorCentavos: g._sum.valorCentavos ?? 0,
+      })),
+      aCompensar: aCompensar.map((g) => ({
+        profissionalId: g.profissionalId,
+        beneficiarioId: g.beneficiarioId,
+        valorCentavos: g._sum.valorCentavos ?? 0,
+      })),
+      nomesProfissionais: new Map(nomesProf.map((p) => [p.id, p.nome])),
+      nomesBeneficiarios: new Map(nomesBenef.map((b) => [b.id, b.nome])),
     });
-
-    // Resumo calculado no servidor a partir dos lançamentos (fonte única).
-    const porBeneficiario = new Map<
-      string,
-      {
-        chave: string;
-        nome: string;
-        tipo: "PROFISSIONAL" | "BENEFICIARIO";
-        apurado: number;
-        pendente: number;
-        pago: number;
-        retido: number;
-        estornado: number;
-        aCompensar: number;
-      }
-    >();
-
-    let baseTotal = 0;
-    let descontoTotal = 0;
-    let originalTotal = 0;
-    let pendencias = 0;
-
-    for (const apuracao of apuracoes) {
-      if (apuracao.status === "PENDENTE_CONFIGURACAO") {
-        pendencias += 1;
-      }
-
-      if (apuracao.status !== "ESTORNADA") {
-        baseTotal += apuracao.valorEfetivoCentavos;
-        descontoTotal += apuracao.descontoCentavos;
-        originalTotal += apuracao.valorOriginalCentavos;
-      }
-
-      for (const l of apuracao.lancamentos) {
-        const chave = l.profissionalId ? `P:${l.profissionalId}` : `B:${l.beneficiarioId}`;
-        const r = porBeneficiario.get(chave) ?? {
-          chave,
-          nome: l.nomeBeneficiario,
-          tipo: l.profissionalId ? ("PROFISSIONAL" as const) : ("BENEFICIARIO" as const),
-          apurado: 0,
-          pendente: 0,
-          pago: 0,
-          retido: 0,
-          estornado: 0,
-          aCompensar: 0,
-        };
-
-        if (l.status === "ESTORNADO") {
-          r.estornado += l.valorCentavos;
-          if (l.pagoEm && !l.compensadoEm) r.aCompensar += l.valorCentavos;
-        } else {
-          r.apurado += l.valorCentavos;
-          if (l.status === "PENDENTE") r.pendente += l.valorCentavos;
-          if (l.status === "PAGO") r.pago += l.valorCentavos;
-          if (l.status === "RETIDO") r.retido += l.valorCentavos;
-        }
-
-        porBeneficiario.set(chave, r);
-      }
-    }
 
     return {
       apuracoes,
       resumo: {
-        quantidade: apuracoes.length,
+        quantidade: totalApuracoes,
         pendencias,
-        valorOriginalCentavos: originalTotal,
-        descontosCentavos: descontoTotal,
-        valorEfetivoCentavos: baseTotal,
-        porBeneficiario: [...porBeneficiario.values()].sort((a, b) => b.apurado - a.apurado),
+        valorOriginalCentavos: valores._sum.valorOriginalCentavos ?? 0,
+        descontosCentavos: valores._sum.descontoCentavos ?? 0,
+        valorEfetivoCentavos: valores._sum.valorEfetivoCentavos ?? 0,
+        porBeneficiario,
       },
-      limiteAtingido: apuracoes.length === 1000,
+      limiteAtingido: totalApuracoes > apuracoes.length,
+      limiteLista: LIMITE_LISTA_APURACOES,
     };
   });
 
@@ -1274,6 +1286,53 @@ function limiteAte(dataFinal: string): Date {
   return inicioDoDiaSaoPauloUtc(somarDias(dataFinal, 1));
 }
 
+/**
+ * Saldos a repassar até a data de corte (competência anterior a `ate`), por
+ * profissional e beneficiário, exceto a barbearia. Mesma regra usada pelo
+ * registro de pagamento (calcularSaldoRepasse): líquido = pendente − valores
+ * pagos e depois estornados ainda não compensados (estes, sem corte de data).
+ * Com `profissionalId`, somente esse profissional.
+ */
+async function carregarSaldosRepasse(
+  prisma: Prisma,
+  ate: Date,
+  profissionalId: string | null = null,
+) {
+  const alvo = profissionalId ? { profissionalId } : {};
+
+  const [pendentes, aCompensar, profissionais, beneficiarios] = await Promise.all([
+    prisma.lancamentoDistribuicao.groupBy({
+      by: ["profissionalId", "beneficiarioId"],
+      where: { ...alvo, status: "PENDENTE", dataCompetencia: { lt: ate } },
+      _sum: { valorCentavos: true },
+      _count: { _all: true },
+    }),
+    prisma.lancamentoDistribuicao.groupBy({
+      by: ["profissionalId", "beneficiarioId"],
+      where: { ...alvo, status: "ESTORNADO", pagoEm: { not: null }, compensadoEm: null },
+      _sum: { valorCentavos: true },
+    }),
+    prisma.profissional.findMany({ select: { id: true, nome: true } }),
+    prisma.beneficiarioFinanceiro.findMany({ select: { id: true, nome: true, tipo: true } }),
+  ]);
+
+  return montarSaldosRepasse({
+    pendentes: pendentes.map((g) => ({
+      profissionalId: g.profissionalId,
+      beneficiarioId: g.beneficiarioId,
+      valorCentavos: g._sum.valorCentavos ?? 0,
+      quantidade: g._count._all,
+    })),
+    aCompensar: aCompensar.map((g) => ({
+      profissionalId: g.profissionalId,
+      beneficiarioId: g.beneficiarioId,
+      valorCentavos: g._sum.valorCentavos ?? 0,
+    })),
+    nomesProfissionais: new Map(profissionais.map((p) => [p.id, p.nome])),
+    beneficiarios: new Map(beneficiarios.map((b) => [b.id, { nome: b.nome, tipo: b.tipo }])),
+  });
+}
+
 /** Saldos a repassar por profissional e beneficiário (exceto a própria barbearia). */
 export const adminObterSaldosRepasse = createServerFn({ method: "GET" })
   .validator(saldosSchema)
@@ -1281,72 +1340,7 @@ export const adminObterSaldosRepasse = createServerFn({ method: "GET" })
     const { prisma, exigirDono } = await deps();
     await exigirDono();
 
-    const ate = limiteAte(data.dataFinal);
-
-    const [pendentes, aCompensar, profissionais, beneficiarios] = await Promise.all([
-      prisma.lancamentoDistribuicao.groupBy({
-        by: ["profissionalId", "beneficiarioId"],
-        where: { status: "PENDENTE", dataCompetencia: { lt: ate } },
-        _sum: { valorCentavos: true },
-        _count: { _all: true },
-      }),
-      prisma.lancamentoDistribuicao.groupBy({
-        by: ["profissionalId", "beneficiarioId"],
-        where: { status: "ESTORNADO", pagoEm: { not: null }, compensadoEm: null },
-        _sum: { valorCentavos: true },
-      }),
-      prisma.profissional.findMany({ select: { id: true, nome: true } }),
-      prisma.beneficiarioFinanceiro.findMany({ select: { id: true, nome: true, tipo: true } }),
-    ]);
-
-    const nomesProf = new Map(profissionais.map((p) => [p.id, p.nome]));
-    const benef = new Map(beneficiarios.map((b) => [b.id, b]));
-    const chave = (p: string | null, b: string | null) => (p ? `P:${p}` : `B:${b}`);
-
-    const saldos = new Map<
-      string,
-      {
-        chave: string;
-        profissionalId: string | null;
-        beneficiarioId: string | null;
-        nome: string;
-        tipo: string;
-        pendenteCentavos: number;
-        quantidade: number;
-        aCompensarCentavos: number;
-      }
-    >();
-
-    const garantir = (p: string | null, b: string | null) => {
-      const k = chave(p, b);
-      const atual = saldos.get(k) ?? {
-        chave: k,
-        profissionalId: p,
-        beneficiarioId: b,
-        nome: p ? (nomesProf.get(p) ?? "Profissional") : (benef.get(b ?? "")?.nome ?? "Beneficiário"),
-        tipo: p ? "PROFISSIONAL" : (benef.get(b ?? "")?.tipo ?? "OUTRO"),
-        pendenteCentavos: 0,
-        quantidade: 0,
-        aCompensarCentavos: 0,
-      };
-      saldos.set(k, atual);
-      return atual;
-    };
-
-    for (const g of pendentes) {
-      const s = garantir(g.profissionalId, g.beneficiarioId);
-      s.pendenteCentavos += g._sum.valorCentavos ?? 0;
-      s.quantidade += g._count._all;
-    }
-
-    for (const g of aCompensar) {
-      garantir(g.profissionalId, g.beneficiarioId).aCompensarCentavos += g._sum.valorCentavos ?? 0;
-    }
-
-    return [...saldos.values()]
-      .filter((s) => s.tipo !== "BARBEARIA")
-      .map((s) => ({ ...s, liquidoCentavos: s.pendenteCentavos - s.aCompensarCentavos }))
-      .sort((a, b) => b.liquidoCentavos - a.liquidoCentavos);
+    return carregarSaldosRepasse(prisma, limiteAte(data.dataFinal));
   });
 
 const registrarRepasseSchema = z
@@ -1462,3 +1456,130 @@ export const adminListarRepasses = createServerFn({ method: "GET" })
     });
   });
 
+// ---------------------------------------------------------------------------
+// Visão gerencial (somente leitura)
+// ---------------------------------------------------------------------------
+
+const visaoGeralSchema = periodoBase
+  .extend({ profissionalId: z.string().trim().max(60).optional().nullable().or(z.literal("")) })
+  .superRefine(validarPeriodo);
+
+/**
+ * Visão gerencial de comissões e repasses de um período.
+ *
+ * Reutiliza o cálculo oficial dos indicadores (financeiro-profissional) sobre
+ * os mesmos registros; nada é recalculado nem gravado. Datas:
+ * - faturamento: data do atendimento / da venda / do pagamento da assinatura;
+ * - comissões e distribuição: dataCompetencia das apurações ativas, com a
+ *   situação ATUAL de cada lançamento (paga, pendente...);
+ * - repasses pagos: PagamentoRepasse.pagoEm dentro do período (caixa);
+ * - saldo a repassar: acumulado com competência até a data final (corte),
+ *   o mesmo critério usado ao registrar um pagamento.
+ */
+export const adminVisaoGeralComissoes = createServerFn({ method: "GET" })
+  .validator(visaoGeralSchema)
+  .handler(async ({ data }) => {
+    const { prisma, exigirDono, carregarEntradaIndicadores } = await deps();
+    await exigirDono();
+
+    const { inicio, fimExclusivo } = obterLimitesConsultaUtc(data);
+
+    const profissional = data.profissionalId
+      ? await prisma.profissional.findUnique({
+          where: { id: data.profissionalId },
+          select: { id: true, nome: true, ativo: true },
+        })
+      : null;
+
+    if (data.profissionalId && !profissional) {
+      throw new Error("Profissional não encontrado.");
+    }
+
+    const profissionalId = profissional?.id ?? null;
+
+    const [entrada, repassesPagos, saldos] = await Promise.all([
+      carregarEntradaIndicadores(prisma, { inicio, fimExclusivo, profissionalId }),
+      // Caixa: tudo o que foi pago no período, a profissionais e beneficiários.
+      // No recorte individual, somente os pagamentos a esse profissional.
+      prisma.pagamentoRepasse.groupBy({
+        by: ["profissionalId", "beneficiarioId"],
+        where: {
+          pagoEm: { gte: inicio, lt: fimExclusivo },
+          ...(profissionalId ? { profissionalId } : {}),
+        },
+        _sum: { valorCentavos: true, valorCompensadoCentavos: true },
+        _count: { _all: true },
+      }),
+      carregarSaldosRepasse(prisma, limiteAte(data.dataFinal), profissionalId),
+    ]);
+
+    const indicadores = calcularIndicadoresFinanceiros(entrada);
+    const base = profissional
+      ? indicadores.profissionais.find((p) => p.profissional.id === profissional.id)
+      : null;
+    const c = indicadores.consolidado;
+
+    const distribuicao = montarDistribuicao(
+      base
+        ? {
+            faturamentoCentavos: base.receita.liquidoCentavos,
+            comissoesCentavos: base.comissoes.geradasCentavos,
+            barbeariaCentavos: base.participacoes.barbeariaCentavos,
+            demaisCentavos: base.participacoes.proprietarioEDemaisCentavos,
+            semDefinicaoCentavos: base.pendencias.valorSemDefinicaoCentavos,
+          }
+        : {
+            faturamentoCentavos: c.receitaTotalCentavos,
+            comissoesCentavos: c.comissoesGeradasCentavos,
+            barbeariaCentavos: c.participacaoBarbeariaCentavos,
+            demaisCentavos: c.participacaoDemaisCentavos,
+            semDefinicaoCentavos: c.valorSemDefinicaoCentavos,
+          },
+    );
+
+    // Participações por beneficiário: soma, por beneficiário, das participações
+    // já calculadas para cada profissional (mesmos lançamentos).
+    const porBeneficiario = new Map<
+      string,
+      { beneficiarioId: string; nome: string; tipo: string; valorCentavos: number }
+    >();
+    for (const p of base ? [base] : indicadores.profissionais) {
+      for (const b of p.participacoes.porBeneficiario) {
+        const atual = porBeneficiario.get(b.beneficiarioId) ?? { ...b, valorCentavos: 0 };
+        atual.valorCentavos += b.valorCentavos;
+        porBeneficiario.set(b.beneficiarioId, atual);
+      }
+    }
+
+    const totalRepasses = repassesPagos.reduce((s, g) => s + (g._sum.valorCentavos ?? 0), 0);
+    const repassesProfissionais = repassesPagos
+      .filter((g) => g.profissionalId)
+      .reduce((s, g) => s + (g._sum.valorCentavos ?? 0), 0);
+
+    return {
+      periodo: { dataInicial: data.dataInicial, dataFinal: data.dataFinal },
+      profissional,
+      indicadores,
+      evolucao: montarEvolucao(entrada, data),
+      distribuicao,
+      participacoesPorBeneficiario: [...porBeneficiario.values()].sort(
+        (a, b) => b.valorCentavos - a.valorCentavos,
+      ),
+      repassesPagos: {
+        totalCentavos: totalRepasses,
+        profissionaisCentavos: repassesProfissionais,
+        beneficiariosCentavos: totalRepasses - repassesProfissionais,
+        compensadoCentavos: repassesPagos.reduce(
+          (s, g) => s + (g._sum.valorCompensadoCentavos ?? 0),
+          0,
+        ),
+        quantidade: repassesPagos.reduce((s, g) => s + g._count._all, 0),
+      },
+      saldos: {
+        dataCorte: data.dataFinal,
+        itens: saldos,
+        liquidoTotalCentavos: saldos.reduce((s, i) => s + Math.max(0, i.liquidoCentavos), 0),
+        aCompensarTotalCentavos: saldos.reduce((s, i) => s + i.aCompensarCentavos, 0),
+      },
+    };
+  });

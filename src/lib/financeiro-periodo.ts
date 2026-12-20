@@ -25,7 +25,24 @@ const MILISSEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
 const REGEX_DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export type TipoPeriodoFinanceiro =
-  "hoje" | "semanaAtual" | "ultimos7" | "mesAtual" | "mesAnterior" | "personalizado";
+  | "hoje"
+  | "ontem"
+  | "semanaAtual"
+  | "ultimos7"
+  | "ultimos30"
+  | "mesAtual"
+  | "mesAnterior"
+  | "personalizado";
+
+/** Atalhos de período da visão gerencial de Comissões e repasses. */
+export const RAPIDOS_GERENCIAIS: Exclude<TipoPeriodoFinanceiro, "personalizado">[] = [
+  "hoje",
+  "ontem",
+  "ultimos7",
+  "ultimos30",
+  "mesAtual",
+  "mesAnterior",
+];
 
 export type GranularidadeFinanceira = "dia" | "semana" | "mes";
 
@@ -302,8 +319,18 @@ export function calcularPeriodoRapido(
     return { dataInicial: hoje, dataFinal: hoje };
   }
 
+  if (tipo === "ontem") {
+    const ontem = somarDias(hoje, -1);
+
+    return { dataInicial: ontem, dataFinal: ontem };
+  }
+
   if (tipo === "ultimos7") {
     return { dataInicial: somarDias(hoje, -6), dataFinal: hoje };
+  }
+
+  if (tipo === "ultimos30") {
+    return { dataInicial: somarDias(hoje, -29), dataFinal: hoje };
   }
 
   if (tipo === "mesAtual") {

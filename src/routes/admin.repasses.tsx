@@ -6,6 +6,7 @@ import {
   BadgeDollarSign,
   ChevronDown,
   HandCoins,
+  LayoutDashboard,
   ListChecks,
   Loader2,
   Receipt,
@@ -13,7 +14,11 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/Sidebar";
-import { FiltroPeriodo, periodoRapido, type PeriodoSelecionado } from "@/components/financeiro/FiltroPeriodo";
+import {
+  FiltroPeriodo,
+  periodoRapido,
+  type PeriodoSelecionado,
+} from "@/components/financeiro/FiltroPeriodo";
 import {
   Aviso,
   EstadoVazio,
@@ -27,6 +32,11 @@ import {
   classeRotulo,
   novaChaveIdempotencia,
 } from "@/components/financeiro/ui";
+import {
+  VisaoGeralComissoes,
+  type FiltrosLancamentosExternos,
+} from "@/components/financeiro/visao-geral/VisaoGeralComissoes";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   adminListarApuracoes,
   adminListarRepasses,
@@ -42,11 +52,8 @@ import {
 } from "@/components/financeiro/RegularizacaoPendencias";
 import type { GrupoMotivo } from "@/lib/diagnostico-comissoes";
 import { formatarBps } from "@/lib/financeiro-calculo";
-import {
-  ROTULO_FORMA_PAGAMENTO,
-  formatarDataHora,
-  formatarMoedaCentavos,
-} from "@/lib/formatacao";
+import { RAPIDOS_GERENCIAIS, formatarDataIso } from "@/lib/financeiro-periodo";
+import { ROTULO_FORMA_PAGAMENTO, formatarDataHora, formatarMoedaCentavos } from "@/lib/formatacao";
 
 export const Route = createFileRoute("/admin/repasses")({
   component: AdminRepassesPage,
@@ -57,6 +64,8 @@ type Apuracao = Apuracoes["apuracoes"][number];
 type Saldos = Awaited<ReturnType<typeof adminObterSaldosRepasse>>;
 type Repasses = Awaited<ReturnType<typeof adminListarRepasses>>;
 type Config = Awaited<ReturnType<typeof adminObterConfiguracaoFinanceira>>;
+
+type Aba = "visao" | "lancamentos";
 
 const ROTULO_STATUS_LANC: Record<string, string> = {
   PENDENTE: "A pagar",
@@ -79,8 +88,8 @@ const ROTULO_STATUS_APURACAO: Record<string, string> = {
   SUBSTITUIDA: "Substituída",
 };
 
+/** Filtros exclusivos da aba de lançamentos (período e profissional são da página). */
 type Filtros = {
-  profissionalId: string;
   tipoItem: "" | "SERVICO" | "PRODUTO";
   servicoId: string;
   produtoId: string;
@@ -90,7 +99,6 @@ type Filtros = {
 };
 
 const FILTROS_VAZIOS: Filtros = {
-  profissionalId: "",
   tipoItem: "",
   servicoId: "",
   produtoId: "",
@@ -100,16 +108,154 @@ const FILTROS_VAZIOS: Filtros = {
 };
 
 function AdminRepassesPage() {
-  const listarApuracoes = useServerFn(adminListarApuracoes);
   const obterConfig = useServerFn(adminObterConfiguracaoFinanceira);
+
+  // Contexto compartilhado pelas duas abas: alternar de aba não muda os critérios.
+  const [aba, setAba] = useState<Aba>("visao");
+  const [periodo, setPeriodo] = useState<PeriodoSelecionado>(() => periodoRapido("mesAtual"));
+  const [profissionalId, setProfissionalId] = useState("");
+  const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
+  const [config, setConfig] = useState<Config | null>(null);
+  const [carregandoAba, setCarregandoAba] = useState(false);
+
+  useEffect(() => {
+    obterConfig()
+      .then(setConfig)
+      .catch(() => setConfig(null));
+  }, [obterConfig]);
+
+  const abrirLancamentos = useCallback((externos: FiltrosLancamentosExternos) => {
+    if (externos.profissionalId !== undefined) setProfissionalId(externos.profissionalId);
+    setFiltros({
+      ...FILTROS_VAZIOS,
+      beneficiarioId: externos.beneficiarioId ?? "",
+      somentePendencias: externos.somentePendencias ?? false,
+    });
+    setAba("lancamentos");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const profissionalSelecionado = config?.profissionais.find((p) => p.id === profissionalId);
+
+  return (
+    <div className={classePagina}>
+      <PageHeader
+        title="Comissões e repasses"
+        subtitle="Acompanhe o resultado da barbearia e de cada profissional, e registre os pagamentos de comissões."
+        actions={
+          <Link to="/admin/comissoes" className={classeBotaoSecundario}>
+            Configurar regras
+          </Link>
+        }
+      />
+
+      <FiltroPeriodo
+        periodo={periodo}
+        onAlterar={setPeriodo}
+        carregando={carregandoAba}
+        opcoes={RAPIDOS_GERENCIAIS}
+      >
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,20rem)_1fr] sm:items-end">
+          <label className="min-w-0 space-y-1.5">
+            <span className={classeRotulo}>Profissional</span>
+            <select
+              value={profissionalId}
+              onChange={(e) => setProfissionalId(e.target.value)}
+              className={classeCampo}
+            >
+              <option value="">Todos os profissionais</option>
+              {config?.profissionais.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                  {p.ativo ? "" : " (inativo)"}
+                </option>
+              ))}
+            </select>
+          </label>
+          {profissionalSelecionado && (
+            <p className="text-xs text-muted-foreground sm:pb-3">
+              Mostrando somente operações de {profissionalSelecionado.nome}.{" "}
+              <button
+                type="button"
+                onClick={() => setProfissionalId("")}
+                className="text-gold underline-offset-2 hover:underline"
+              >
+                Ver todos
+              </button>
+            </p>
+          )}
+        </div>
+      </FiltroPeriodo>
+
+      <Tabs value={aba} onValueChange={(v) => setAba(v as Aba)}>
+        <TabsList className="mb-6 h-auto w-full justify-start gap-1 rounded-full border border-border bg-surface p-1 sm:w-auto">
+          <TabsTrigger
+            value="visao"
+            className="flex-1 rounded-full px-4 py-2 data-[state=active]:bg-gold-soft data-[state=active]:text-gold sm:flex-none"
+          >
+            <LayoutDashboard className="mr-2 h-4 w-4" />
+            Visão geral
+          </TabsTrigger>
+          <TabsTrigger
+            value="lancamentos"
+            className="flex-1 rounded-full px-4 py-2 data-[state=active]:bg-gold-soft data-[state=active]:text-gold sm:flex-none"
+          >
+            <Receipt className="mr-2 h-4 w-4" />
+            <span className="sm:hidden">Lançamentos</span>
+            <span className="hidden sm:inline">Lançamentos e pagamentos</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="visao" className="mt-0">
+          <VisaoGeralComissoes
+            periodo={periodo}
+            profissionalId={profissionalId || null}
+            onSelecionarProfissional={setProfissionalId}
+            onAbrirLancamentos={abrirLancamentos}
+            onCarregando={setCarregandoAba}
+          />
+        </TabsContent>
+
+        <TabsContent value="lancamentos" className="mt-0">
+          <LancamentosEPagamentos
+            periodo={periodo}
+            profissionalId={profissionalId}
+            filtros={filtros}
+            onAlterarFiltros={setFiltros}
+            config={config}
+            onCarregando={setCarregandoAba}
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+/**
+ * Aba de operação: apurações, regularização, saldos e registro de pagamentos.
+ * Mesmas consultas e ações de antes; período e profissional vêm da página.
+ */
+function LancamentosEPagamentos({
+  periodo,
+  profissionalId,
+  filtros,
+  onAlterarFiltros,
+  config,
+  onCarregando,
+}: {
+  periodo: PeriodoSelecionado;
+  profissionalId: string;
+  filtros: Filtros;
+  onAlterarFiltros: (filtros: Filtros) => void;
+  config: Config | null;
+  onCarregando: (carregando: boolean) => void;
+}) {
+  const listarApuracoes = useServerFn(adminListarApuracoes);
   const obterSaldos = useServerFn(adminObterSaldosRepasse);
   const listarRepasses = useServerFn(adminListarRepasses);
   const regularizar = useServerFn(adminRegularizarApuracao);
   const [versaoDados, setVersaoDados] = useState(0);
 
-  const [periodo, setPeriodo] = useState<PeriodoSelecionado>(() => periodoRapido("mesAtual"));
-  const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
-  const [config, setConfig] = useState<Config | null>(null);
   const [dados, setDados] = useState<Apuracoes | null>(null);
   const [saldos, setSaldos] = useState<Saldos | null>(null);
   const [repasses, setRepasses] = useState<Repasses | null>(null);
@@ -120,18 +266,29 @@ function AdminRepassesPage() {
   const requisicao = useRef(0);
 
   useEffect(() => {
-    obterConfig().then(setConfig).catch(() => setConfig(null));
-  }, [obterConfig]);
+    onCarregando(carregando);
+  }, [carregando, onCarregando]);
+
+  useEffect(() => () => onCarregando(false), [onCarregando]);
 
   const carregar = useCallback(async () => {
     const id = ++requisicao.current;
     setCarregando(true);
     setErro("");
     setDados(null);
+    setSaldos(null);
+    setRepasses(null);
 
     try {
       const [a, s, r] = await Promise.all([
-        listarApuracoes({ data: { dataInicial: periodo.dataInicial, dataFinal: periodo.dataFinal, ...filtros } }),
+        listarApuracoes({
+          data: {
+            dataInicial: periodo.dataInicial,
+            dataFinal: periodo.dataFinal,
+            profissionalId,
+            ...filtros,
+          },
+        }),
         obterSaldos({ data: { dataFinal: periodo.dataFinal } }),
         listarRepasses({ data: { dataInicial: periodo.dataInicial, dataFinal: periodo.dataFinal } }),
       ]);
@@ -147,7 +304,7 @@ function AdminRepassesPage() {
     } finally {
       if (id === requisicao.current) setCarregando(false);
     }
-  }, [listarApuracoes, obterSaldos, listarRepasses, periodo, filtros]);
+  }, [listarApuracoes, obterSaldos, listarRepasses, periodo, profissionalId, filtros]);
 
   useEffect(() => {
     void carregar();
@@ -168,51 +325,95 @@ function AdminRepassesPage() {
   }
 
   const alterarFiltro = <K extends keyof Filtros>(campo: K, valor: Filtros[K]) =>
-    setFiltros((f) => ({ ...f, [campo]: valor }));
+    onAlterarFiltros({ ...filtros, [campo]: valor });
 
   const resumo = dados?.resumo;
   const totalComissoes = useMemo(
     () => resumo?.porBeneficiario.filter((b) => b.tipo === "PROFISSIONAL").reduce((s, b) => s + b.apurado, 0) ?? 0,
     [resumo],
   );
+  const temFiltroLancamento = Boolean(filtros.beneficiarioId || filtros.statusLancamento);
 
   return (
-    <div className={classePagina}>
-      <PageHeader
-        title="Apurações e repasses"
-        subtitle="Comissões e participações calculadas por transação, com o percentual aplicado no momento da efetivação. Registre aqui os pagamentos."
-        actions={
-          <Link to="/admin/comissoes" className={classeBotaoSecundario}>
-            Configurar regras
-          </Link>
-        }
-      />
+    <>
+      <div className="mb-6">
+        <Painel titulo="Filtros dos lançamentos" icone={ListChecks}>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SelectFiltro
+              rotulo="Tipo de transação"
+              valor={filtros.tipoItem}
+              onChange={(v) => alterarFiltro("tipoItem", v as Filtros["tipoItem"])}
+              opcoes={[
+                { valor: "SERVICO", rotulo: "Serviços" },
+                { valor: "PRODUTO", rotulo: "Produtos" },
+              ]}
+            />
+            <SelectFiltro
+              rotulo="Serviço"
+              valor={filtros.servicoId}
+              onChange={(v) => alterarFiltro("servicoId", v)}
+              opcoes={config?.servicos.map((s) => ({ valor: s.id, rotulo: s.nome })) ?? []}
+            />
+            <SelectFiltro
+              rotulo="Produto"
+              valor={filtros.produtoId}
+              onChange={(v) => alterarFiltro("produtoId", v)}
+              opcoes={config?.produtos.map((p) => ({ valor: p.id, rotulo: p.nome })) ?? []}
+            />
+            <SelectFiltro
+              rotulo="Beneficiário"
+              valor={filtros.beneficiarioId}
+              onChange={(v) => alterarFiltro("beneficiarioId", v)}
+              opcoes={[
+                { valor: "__PROFISSIONAIS__", rotulo: "Comissões de profissionais" },
+                ...(config?.beneficiarios.map((b) => ({ valor: b.id, rotulo: b.nome })) ?? []),
+              ]}
+            />
+            <SelectFiltro
+              rotulo="Situação do pagamento"
+              valor={filtros.statusLancamento}
+              onChange={(v) => alterarFiltro("statusLancamento", v as Filtros["statusLancamento"])}
+              opcoes={Object.entries(ROTULO_STATUS_LANC).map(([valor, rotulo]) => ({
+                valor,
+                rotulo,
+              }))}
+            />
+            <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2 lg:col-span-1">
+              <input
+                type="checkbox"
+                checked={filtros.somentePendencias}
+                onChange={(e) => alterarFiltro("somentePendencias", e.target.checked)}
+                className="h-4 w-4 accent-[var(--gold)]"
+              />
+              Somente pendências de configuração
+            </label>
+            <button
+              type="button"
+              onClick={() => onAlterarFiltros(FILTROS_VAZIOS)}
+              className={`${classeBotaoSecundario} lg:col-span-1`}
+            >
+              Limpar filtros
+            </button>
+          </div>
+        </Painel>
+      </div>
 
-      <FiltroPeriodo periodo={periodo} onAlterar={setPeriodo} carregando={carregando}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <SelectFiltro rotulo="Funcionário" valor={filtros.profissionalId} onChange={(v) => alterarFiltro("profissionalId", v)}
-            opcoes={config?.profissionais.map((p) => ({ valor: p.id, rotulo: p.nome })) ?? []} />
-          <SelectFiltro rotulo="Tipo de transação" valor={filtros.tipoItem} onChange={(v) => alterarFiltro("tipoItem", v as Filtros["tipoItem"])}
-            opcoes={[{ valor: "SERVICO", rotulo: "Serviços" }, { valor: "PRODUTO", rotulo: "Produtos" }]} />
-          <SelectFiltro rotulo="Serviço" valor={filtros.servicoId} onChange={(v) => alterarFiltro("servicoId", v)}
-            opcoes={config?.servicos.map((s) => ({ valor: s.id, rotulo: s.nome })) ?? []} />
-          <SelectFiltro rotulo="Produto" valor={filtros.produtoId} onChange={(v) => alterarFiltro("produtoId", v)}
-            opcoes={config?.produtos.map((p) => ({ valor: p.id, rotulo: p.nome })) ?? []} />
-          <SelectFiltro rotulo="Beneficiário" valor={filtros.beneficiarioId} onChange={(v) => alterarFiltro("beneficiarioId", v)}
-            opcoes={[{ valor: "__PROFISSIONAIS__", rotulo: "Comissões de profissionais" }, ...(config?.beneficiarios.map((b) => ({ valor: b.id, rotulo: b.nome })) ?? [])]} />
-          <SelectFiltro rotulo="Situação do pagamento" valor={filtros.statusLancamento} onChange={(v) => alterarFiltro("statusLancamento", v as Filtros["statusLancamento"])}
-            opcoes={Object.entries(ROTULO_STATUS_LANC).map(([valor, rotulo]) => ({ valor, rotulo }))} />
-          <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2 lg:col-span-1">
-            <input type="checkbox" checked={filtros.somentePendencias} onChange={(e) => alterarFiltro("somentePendencias", e.target.checked)} className="h-4 w-4 accent-[var(--gold)]" />
-            Somente pendências de configuração
-          </label>
-          <button type="button" onClick={() => setFiltros(FILTROS_VAZIOS)} className={`${classeBotaoSecundario} lg:col-span-1`}>
-            Limpar filtros
-          </button>
+      {erro && (
+        <div className="mb-6">
+          <Aviso tipo="erro">
+            <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {erro}
+              <button
+                type="button"
+                onClick={() => void carregar()}
+                className="text-xs underline underline-offset-2"
+              >
+                Tentar novamente
+              </button>
+            </span>
+          </Aviso>
         </div>
-      </FiltroPeriodo>
-
-      {erro && <div className="mb-6"><Aviso tipo="erro">{erro}</Aviso></div>}
+      )}
       {feedback && (
         <div className="mb-6">
           <Aviso tipo={feedback.sucesso ? "sucesso" : feedback.motivos ? "atencao" : "erro"}>
@@ -223,12 +424,39 @@ function AdminRepassesPage() {
       )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador rotulo="Base de cálculo" icone={Receipt} valor={resumo ? formatarMoedaCentavos(resumo.valorEfetivoCentavos) : "…"}
-          descricao={resumo ? `Valor original ${formatarMoedaCentavos(resumo.valorOriginalCentavos)} − descontos ${formatarMoedaCentavos(resumo.descontosCentavos)}` : undefined} />
-        <Indicador rotulo="Comissões apuradas" icone={HandCoins} valor={resumo ? formatarMoedaCentavos(totalComissoes) : "…"} descricao="Profissionais, excluindo estornos." />
-        <Indicador rotulo="Transações" icone={ListChecks} valor={resumo ? resumo.quantidade : "…"} descricao="Itens apurados no período (filtros aplicados)." />
-        <Indicador rotulo="Pendências" icone={AlertTriangle} destaque={Boolean(resumo?.pendencias)} valor={resumo ? resumo.pendencias : "…"}
-          descricao="Sem regra configurada: sem comissão definitiva." />
+        <Indicador
+          rotulo="Base de cálculo"
+          icone={Receipt}
+          valor={resumo ? formatarMoedaCentavos(resumo.valorEfetivoCentavos) : "…"}
+          descricao={
+            resumo
+              ? `Valor original ${formatarMoedaCentavos(resumo.valorOriginalCentavos)} − descontos ${formatarMoedaCentavos(resumo.descontosCentavos)}`
+              : undefined
+          }
+        />
+        <Indicador
+          rotulo="Comissões apuradas"
+          icone={HandCoins}
+          valor={resumo ? formatarMoedaCentavos(totalComissoes) : "…"}
+          descricao={
+            temFiltroLancamento
+              ? "Somente lançamentos que atendem aos filtros."
+              : "Profissionais, excluindo estornos."
+          }
+        />
+        <Indicador
+          rotulo="Transações"
+          icone={ListChecks}
+          valor={resumo ? resumo.quantidade : "…"}
+          descricao="Itens apurados no período (filtros aplicados)."
+        />
+        <Indicador
+          rotulo="Pendências"
+          icone={AlertTriangle}
+          destaque={Boolean(resumo?.pendencias)}
+          valor={resumo ? resumo.pendencias : "…"}
+          descricao="Sem regra configurada: sem comissão definitiva."
+        />
       </div>
 
       <div className="mb-6">
@@ -247,7 +475,7 @@ function AdminRepassesPage() {
               filtros={{
                 dataInicial: periodo.dataInicial,
                 dataFinal: periodo.dataFinal,
-                profissionalId: filtros.profissionalId,
+                profissionalId,
                 tipoItem: filtros.tipoItem,
                 servicoId: filtros.servicoId,
                 produtoId: filtros.produtoId,
@@ -259,8 +487,18 @@ function AdminRepassesPage() {
       </div>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-2">
-        <Painel titulo="Resumo por beneficiário" icone={BadgeDollarSign} semPadding
-          descricao="Apurado = válido (não estornado). “A compensar” = pago e depois estornado; é abatido no próximo repasse.">
+        <Painel
+          titulo="Resumo por beneficiário"
+          icone={BadgeDollarSign}
+          semPadding
+          descricao={
+            <>
+              Apurado = válido (não estornado). “A compensar” = pago e depois estornado; é abatido
+              no próximo repasse.
+              {temFiltroLancamento && " Considera somente os lançamentos que atendem aos filtros."}
+            </>
+          }
+        >
           {!resumo ? (
             <p className="p-6 text-sm text-muted-foreground">{carregando ? "Carregando..." : "—"}</p>
           ) : resumo.porBeneficiario.length === 0 ? (
@@ -304,8 +542,16 @@ function AdminRepassesPage() {
         <PainelSaldos saldos={saldos} dataFinal={periodo.dataFinal} processando={processando} acao={acao} />
       </div>
 
-      <Painel titulo="Transações apuradas" icone={Receipt} semPadding
-        descricao={dados?.limiteAtingido ? "Mostrando as 1000 mais recentes. Refine o período ou os filtros." : "Cada item mostra a base, o percentual aplicado e a divisão gravada."}>
+      <Painel
+        titulo="Transações apuradas"
+        icone={Receipt}
+        semPadding
+        descricao={
+          dados?.limiteAtingido
+            ? `Mostrando as ${dados.limiteLista} mais recentes de ${dados.resumo.quantidade}. Os totais acima consideram todas. Refine o período ou os filtros para ver as demais.`
+            : "Cada item mostra a base, o percentual aplicado e a divisão gravada."
+        }
+      >
         {carregando && !dados ? (
           <p className="p-6 text-sm text-muted-foreground">Carregando...</p>
         ) : !dados || dados.apuracoes.length === 0 ? (
@@ -326,7 +572,10 @@ function AdminRepassesPage() {
       <div className="mt-6">
         <Painel titulo="Pagamentos registrados no período" icone={Wallet} semPadding>
           {!repasses || repasses.length === 0 ? (
-            <EstadoVazio icone={Wallet} titulo="Nenhum pagamento registrado no período" />
+            <EstadoVazio
+              icone={Wallet}
+              titulo={repasses ? "Nenhum pagamento registrado no período" : "Carregando..."}
+            />
           ) : (
             <ul className="divide-y divide-border">
               {repasses.map((r) => (
@@ -347,7 +596,7 @@ function AdminRepassesPage() {
           )}
         </Painel>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -485,10 +734,15 @@ function PainelSaldos({
   const [forma, setForma] = useState("PIX");
   const [observacao, setObservacao] = useState("");
   const chave = useRef(novaChaveIdempotencia());
+  const dataCorte = formatarDataIso(dataFinal);
 
   return (
-    <Painel titulo="Saldos a repassar" icone={HandCoins} semPadding
-      descricao={`Pendentes com competência até ${dataFinal.split("-").reverse().join("/")} (data final do período), menos valores a compensar. A parte da barbearia não entra.`}>
+    <Painel
+      titulo="Saldos a repassar"
+      icone={HandCoins}
+      semPadding
+      descricao={`Pendentes com competência até ${dataCorte} (data final do período), menos valores a compensar. A parte da barbearia não entra.`}
+    >
       {!saldos ? (
         <p className="p-6 text-sm text-muted-foreground">Carregando...</p>
       ) : saldos.length === 0 ? (
@@ -536,7 +790,12 @@ function PainelSaldos({
                     disabled={processando}
                     className={classeBotaoPrimario}
                     onClick={() => {
-                      if (!window.confirm(`Confirmar pagamento de ${formatarMoedaCentavos(s.liquidoCentavos)} para ${s.nome}?`)) return;
+                      if (
+                        !window.confirm(
+                          `Confirmar pagamento de ${formatarMoedaCentavos(s.liquidoCentavos)} para ${s.nome}?\n\nInclui os valores pendentes com competência até ${dataCorte}.`,
+                        )
+                      )
+                        return;
                       void acao(async () => {
                         const r = await registrar({
                           data: {
