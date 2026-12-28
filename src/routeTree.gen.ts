@@ -64,6 +64,7 @@ import { Route as FuncionarioFinanceiroRouteImport } from './routes/funcionario.
 import { Route as FuncionarioSolicitacoesRouteImport } from './routes/funcionario.solicitacoes'
 import { Route as FuncionarioVendasRouteImport } from './routes/funcionario.vendas'
 import { Route as PagamentoAssinaturaRetornoRouteImport } from './routes/pagamento-assinatura.retorno'
+import { Route as AdminRelatoriosServicosExtrasRouteImport } from './routes/admin.relatorios_.servicos-extras'
 import { Route as ApiWebhooksInfinitepayRouteImport } from './routes/api.webhooks.infinitepay'
 
 const IndexRoute = IndexRouteImport.update({
@@ -344,6 +345,12 @@ const PagamentoAssinaturaRetornoRoute =
     path: '/pagamento-assinatura/retorno',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminRelatoriosServicosExtrasRoute =
+  AdminRelatoriosServicosExtrasRouteImport.update({
+    id: '/relatorios_/servicos-extras',
+    path: '/relatorios/servicos-extras',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const ApiWebhooksInfinitepayRoute = ApiWebhooksInfinitepayRouteImport.update({
   id: '/api/webhooks/infinitepay',
   path: '/api/webhooks/infinitepay',
@@ -406,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
   '/funcionario/': typeof FuncionarioIndexRoute
+  '/admin/relatorios/servicos-extras': typeof AdminRelatoriosServicosExtrasRoute
   '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRoutesByTo {
@@ -461,6 +469,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/cliente': typeof ClienteIndexRoute
   '/funcionario': typeof FuncionarioIndexRoute
+  '/admin/relatorios/servicos-extras': typeof AdminRelatoriosServicosExtrasRoute
   '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRoutesById {
@@ -520,6 +529,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/cliente/': typeof ClienteIndexRoute
   '/funcionario/': typeof FuncionarioIndexRoute
+  '/admin/relatorios_/servicos-extras': typeof AdminRelatoriosServicosExtrasRoute
   '/api/webhooks/infinitepay': typeof ApiWebhooksInfinitepayRoute
 }
 export interface FileRouteTypes {
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/cliente/'
     | '/funcionario/'
+    | '/admin/relatorios/servicos-extras'
     | '/api/webhooks/infinitepay'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -635,6 +646,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cliente'
     | '/funcionario'
+    | '/admin/relatorios/servicos-extras'
     | '/api/webhooks/infinitepay'
   id:
     | '__root__'
@@ -693,6 +705,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/cliente/'
     | '/funcionario/'
+    | '/admin/relatorios_/servicos-extras'
     | '/api/webhooks/infinitepay'
   fileRoutesById: FileRoutesById
 }
@@ -1103,6 +1116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PagamentoAssinaturaRetornoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/relatorios_/servicos-extras': {
+      id: '/admin/relatorios_/servicos-extras'
+      path: '/relatorios/servicos-extras'
+      fullPath: '/admin/relatorios/servicos-extras'
+      preLoaderRoute: typeof AdminRelatoriosServicosExtrasRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/webhooks/infinitepay': {
       id: '/api/webhooks/infinitepay'
       path: '/api/webhooks/infinitepay'
@@ -1136,6 +1156,7 @@ interface AdminRouteChildren {
   AdminTesteClienteRoute: typeof AdminTesteClienteRoute
   AdminUsuariosRoute: typeof AdminUsuariosRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminRelatoriosServicosExtrasRoute: typeof AdminRelatoriosServicosExtrasRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -1161,6 +1182,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTesteClienteRoute: AdminTesteClienteRoute,
   AdminUsuariosRoute: AdminUsuariosRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminRelatoriosServicosExtrasRoute: AdminRelatoriosServicosExtrasRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)

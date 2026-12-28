@@ -21,6 +21,7 @@ import {
   Activity,
   PlugZap,
   Settings,
+  Sparkles,
   TicketPercent,
   UsersRound,
   UserRound,
@@ -155,6 +156,11 @@ const items = [
     label: "Relatórios",
     to: "/admin/relatorios",
     icon: BarChart3,
+  },
+  {
+    label: "Serviços Extras",
+    to: "/admin/relatorios/servicos-extras",
+    icon: Sparkles,
   },
   {
     label: "Usuários",
